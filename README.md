@@ -28,6 +28,12 @@ and `/repor-palavra-passe`. `/conta` is a temporary page that needs a session.
 - "Continue with Google" and "Continue with GitHub" appear only when that
   provider has its two variables set. The callback addresses are in `.env.example`.
 
+## Security
+
+`SECURITY.md` describes what protects the app and how to report a problem.
+Before deploying, set `CLIENT_IP_HEADER` to the header your proxy uses for
+the visitor's address, so attempts are limited per address as well as per email.
+
 ## Checks
 
 `pnpm check` runs formatting, lint, types and tests. Git hooks run lint and
