@@ -10,6 +10,7 @@ import { type FormState } from "@/features/auth/actions";
 import { creditInviteEmail } from "@/features/auth/emails";
 import { UNKNOWN_ERROR } from "@/features/auth/errors";
 import { limitReached } from "@/features/auth/limiter";
+import { creditAnswered, creditInvited, projectQueued } from "@/features/notifications/events";
 import { canSubmit } from "@/features/projects/options";
 import { toValues } from "@/features/projects/queries";
 import {
@@ -203,6 +204,9 @@ export async function submitProject(id: string): Promise<SubmitState> {
     console.error("Could not submit the project", error);
     return { error: UNKNOWN_ERROR };
   }
+  if (waits) {
+    await projectQueued({ name: project.name }, user.id);
+  }
   redirect(`/projectos/meus?aviso=${waits ? "enviado" : "publicado"}`);
 }
 
@@ -346,6 +350,7 @@ export async function addCredit(projectId: string, input: unknown): Promise<Form
   }
 
   if (!isSelf) {
+    await creditInvited(target.id, user.name, project.name || "um projecto");
     // The invitation is in the person's projects page either way: a failed email must not undo it.
     try {
       await sendEmail(
@@ -382,10 +387,13 @@ export async function answerCredit(form: FormData): Promise<void> {
   const id = form.get("creditId");
   const answer = form.get("answer");
   if (typeof id === "string" && (answer === "accepted" || answer === "declined")) {
-    await db().projectCredit.updateMany({
+    const { count } = await db().projectCredit.updateMany({
       where: { id, userId: user.id, status: "pending" },
       data: { status: answer, respondedAt: new Date() },
     });
+    if (count > 0) {
+      await creditAnswered(id, answer === "accepted");
+    }
   }
   refresh();
 }

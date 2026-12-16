@@ -1,0 +1,110 @@
+import "server-only";
+
+import { commentText, reportText, voteText } from "@/features/notifications/rules";
+import { notify, notifyGrouped, staffIds } from "@/features/notifications/store";
+import { db } from "@/lib/db";
+
+/** Someone commented on a project or answered a comment. */
+export async function commentPosted(
+  recipients: { userId: string; kind: "comment" | "reply" }[],
+  comment: { id: string; from: string; project: { name: string; slug: string } },
+) {
+  for (const recipient of recipients) {
+    await notify([recipient.userId], {
+      kind: recipient.kind,
+      text: commentText(recipient.kind, comment.from, comment.project.name),
+      href: `/projectos/${comment.project.slug}#comentario-${comment.id}`,
+    });
+  }
+}
+
+/** A project got a vote in favour. Its owner is told, once for however many arrive unread. */
+export async function projectSupported(projectId: string) {
+  try {
+    const project = await db().project.findUnique({
+      where: { id: projectId },
+      select: { ownerId: true, name: true, slug: true },
+    });
+    if (!project?.slug) {
+      return;
+    }
+    const { name } = project;
+    await notifyGrouped([project.ownerId], {
+      kind: "vote",
+      groupKey: `vote:${projectId}`,
+      href: `/projectos/${project.slug}`,
+      countSince: (since) =>
+        db().projectVote.count({
+          where: { projectId, value: 1, valid: true, createdAt: { gte: since } },
+        }),
+      text: (count) => voteText(count, name),
+    });
+  } catch (error) {
+    console.error("Could not notify about a vote", error);
+  }
+}
+
+/** Someone was invited to be credited as a creator. */
+export async function creditInvited(userId: string, from: string, project: string) {
+  await notify([userId], {
+    kind: "credit",
+    text: `${from} convidou-o para ser creditado como criador de ${project}.`,
+    href: "/projectos/meus",
+  });
+}
+
+/** The person invited accepted or declined. The project's owner is told. */
+export async function creditAnswered(creditId: string, accepted: boolean) {
+  try {
+    const credit = await db().projectCredit.findUnique({
+      where: { id: creditId },
+      select: {
+        user: { select: { name: true } },
+        project: { select: { id: true, ownerId: true, name: true } },
+      },
+    });
+    if (!credit) {
+      return;
+    }
+    await notify([credit.project.ownerId], {
+      kind: "credit",
+      text: `${credit.user.name} ${accepted ? "aceitou" : "recusou"} o crédito de criador em ${credit.project.name || "um projecto"}.`,
+      href: `/publicar/${credit.project.id}`,
+    });
+  } catch (error) {
+    console.error("Could not notify about a credit", error);
+  }
+}
+
+/** The team decided something about a person's project, comment or account. */
+export async function teamDecided(userId: string, text: string, href: string) {
+  await notify([userId], { kind: "team", text, href });
+}
+
+/** A project is waiting for the team. */
+export async function projectQueued(project: { name: string }, sentBy: string) {
+  try {
+    await notify(await staffIds(sentBy), {
+      kind: "queue",
+      text: `O projecto ${project.name} entrou na fila de revisão.`,
+      href: "/admin/revisao",
+    });
+  } catch (error) {
+    console.error("Could not notify the team about the queue", error);
+  }
+}
+
+/** A comment was reported. The team is told, once per comment while unread. */
+export async function commentReported(commentId: string, projectName: string, reportedBy: string) {
+  try {
+    await notifyGrouped(await staffIds(reportedBy), {
+      kind: "report",
+      groupKey: `report:${commentId}`,
+      href: "/admin/comentarios",
+      countSince: () => db().commentReport.count({ where: { commentId, resolvedAt: null } }),
+      text: (count) => reportText(count, projectName),
+    });
+  } catch (error) {
+    console.error("Could not notify the team about a report", error);
+  }
+}

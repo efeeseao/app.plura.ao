@@ -9,6 +9,7 @@ import { REVIEW_KEY } from "@/features/admin/settings";
 import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
+import { teamDecided } from "@/features/notifications/events";
 import { recount } from "@/features/votes/store";
 import { db, patientTransaction } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
@@ -48,11 +49,15 @@ const idOf = (form: FormData, field = "id") => idSchema.safeParse(form.get(field
 
 /** Tells the person. A failed email never undoes a decision that is already recorded. */
 async function tell(
-  user: { email: string; name: string } | null | undefined,
-  notice: { subject: string; message: string; reason?: string; path?: string },
+  user: { id: string; email: string; name: string } | null | undefined,
+  notice: { subject: string; message: string; reason?: string; path?: string; silent?: boolean },
 ) {
   if (!user) {
     return;
+  }
+  // Behind the bell too, unless the account can no longer sign in to see it.
+  if (!notice.silent) {
+    await teamDecided(user.id, `${notice.subject}.`, notice.path ?? "/notificacoes");
   }
   const url = notice.path ? `${env().BETTER_AUTH_URL}${notice.path}` : undefined;
   await sendEmail(teamNoticeEmail(user, { ...notice, url })).catch((error: unknown) => {
@@ -107,7 +112,7 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
           name: true,
           slug: true,
           publishedAt: true,
-          owner: { select: { email: true, name: true } },
+          owner: { select: { id: true, email: true, name: true } },
         },
       });
       if (!found) {
@@ -175,7 +180,7 @@ export async function hideProject(_: AdminState, form: FormData): Promise<AdminS
     const project = await db().$transaction(async (tx) => {
       const found = await tx.project.findFirst({
         where: { id, status: "published" },
-        select: { name: true, owner: { select: { email: true, name: true } } },
+        select: { name: true, owner: { select: { id: true, email: true, name: true } } },
       });
       if (!found) {
         return null;
@@ -221,7 +226,11 @@ export async function restoreProject(_: AdminState, form: FormData): Promise<Adm
     const project = await db().$transaction(async (tx) => {
       const found = await tx.project.findFirst({
         where: { id, status: "hidden" },
-        select: { name: true, slug: true, owner: { select: { email: true, name: true } } },
+        select: {
+          name: true,
+          slug: true,
+          owner: { select: { id: true, email: true, name: true } },
+        },
       });
       if (!found) {
         return null;
@@ -337,7 +346,7 @@ export async function moderateComment(_: AdminState, form: FormData): Promise<Ad
           status: true,
           deletedAt: true,
           projectId: true,
-          author: { select: { email: true, name: true } },
+          author: { select: { id: true, email: true, name: true } },
           project: { select: { name: true, slug: true } },
         },
       });
@@ -381,12 +390,14 @@ export async function moderateComment(_: AdminState, form: FormData): Promise<Ad
     const path = `/projectos/${comment.project.slug ?? ""}`;
     if (decision === "hide") {
       await tell(comment.author, {
+        path,
         subject: "Um comentário seu foi ocultado",
         message: `A equipa da Plura ocultou um comentário seu ${where}:\n\n"${excerpt(comment.body)}"`,
         reason: given.reason,
       });
     } else if (decision === "delete") {
       await tell(comment.author, {
+        path,
         subject: "Um comentário seu foi apagado",
         message: `A equipa da Plura apagou um comentário seu ${where}:\n\n"${excerpt(comment.body)}"`,
         reason: given.reason,
@@ -470,12 +481,14 @@ export async function setUserHidden(_: AdminState, form: FormData): Promise<Admi
       result.person,
       hide
         ? {
+            path: "/conta",
             subject: "O seu perfil na Plura foi ocultado",
             message:
               "A equipa da Plura ocultou o seu perfil. O público deixou de o ver; você continua a poder entrar e a ver o seu conteúdo.",
             reason: given.reason,
           }
         : {
+            path: "/conta",
             subject: "O seu perfil na Plura voltou a estar público",
             message: "A equipa da Plura repôs o seu perfil. Está outra vez público.",
           },
@@ -534,6 +547,7 @@ export async function banUser(_: AdminState, form: FormData): Promise<AdminState
       return { error: result.error };
     }
     await tell(result.person, {
+      silent: true,
       subject: "A sua conta na Plura foi banida",
       message: "A equipa da Plura baniu a sua conta. Já não é possível entrar com ela.",
       reason: given.reason,
@@ -608,6 +622,7 @@ export async function setUserRole(_: AdminState, form: FormData): Promise<AdminS
       return { error: result.error };
     }
     await tell(result.person, {
+      path: "/conta",
       subject: "O seu papel na Plura mudou",
       message: `A equipa da Plura mudou o papel da sua conta. É agora: ${roleLabel(role)}.`,
     });

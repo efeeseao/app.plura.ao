@@ -16,6 +16,7 @@ import {
   reportSchema,
 } from "@/features/comments/rules";
 import { recountComments, recountCommentVotes, removeComment } from "@/features/comments/store";
+import { commentPosted, commentReported } from "@/features/notifications/events";
 import { db, patientTransaction } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -58,6 +59,12 @@ async function notify(comment: {
   if (notices.length === 0) {
     return;
   }
+  // Behind the bell for everyone concerned; by email only for those who want it.
+  await commentPosted(notices, {
+    id: comment.id,
+    from: comment.author.name,
+    project: comment.project,
+  });
   const people = await db().user.findMany({
     where: { id: { in: notices.map((notice) => notice.userId) } },
     select: {
@@ -284,6 +291,11 @@ export async function reportComment(input: unknown): Promise<CommentResult> {
       create: { commentId, reporterId: user.id, reason },
       update: {},
     });
+    const project = await db().project.findFirst({
+      where: { comments: { some: { id: commentId } } },
+      select: { name: true },
+    });
+    await commentReported(commentId, project?.name ?? "um projecto", user.id);
   } catch (error) {
     console.error("Could not record the report", error);
     return { ok: false, error: FAILED };

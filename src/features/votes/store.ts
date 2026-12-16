@@ -1,3 +1,4 @@
+import { projectSupported } from "@/features/notifications/events";
 import { tally, voteRefusal, type VoteState } from "@/features/votes/rules";
 import { db, patientTransaction } from "@/lib/db";
 
@@ -14,7 +15,7 @@ export async function applyVote(
   projectId: string,
   value: VoteState,
 ): Promise<VoteResult> {
-  return db().$transaction(async (tx) => {
+  const result = await db().$transaction(async (tx): Promise<VoteResult> => {
     const project = await tx.project.findUnique({
       where: { id: projectId },
       select: {
@@ -45,6 +46,10 @@ export async function applyVote(
     const totals = await recount(tx, projectId);
     return { ok: true, score: totals.score, vote: value };
   }, patientTransaction);
+  if (result.ok && value === 1) {
+    await projectSupported(projectId);
+  }
+  return result;
 }
 
 type Client = Pick<ReturnType<typeof db>, "projectVote" | "project">;
