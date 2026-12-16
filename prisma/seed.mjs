@@ -40,7 +40,8 @@ try {
   } else if (!password || password.length < MIN_PASSWORD_LENGTH) {
     console.error(
       `There is no account for ${email} yet. Set ADMIN_PASSWORD in .env ` +
-        `(at least ${MIN_PASSWORD_LENGTH} characters) to create it.`,
+        `(at least ${MIN_PASSWORD_LENGTH} characters) to create it. ` +
+        `It was read with ${password?.length ?? 0}: put it in double quotes if it has a # or a space.`,
     );
     process.exitCode = 1;
   } else {
@@ -59,7 +60,7 @@ try {
     );
     await audit(id, "role.changed", "Conta de administrador criada (seed)");
     await client.query("commit");
-    console.log(`Created the administrator ${email}. Sign in and finish the welcome steps.`);
+    console.log(`Created the administrator ${email}. Sign in at /entrar.`);
     console.log("Now remove ADMIN_PASSWORD from .env: it is no longer needed.");
   }
 } catch (error) {
