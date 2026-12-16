@@ -1,0 +1,10 @@
+// The Plura data model. Models are added one flow at a time.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
