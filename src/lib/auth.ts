@@ -13,6 +13,7 @@ import { MIN_PASSWORD_LENGTH } from "@/features/auth/schemas";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
+import { consume } from "@/lib/rate-limit";
 
 /** The sign-in providers with credentials in the environment. */
 export function enabledProviders() {
@@ -30,7 +31,7 @@ export function enabledProviders() {
 }
 
 function createAuth(client: ReturnType<typeof db>) {
-  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = env();
+  const { BETTER_AUTH_SECRET, BETTER_AUTH_URL, CLIENT_IP_HEADER } = env();
   const { google, github } = enabledProviders();
 
   return betterAuth({
@@ -81,6 +82,40 @@ function createAuth(client: ReturnType<typeof db>) {
       // them joins the account that already has that email.
       accountLinking: { enabled: true, trustedProviders: ["google", "github"] },
     },
+
+    // The forms go through Server Actions, which validate and count attempts
+    // (src/features/auth/actions.ts). The same operations over plain HTTP
+    // would walk around both, so they are switched off. What stays reachable
+    // is what a link or a provider needs: callbacks, email verification, the
+    // password-reset link, and reading or ending the session.
+    disabledPaths: [
+      "/sign-up/email",
+      "/sign-in/email",
+      "/sign-in/social",
+      "/request-password-reset",
+      "/reset-password",
+      "/send-verification-email",
+      "/change-password",
+      "/set-password",
+      "/change-email",
+      "/update-user",
+      "/delete-user",
+      "/link-social",
+      "/unlink-account",
+      "/revoke-session",
+      "/revoke-sessions",
+      "/revoke-other-sessions",
+    ],
+
+    // For the endpoints that stay open. Counted in the database, so the limit
+    // holds across server instances. Better Auth applies it in production.
+    rateLimit: { customStorage: { consume } },
+
+    advanced: {
+      ipAddress: { ipAddressHeaders: CLIENT_IP_HEADER ? [CLIENT_IP_HEADER] : [] },
+    },
+
+    telemetry: { enabled: false },
 
     // Must stay last: it writes the session cookie when a Server Action signs in.
     plugins: [nextCookies()],
