@@ -4,7 +4,7 @@ import { type OnboardingResult } from "@/features/onboarding/onboarding-success"
 import { onboardingSchema } from "@/features/onboarding/schema";
 import { ensureProfile } from "@/features/profile/queries";
 import { type BadgeKey, badgeKeySchema, foundingBadgeFor } from "@/lib/badges";
-import { db } from "@/lib/db";
+import { db, patientTransaction } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 
 export type CompleteOnboardingState =
@@ -53,7 +53,7 @@ export async function completeOnboarding(input: unknown): Promise<CompleteOnboar
       }
       await tx.user.update({ where: { id: user.id }, data: { onboardedAt: new Date() } });
       return created;
-    });
+    }, patientTransaction);
 
     // Everyone leaves onboarding with a public address: /@username.
     await ensureProfile(user);
