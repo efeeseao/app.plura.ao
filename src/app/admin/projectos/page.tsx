@@ -1,12 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { hideProject, restoreProject } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminProjects } from "@/features/admin/queries";
-import { AdminFallback, AdminHeading, Empty, Fold, Panel, Tag } from "@/features/admin/ui";
+import {
+  Actions,
+  AdminFallback,
+  AdminHeading,
+  Empty,
+  Fold,
+  Panel,
+  SearchForm,
+  Tag,
+} from "@/features/admin/ui";
 import { requireStaff } from "@/lib/session";
 
 const searchOf = (value: string | string[] | undefined) =>
@@ -18,18 +25,11 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
   const projects = await adminProjects(search);
   return (
     <>
-      <form className="mb-5 flex max-w-md gap-2" role="search">
-        <Input
-          type="search"
-          name="q"
-          defaultValue={search}
-          aria-label="Procurar um projecto pelo nome"
-          placeholder="Nome do projecto"
-        />
-        <Button type="submit" variant="outline">
-          Procurar
-        </Button>
-      </form>
+      <SearchForm
+        defaultValue={search}
+        label="Procurar um projecto pelo nome"
+        placeholder="Nome do projecto"
+      />
       {projects.length === 0 ? (
         <Empty>Nenhum projecto encontrado.</Empty>
       ) : (
@@ -67,7 +67,7 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
                     <span className="font-semibold">Motivo:</span> {project.reviewNote}
                   </p>
                 )}
-                <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+                <Actions>
                   <p>
                     <Link
                       href={`/admin/projectos/${project.id}/votos`}
@@ -83,7 +83,7 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
                       label="Repor o projecto"
                     />
                   ) : (
-                    <Fold summary="Ocultar o projecto">
+                    <Fold summary="Ocultar o projecto" danger>
                       <DecisionForm
                         action={hideProject}
                         fields={{ id: project.id }}
@@ -93,7 +93,7 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
                       />
                     </Fold>
                   )}
-                </div>
+                </Actions>
               </Panel>
             </li>
           ))}

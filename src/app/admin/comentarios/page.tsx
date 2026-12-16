@@ -5,6 +5,7 @@ import { moderateComment } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { moderationLists } from "@/features/admin/queries";
 import {
+  Actions,
   AdminFallback,
   AdminHeading,
   Empty,
@@ -79,7 +80,7 @@ async function Lists() {
                       </li>
                     ))}
                   </ul>
-                  <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+                  <Actions>
                     <DecisionForm
                       action={moderateComment}
                       fields={{ id: comment.id, decision: "dismiss" }}
@@ -95,7 +96,7 @@ async function Lists() {
                         />
                       </Fold>
                     )}
-                    <Fold summary="Apagar o comentário">
+                    <Fold summary="Apagar o comentário" danger>
                       <DecisionForm
                         action={moderateComment}
                         fields={{ id: comment.id, decision: "delete" }}
@@ -104,7 +105,7 @@ async function Lists() {
                         variant="destructive"
                       />
                     </Fold>
-                  </div>
+                  </Actions>
                 </Panel>
               </li>
             ))}
@@ -124,13 +125,13 @@ async function Lists() {
               <li key={comment.id}>
                 <Panel>
                   <CommentText comment={comment} />
-                  <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+                  <Actions>
                     <DecisionForm
                       action={moderateComment}
                       fields={{ id: comment.id, decision: "show" }}
                       label="Repor na conversa"
                     />
-                    <Fold summary="Apagar o comentário">
+                    <Fold summary="Apagar o comentário" danger>
                       <DecisionForm
                         action={moderateComment}
                         fields={{ id: comment.id, decision: "delete" }}
@@ -139,7 +140,7 @@ async function Lists() {
                         variant="destructive"
                       />
                     </Fold>
-                  </div>
+                  </Actions>
                 </Panel>
               </li>
             ))}

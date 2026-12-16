@@ -63,7 +63,7 @@ async function Votes({ params }: Pick<PageProps<"/admin/projectos/[id]/votos">, 
                 </p>
                 <div className="mt-3">
                   {vote.valid ? (
-                    <Fold summary="Invalidar este voto">
+                    <Fold summary="Invalidar este voto" danger>
                       <DecisionForm
                         action={setVoteValidity}
                         fields={{ projectId: project.id, userId: vote.userId, valid: "false" }}

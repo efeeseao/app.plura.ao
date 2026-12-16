@@ -5,6 +5,7 @@ import { reviewProject } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { reviewQueue } from "@/features/admin/queries";
 import {
+  Actions,
   AdminFallback,
   AdminHeading,
   Empty,
@@ -63,7 +64,7 @@ async function Queue() {
                 </Link>
               </p>
             )}
-            <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+            <Actions>
               <DecisionForm
                 action={reviewProject}
                 fields={{ id: project.id, decision: "approve" }}
@@ -78,7 +79,7 @@ async function Queue() {
                   reason="O que deve ser corrigido"
                 />
               </Fold>
-              <Fold summary="Rejeitar">
+              <Fold summary="Rejeitar" danger>
                 <DecisionForm
                   action={reviewProject}
                   fields={{ id: project.id, decision: "reject" }}
@@ -87,7 +88,7 @@ async function Queue() {
                   variant="destructive"
                 />
               </Fold>
-            </div>
+            </Actions>
           </Panel>
         </li>
       ))}

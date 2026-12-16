@@ -1,19 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { banUser, setUserHidden, setUserRole, setUserTrusted } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminUsers } from "@/features/admin/queries";
 import { roleLabel, roleOptions } from "@/features/admin/rules";
 import {
+  Actions,
   AdminFallback,
   AdminHeading,
   Empty,
   Fold,
   formatDateTime,
   Panel,
+  SearchForm,
   Tag,
 } from "@/features/admin/ui";
 import { requireStaff } from "@/lib/session";
@@ -27,18 +27,11 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
   const users = await adminUsers(search);
   return (
     <>
-      <form className="mb-5 flex max-w-md gap-2" role="search">
-        <Input
-          type="search"
-          name="q"
-          defaultValue={search}
-          aria-label="Procurar uma conta pelo nome ou email"
-          placeholder="Nome ou email"
-        />
-        <Button type="submit" variant="outline">
-          Procurar
-        </Button>
-      </form>
+      <SearchForm
+        defaultValue={search}
+        label="Procurar uma conta pelo nome ou email"
+        placeholder="Nome ou email"
+      />
       {users.length === 0 ? (
         <Empty>Nenhuma conta encontrada.</Empty>
       ) : (
@@ -90,7 +83,7 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                     </p>
                   )}
                   {!self && !banned && (
-                    <div className="mt-4 flex flex-col gap-2 border-t pt-4">
+                    <Actions>
                       <DecisionForm
                         action={setUserTrusted}
                         fields={{ id: user.id, trusted: user.trusted ? "false" : "true" }}
@@ -130,7 +123,7 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                           />
                         </Fold>
                       )}
-                      <Fold summary="Banir a conta">
+                      <Fold summary="Banir a conta" danger>
                         <p className="mb-3 text-sm text-muted-foreground">
                           A conta deixa de poder entrar e todas as sessões terminam. Não há forma de
                           desfazer isto pela interface.
@@ -144,7 +137,7 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                           variant="destructive"
                         />
                       </Fold>
-                    </div>
+                    </Actions>
                   )}
                 </Panel>
               </li>

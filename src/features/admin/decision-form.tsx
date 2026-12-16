@@ -1,5 +1,7 @@
 "use client";
 
+import { Tick02Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { useActionState, useId } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -33,7 +35,7 @@ export function DecisionForm({
   const id = useId();
 
   return (
-    <form action={submit} className="flex flex-col gap-2">
+    <form action={submit} className="flex flex-col gap-3">
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -43,9 +45,10 @@ export function DecisionForm({
           <Textarea
             id={`${id}-reason`}
             name="reason"
-            rows={2}
+            rows={3}
             maxLength={500}
             required
+            className="bg-card"
             placeholder="Escreva o motivo. A pessoa visada vai lê-lo."
           />
         </div>
@@ -58,20 +61,33 @@ export function DecisionForm({
             name="confirm"
             required
             autoComplete="off"
+            className="h-9 max-w-48 bg-card"
             placeholder={confirmWord}
           />
         </div>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" size="sm" variant={variant} disabled={pending}>
+        <Button type="submit" variant={variant} disabled={pending}>
           {pending ? "A registar…" : label}
         </Button>
-        <p role="status" className="text-sm text-muted-foreground">
-          {state.done}
+        <p role="status" className="flex items-center gap-1 text-sm font-medium">
+          {state.done && (
+            <>
+              <HugeiconsIcon
+                icon={Tick02Icon}
+                aria-hidden="true"
+                className="size-4 text-emerald-600"
+              />
+              {state.done}
+            </>
+          )}
         </p>
       </div>
       {state.error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
+        <p
+          role="alert"
+          className="rounded-lg border border-coral/50 bg-coral/10 px-3 py-2 text-sm font-medium"
+        >
           {state.error}
         </p>
       )}
