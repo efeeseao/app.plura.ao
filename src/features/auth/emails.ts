@@ -100,6 +100,28 @@ export function commentEmail(
   };
 }
 
+/**
+ * Sent when the team decides something about a person's project, comment or
+ * account. Nobody is sanctioned in secret: the reason goes with it.
+ */
+export function teamNoticeEmail(
+  user: { email: string; name?: string },
+  notice: { subject: string; message: string; reason?: string; url?: string },
+): Email {
+  return {
+    to: user.email,
+    subject: notice.subject,
+    text: [
+      greeting(user.name),
+      notice.message,
+      ...(notice.reason ? [`Motivo indicado pela equipa:\n"${notice.reason}"`] : []),
+      ...(notice.url ? [notice.url] : []),
+      "Se acha que houve engano, responda a este email.",
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
+
 /** Sent instead of a verification when someone signs up with an email that already has an account. */
 export function existingAccountEmail(
   user: { email: string; name?: string },

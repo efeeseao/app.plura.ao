@@ -1,0 +1,644 @@
+"use server";
+
+import { refresh } from "next/cache";
+import { z } from "zod";
+
+import { record } from "@/features/admin/audit";
+import { reasonSchema, roleLabel, roleSchema, sanctionRefusal } from "@/features/admin/rules";
+import { REVIEW_KEY } from "@/features/admin/settings";
+import { teamNoticeEmail } from "@/features/auth/emails";
+import { excerpt } from "@/features/comments/rules";
+import { recountComments, removeComment } from "@/features/comments/store";
+import { recount } from "@/features/votes/store";
+import { db, patientTransaction } from "@/lib/db";
+import { sendEmail } from "@/lib/email";
+import { env } from "@/lib/env";
+import { type CurrentUser, getCurrentUser } from "@/lib/session";
+
+/** What a form in the administration area gets back. */
+export interface AdminState {
+  error?: string;
+  done?: string;
+}
+
+const NOT_ALLOWED = "Não tem permissão para esta acção.";
+const FAILED = "Não foi possível concluir. Tente outra vez.";
+const idSchema = z.string().min(1).max(64);
+
+/**
+ * The member of the team making the request, checked again on every action:
+ * what the page showed proves nothing.
+ */
+async function staff(minimum: "moderator" | "admin"): Promise<CurrentUser | null> {
+  const user = await getCurrentUser();
+  if (user?.role === "admin" || (minimum === "moderator" && user?.role === "moderator")) {
+    return user;
+  }
+  return null;
+}
+
+function reasonOf(form: FormData): { reason: string } | { error: string } {
+  const parsed = reasonSchema.safeParse(form.get("reason"));
+  return parsed.success
+    ? { reason: parsed.data }
+    : { error: parsed.error.issues[0]?.message ?? FAILED };
+}
+
+const idOf = (form: FormData, field = "id") => idSchema.safeParse(form.get(field)).data;
+
+/** Tells the person. A failed email never undoes a decision that is already recorded. */
+async function tell(
+  user: { email: string; name: string } | null | undefined,
+  notice: { subject: string; message: string; reason?: string; path?: string },
+) {
+  if (!user) {
+    return;
+  }
+  const url = notice.path ? `${env().BETTER_AUTH_URL}${notice.path}` : undefined;
+  await sendEmail(teamNoticeEmail(user, { ...notice, url })).catch((error: unknown) => {
+    console.error("Could not send a notice from the team", error);
+  });
+}
+
+async function run(label: string, work: () => Promise<AdminState>): Promise<AdminState> {
+  try {
+    const state = await work();
+    if (!state.error) {
+      refresh();
+    }
+    return state;
+  } catch (error) {
+    console.error(`Administration: could not ${label}`, error);
+    return { error: FAILED };
+  }
+}
+
+// ---------------------------------------------------------------- projects
+
+const reviewOutcomes = {
+  approve: { status: "published", action: "project.approved" },
+  changes: { status: "changes-requested", action: "project.changes-requested" },
+  reject: { status: "rejected", action: "project.rejected" },
+} as const;
+
+/** Decides a project that is waiting in the queue. Sending it back always takes a reason. */
+export async function reviewProject(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("moderator");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const decision = z.enum(["approve", "changes", "reject"]).safeParse(form.get("decision")).data;
+  if (!id || !decision) {
+    return { error: FAILED };
+  }
+  const outcome = reviewOutcomes[decision];
+  const given = decision === "approve" ? { reason: undefined } : reasonOf(form);
+  if ("error" in given) {
+    return { error: given.error };
+  }
+
+  return run("review a project", async () => {
+    const project = await db().$transaction(async (tx) => {
+      const found = await tx.project.findFirst({
+        where: { id, status: "in-review" },
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          publishedAt: true,
+          owner: { select: { email: true, name: true } },
+        },
+      });
+      if (!found) {
+        return null;
+      }
+      await tx.project.update({
+        where: { id },
+        data: {
+          status: outcome.status,
+          reviewNote: given.reason ?? null,
+          // The first approval dates the project. A later one never moves it.
+          ...(decision === "approve" && { publishedAt: found.publishedAt ?? new Date() }),
+        },
+      });
+      await record(tx, actor, {
+        action: outcome.action,
+        targetType: "project",
+        targetId: id,
+        targetLabel: found.name,
+        reason: given.reason,
+      });
+      return found;
+    }, patientTransaction);
+    if (!project) {
+      return { error: "Este projecto já não está à espera de revisão." };
+    }
+
+    const messages = {
+      approve: {
+        subject: `O projecto ${project.name} está publicado`,
+        message: `A equipa da Plura reviu o projecto ${project.name} e ele está agora público.`,
+        path: `/projectos/${project.slug ?? ""}`,
+      },
+      changes: {
+        subject: `Alterações pedidas ao projecto ${project.name}`,
+        message: `A equipa da Plura reviu o projecto ${project.name} e pede algumas alterações antes de o publicar. Corrija e envie outra vez.`,
+        path: "/projectos/meus",
+      },
+      reject: {
+        subject: `O projecto ${project.name} não foi aceite`,
+        message: `A equipa da Plura reviu o projecto ${project.name} e não o aceitou. Pode corrigir e enviar outra vez.`,
+        path: "/projectos/meus",
+      },
+    };
+    await tell(project.owner, { ...messages[decision], reason: given.reason });
+    return { done: "Decisão registada." };
+  });
+}
+
+/** Takes a published project out of public view. Its owner still sees it, with the reason. */
+export async function hideProject(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const given = reasonOf(form);
+  if (!id) {
+    return { error: FAILED };
+  }
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  return run("hide a project", async () => {
+    const project = await db().$transaction(async (tx) => {
+      const found = await tx.project.findFirst({
+        where: { id, status: "published" },
+        select: { name: true, owner: { select: { email: true, name: true } } },
+      });
+      if (!found) {
+        return null;
+      }
+      // Votes, comments and dates stay as they are: hiding rewrites no ranking.
+      await tx.project.update({
+        where: { id },
+        data: { status: "hidden", reviewNote: given.reason },
+      });
+      await record(tx, actor, {
+        action: "project.hidden",
+        targetType: "project",
+        targetId: id,
+        targetLabel: found.name,
+        reason: given.reason,
+      });
+      return found;
+    }, patientTransaction);
+    if (!project) {
+      return { error: "Este projecto já não está publicado." };
+    }
+    await tell(project.owner, {
+      subject: `O projecto ${project.name} foi ocultado`,
+      message: `A equipa da Plura ocultou o projecto ${project.name}. O público deixou de o ver; você continua a vê-lo em "Os meus projectos".`,
+      reason: given.reason,
+      path: "/projectos/meus",
+    });
+    return { done: "Projecto ocultado." };
+  });
+}
+
+/** Puts a hidden project back where it was. */
+export async function restoreProject(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  if (!id) {
+    return { error: FAILED };
+  }
+  return run("restore a project", async () => {
+    const project = await db().$transaction(async (tx) => {
+      const found = await tx.project.findFirst({
+        where: { id, status: "hidden" },
+        select: { name: true, slug: true, owner: { select: { email: true, name: true } } },
+      });
+      if (!found) {
+        return null;
+      }
+      await tx.project.update({ where: { id }, data: { status: "published", reviewNote: null } });
+      await record(tx, actor, {
+        action: "project.restored",
+        targetType: "project",
+        targetId: id,
+        targetLabel: found.name,
+      });
+      return found;
+    }, patientTransaction);
+    if (!project) {
+      return { error: "Este projecto não está ocultado." };
+    }
+    await tell(project.owner, {
+      subject: `O projecto ${project.name} voltou a estar público`,
+      message: `A equipa da Plura repôs o projecto ${project.name}. Está outra vez público.`,
+      path: `/projectos/${project.slug ?? ""}`,
+    });
+    return { done: "Projecto reposto." };
+  });
+}
+
+// ------------------------------------------------------------------- votes
+
+/** Stops a suspicious vote from counting, or lets it count again. The vote itself is never deleted. */
+export async function setVoteValidity(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const projectId = idOf(form, "projectId");
+  const userId = idOf(form, "userId");
+  const valid = form.get("valid") === "true";
+  if (!projectId || !userId) {
+    return { error: FAILED };
+  }
+  const given = valid ? { reason: undefined } : reasonOf(form);
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  return run("change a vote", async () => {
+    const changed = await db().$transaction(async (tx) => {
+      const vote = await tx.projectVote.findUnique({
+        where: { projectId_userId: { projectId, userId } },
+        select: {
+          valid: true,
+          user: { select: { name: true } },
+          project: { select: { name: true } },
+        },
+      });
+      if (vote?.valid !== !valid) {
+        return false;
+      }
+      await tx.projectVote.update({
+        where: { projectId_userId: { projectId, userId } },
+        data: { valid },
+      });
+      await recount(tx, projectId);
+      await record(tx, actor, {
+        action: valid ? "vote.restored" : "vote.invalidated",
+        targetType: "vote",
+        targetId: `${projectId}:${userId}`,
+        targetLabel: `${vote.user.name} em ${vote.project.name}`,
+        reason: given.reason,
+      });
+      return true;
+    }, patientTransaction);
+    return changed
+      ? { done: valid ? "Voto reposto." : "Voto invalidado." }
+      : { error: "Este voto já não está nesse estado." };
+  });
+}
+
+// ---------------------------------------------------------------- comments
+
+/**
+ * Hides, shows or deletes a comment, or sets its reports aside. Whatever is
+ * decided, every open report on it is closed at once.
+ */
+export async function moderateComment(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("moderator");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const decision = z
+    .enum(["hide", "show", "delete", "dismiss"])
+    .safeParse(form.get("decision")).data;
+  if (!id || !decision) {
+    return { error: FAILED };
+  }
+  const needsReason = decision === "hide" || decision === "delete";
+  const given = needsReason ? reasonOf(form) : { reason: undefined };
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  const actions = {
+    hide: "comment.hidden",
+    show: "comment.shown",
+    delete: "comment.deleted",
+    dismiss: "reports.dismissed",
+  } as const;
+
+  return run("moderate a comment", async () => {
+    const comment = await db().$transaction(async (tx) => {
+      const found = await tx.projectComment.findUnique({
+        where: { id },
+        select: {
+          body: true,
+          status: true,
+          deletedAt: true,
+          projectId: true,
+          author: { select: { email: true, name: true } },
+          project: { select: { name: true, slug: true } },
+        },
+      });
+      if (!found || found.deletedAt) {
+        return null;
+      }
+      if (decision === "hide" && found.status === "hidden") {
+        return null;
+      }
+      if (decision === "show" && found.status === "visible") {
+        return null;
+      }
+      // The record is written first: deleting takes the reports away with the comment.
+      await record(tx, actor, {
+        action: actions[decision],
+        targetType: "comment",
+        targetId: id,
+        targetLabel: `"${excerpt(found.body)}" em ${found.project.name}`,
+        reason: given.reason,
+      });
+      await tx.commentReport.updateMany({
+        where: { commentId: id, resolvedAt: null },
+        data: { resolvedAt: new Date() },
+      });
+      if (decision === "delete") {
+        await removeComment(tx, id);
+      } else if (decision !== "dismiss") {
+        await tx.projectComment.update({
+          where: { id },
+          data: { status: decision === "hide" ? "hidden" : "visible" },
+        });
+      }
+      await recountComments(tx, found.projectId);
+      return found;
+    }, patientTransaction);
+    if (!comment) {
+      return { error: "Este comentário já não está nesse estado." };
+    }
+
+    const where = `no projecto ${comment.project.name}`;
+    const path = `/projectos/${comment.project.slug ?? ""}`;
+    if (decision === "hide") {
+      await tell(comment.author, {
+        subject: "Um comentário seu foi ocultado",
+        message: `A equipa da Plura ocultou um comentário seu ${where}:\n\n"${excerpt(comment.body)}"`,
+        reason: given.reason,
+      });
+    } else if (decision === "delete") {
+      await tell(comment.author, {
+        subject: "Um comentário seu foi apagado",
+        message: `A equipa da Plura apagou um comentário seu ${where}:\n\n"${excerpt(comment.body)}"`,
+        reason: given.reason,
+      });
+    } else if (decision === "show") {
+      await tell(comment.author, {
+        subject: "Um comentário seu voltou a estar visível",
+        message: `A equipa da Plura repôs um comentário seu ${where}.`,
+        path,
+      });
+    }
+    const done = {
+      hide: "Comentário ocultado.",
+      show: "Comentário reposto.",
+      delete: "Comentário apagado.",
+      dismiss: "Denúncias arquivadas.",
+    };
+    return { done: done[decision] };
+  });
+}
+
+// ------------------------------------------------------------------- users
+
+const personSelect = { id: true, name: true, email: true, role: true, bannedAt: true } as const;
+
+type Tx = Parameters<Parameters<ReturnType<typeof db>["$transaction"]>[0]>[0];
+
+/** The account an administrator wants to change, and why they may not, if so. */
+async function target(tx: Tx, actor: CurrentUser, userId: string) {
+  const [person, admins] = await Promise.all([
+    tx.user.findUnique({
+      where: { id: userId },
+      select: { ...personSelect, hiddenAt: true, trusted: true },
+    }),
+    tx.user.count({ where: { role: "admin", bannedAt: null } }),
+  ]);
+  return { person, refusal: sanctionRefusal(actor.id, person, admins) };
+}
+
+/** Hides an account from the public, or shows it again. The person keeps their access and is told why. */
+export async function setUserHidden(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const hide = form.get("hidden") === "true";
+  if (!id) {
+    return { error: FAILED };
+  }
+  const given = hide ? reasonOf(form) : { reason: undefined };
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  return run("hide an account", async () => {
+    const result = await db().$transaction(async (tx) => {
+      const { person, refusal } = await target(tx, actor, id);
+      if (!person || refusal) {
+        return { error: refusal ?? FAILED };
+      }
+      if (Boolean(person.hiddenAt) === hide) {
+        return { error: "Esta conta já está nesse estado." };
+      }
+      await tx.user.update({
+        where: { id },
+        data: { hiddenAt: hide ? new Date() : null, hiddenReason: given.reason ?? null },
+      });
+      await record(tx, actor, {
+        action: hide ? "user.hidden" : "user.unhidden",
+        targetType: "user",
+        targetId: id,
+        targetLabel: person.name,
+        reason: given.reason,
+      });
+      return { person };
+    }, patientTransaction);
+    if ("error" in result) {
+      return { error: result.error };
+    }
+    await tell(
+      result.person,
+      hide
+        ? {
+            subject: "O seu perfil na Plura foi ocultado",
+            message:
+              "A equipa da Plura ocultou o seu perfil. O público deixou de o ver; você continua a poder entrar e a ver o seu conteúdo.",
+            reason: given.reason,
+          }
+        : {
+            subject: "O seu perfil na Plura voltou a estar público",
+            message: "A equipa da Plura repôs o seu perfil. Está outra vez público.",
+          },
+    );
+    return { done: hide ? "Conta ocultada." : "Conta reposta." };
+  });
+}
+
+/** Bans an account: it can no longer sign in. There is no way back from the interface. */
+export async function banUser(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const given = reasonOf(form);
+  if (!id) {
+    return { error: FAILED };
+  }
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  if (form.get("confirm") !== "BANIR") {
+    return { error: "Escreva BANIR para confirmar. Esta acção não tem volta." };
+  }
+  return run("ban an account", async () => {
+    const result = await db().$transaction(async (tx) => {
+      const { person, refusal } = await target(tx, actor, id);
+      if (!person || refusal) {
+        return { error: refusal ?? FAILED };
+      }
+      const now = new Date();
+      await tx.user.update({
+        where: { id },
+        data: {
+          bannedAt: now,
+          banReason: given.reason,
+          // A banned account has no public profile and no part in the team.
+          hiddenAt: person.hiddenAt ?? now,
+          role: "user",
+          trusted: false,
+        },
+      });
+      // Every device is signed out at once.
+      await tx.session.deleteMany({ where: { userId: id } });
+      await record(tx, actor, {
+        action: "user.banned",
+        targetType: "user",
+        targetId: id,
+        targetLabel: person.name,
+        reason: given.reason,
+      });
+      return { person };
+    }, patientTransaction);
+    if ("error" in result) {
+      return { error: result.error };
+    }
+    await tell(result.person, {
+      subject: "A sua conta na Plura foi banida",
+      message: "A equipa da Plura baniu a sua conta. Já não é possível entrar com ela.",
+      reason: given.reason,
+    });
+    return { done: "Conta banida." };
+  });
+}
+
+/** Marks someone as a trusted creator, whose projects skip the review queue, or takes the mark away. */
+export async function setUserTrusted(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const trusted = form.get("trusted") === "true";
+  if (!id) {
+    return { error: FAILED };
+  }
+  return run("trust an account", async () => {
+    return db().$transaction(async (tx): Promise<AdminState> => {
+      const person = await tx.user.findUnique({
+        where: { id },
+        select: { name: true, trusted: true, bannedAt: true },
+      });
+      if (!person || person.bannedAt || person.trusted === trusted) {
+        return { error: "Esta conta já está nesse estado." };
+      }
+      await tx.user.update({ where: { id }, data: { trusted } });
+      await record(tx, actor, {
+        action: trusted ? "user.trusted" : "user.untrusted",
+        targetType: "user",
+        targetId: id,
+        targetLabel: person.name,
+      });
+      return { done: trusted ? "Marcado como criador de confiança." : "Marca retirada." };
+    }, patientTransaction);
+  });
+}
+
+/** Gives someone a place in the team, or takes it away. */
+export async function setUserRole(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const role = roleSchema.safeParse(form.get("role")).data;
+  if (!id || !role) {
+    return { error: FAILED };
+  }
+  return run("change a role", async () => {
+    const result = await db().$transaction(async (tx) => {
+      const { person, refusal } = await target(tx, actor, id);
+      if (!person || refusal) {
+        return { error: refusal ?? FAILED };
+      }
+      if (person.role === role) {
+        return { error: "Esta conta já tem esse papel." };
+      }
+      await tx.user.update({ where: { id }, data: { role } });
+      await record(tx, actor, {
+        action: "role.changed",
+        targetType: "user",
+        targetId: id,
+        targetLabel: person.name,
+        reason: `De ${roleLabel(person.role)} para ${roleLabel(role)}`,
+      });
+      return { person };
+    }, patientTransaction);
+    if ("error" in result) {
+      return { error: result.error };
+    }
+    await tell(result.person, {
+      subject: "O seu papel na Plura mudou",
+      message: `A equipa da Plura mudou o papel da sua conta. É agora: ${roleLabel(role)}.`,
+    });
+    return { done: "Papel alterado." };
+  });
+}
+
+// ---------------------------------------------------------------- settings
+
+/** Turns the review of new projects on or off. What is already public stays public either way. */
+export async function setReview(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const value = form.get("review") === "on" ? "on" : "off";
+  return run("change the review switch", async () => {
+    await db().$transaction(async (tx) => {
+      await tx.setting.upsert({
+        where: { key: REVIEW_KEY },
+        create: { key: REVIEW_KEY, value },
+        update: { value },
+      });
+      await record(tx, actor, {
+        action: "setting.changed",
+        targetType: "setting",
+        targetId: REVIEW_KEY,
+        targetLabel: "Revisão de projectos",
+        reason: value === "on" ? "Ligada" : "Desligada",
+      });
+    }, patientTransaction);
+    return { done: value === "on" ? "Revisão ligada." : "Revisão desligada." };
+  });
+}
