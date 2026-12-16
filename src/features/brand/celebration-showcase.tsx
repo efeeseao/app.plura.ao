@@ -5,7 +5,7 @@
  * web/src/modules/brand/brand-celebrations.tsx, AGPL-3.0-only. See NOTICE.md.
  */
 
-import { Cancel01Icon, PlayIcon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, Cancel01Icon, PlayIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Dialog } from "radix-ui";
 import { type ReactNode, useState } from "react";
@@ -144,20 +144,27 @@ export function CelebrationShowcase() {
           }
           actions={
             <>
-              <select
-                aria-label="Placa"
-                value={plaque}
-                onChange={(event) => {
-                  setPlaque(projectBadgeKeySchema.parse(event.target.value));
-                }}
-                className="h-8 rounded-md border bg-background px-2 text-base md:text-sm"
-              >
-                {projectBadgeKeyValues.map((key) => (
-                  <option key={key} value={key}>
-                    {projectBadgeCatalog[key].name}
-                  </option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  aria-label="Placa"
+                  value={plaque}
+                  onChange={(event) => {
+                    setPlaque(projectBadgeKeySchema.parse(event.target.value));
+                  }}
+                  className="h-8 appearance-none rounded-md border bg-background pr-8 pl-2.5 text-base md:text-sm"
+                >
+                  {projectBadgeKeyValues.map((key) => (
+                    <option key={key} value={key}>
+                      {projectBadgeCatalog[key].name}
+                    </option>
+                  ))}
+                </select>
+                <HugeiconsIcon
+                  icon={ArrowDown01Icon}
+                  aria-hidden="true"
+                  className="pointer-events-none absolute top-1/2 right-2 size-4 -translate-y-1/2 text-muted-foreground"
+                />
+              </div>
               <Button
                 size="sm"
                 onClick={() => {
