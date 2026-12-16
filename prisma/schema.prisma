@@ -197,6 +197,9 @@ model Project {
   angolaTies          String[]
   // What the project is looking for: feedback, testers, investment...
   requests            String[]
+  // Name, descriptions and category names in lower case without accents, so
+  // that "saude" finds "Saúde". Written by src/features/projects/search.ts.
+  searchText          String          @default("")
   submittedAt         DateTime?
   publishedAt         DateTime?
   createdAt           DateTime        @default(now())

@@ -21,6 +21,7 @@ import {
   type ProjectValues,
   publishSchema,
 } from "@/features/projects/schema";
+import { searchTextOf } from "@/features/projects/search";
 import { slugCandidates } from "@/features/projects/slug";
 import { deleteFiles } from "@/features/projects/storage";
 import { db } from "@/lib/db";
@@ -119,8 +120,10 @@ export async function saveProject(id: string, input: unknown): Promise<FormState
     project.status === "published"
       ? Object.fromEntries(Object.entries(all).filter(([field]) => !material.has(field)))
       : all;
+  // What the search looks through, from the text as it will be stored.
+  const searchText = searchTextOf({ ...project, ...data });
   try {
-    await db().project.update({ where: { id: project.id }, data });
+    await db().project.update({ where: { id: project.id }, data: { ...data, searchText } });
   } catch (error) {
     console.error("Could not save the project", error);
     return { error: UNKNOWN_ERROR };
@@ -157,7 +160,12 @@ export async function submitProject(id: string): Promise<SubmitState> {
     return { error: limited };
   }
 
-  const submission = { status: "in-review", submittedAt: new Date(), reviewNote: null };
+  const submission = {
+    status: "in-review",
+    submittedAt: new Date(),
+    reviewNote: null,
+    searchText: searchTextOf(project),
+  };
   try {
     if (project.slug) {
       await db().project.update({ where: { id: project.id }, data: submission });
