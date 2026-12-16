@@ -97,8 +97,31 @@ projects in review are never listed.
   install (`scripts/copy-map-worker.mjs`).
 - The map code in `src/features/map` is adapted from Hub Digital Cabo Verde
   (AGPL-3.0-only). Country centres come from mledoze/countries (ODbL-1.0).
-- There is no ranking yet. It needs announcements and support votes, which are
-  flows of their own.
+- The pages are as wide as the header, so their content starts where the
+  logo does: explore, the categories and a project's page have a side column.
+
+## Supporting projects
+
+Anyone signed in can vote for or against a published project, once, and can
+change or take back the vote. The balance (votes for minus votes against) is
+public and shown between the two arrows.
+
+- Each vote is a row in `project_vote`. A project's `upvotes`, `downvotes`
+  and `score` are recounted from those rows, in the same transaction, every
+  time a vote changes (`src/features/votes/store.ts`). They are never adjusted
+  on their own.
+- The rules are checked on the server: only published projects, never the
+  owner or a credited creator, and a limit on how fast one person can vote.
+- A vote can be marked `valid = false` in the database to leave it out of the
+  totals without deleting it. There is no screen for that yet.
+- Clicking a vote without a session leads to signing in. The click is kept in
+  a short-lived cookie and recorded when the person comes back
+  (`/api/votos/pendente`).
+- The home page ranks the projects of the last seven days by balance. Explore
+  and the category pages can order by "Mais apoiados".
+- A project's page lists who supports it. A profile lists the projects its
+  person supports. Votes against are never attributed to anyone in public.
+- The owner sees votes for and against in "Os meus projectos".
 
 ## Security
 
