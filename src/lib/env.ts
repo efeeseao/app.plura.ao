@@ -26,6 +26,9 @@ const schema = z
     /** The sender, such as `Plura <ola@example.com>`, on a domain verified in Resend. */
     EMAIL_FROM: optional,
 
+    /** From the UploadThing dashboard. Without it, profile photos cannot be uploaded. */
+    UPLOADTHING_TOKEN: optional,
+
     /**
      * The request header in which the hosting proxy puts the visitor's
      * address, such as `x-forwarded-for` on Vercel. Set it only when a proxy
