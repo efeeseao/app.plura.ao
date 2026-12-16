@@ -11,7 +11,11 @@ export type LimitedAction =
   | "provider"
   | "change-password"
   | "delete-account"
-  | "avatar-upload";
+  | "avatar-upload"
+  | "project-create"
+  | "project-submit"
+  | "project-upload"
+  | "credit-invite";
 
 interface ActionLimits {
   /** Attempts for one email from one address: someone mistyping their own password. */
@@ -41,6 +45,11 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   "change-password": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
   "delete-account": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
   "avatar-upload": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 60 } },
+  "project-create": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
+  "project-submit": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
+  "project-upload": { email: { window: HOUR, max: 60 }, ip: { window: HOUR, max: 120 } },
+  // Each invitation sends an email to someone else.
+  "credit-invite": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 40 } },
 };
 
 /** The counters one attempt is recorded against. Without a known address, only the email ones. */

@@ -51,6 +51,24 @@ export function passwordChangedEmail(user: { email: string; name?: string }, url
   };
 }
 
+/** Sent to someone named as a creator of a project. The credit is public only if they accept. */
+export function creditInviteEmail(
+  user: { email: string; name?: string },
+  invite: { from: string; project: string; role: string; url: string },
+): Email {
+  return {
+    to: user.email,
+    subject: `${invite.from} indicou-o como criador de ${invite.project}`,
+    text: [
+      greeting(user.name),
+      `${invite.from} indicou-o na Plura como criador do projecto ${invite.project}, com o papel "${invite.role}".`,
+      "O crédito só fica público se aceitar. Pode aceitar ou recusar aqui:",
+      invite.url,
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
+
 /** Sent instead of a verification when someone signs up with an email that already has an account. */
 export function existingAccountEmail(
   user: { email: string; name?: string },
