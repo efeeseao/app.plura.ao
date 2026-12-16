@@ -1,0 +1,34 @@
+/**
+ * What to tell the person for each error code Better Auth returns. Wrong email
+ * and wrong password share one message on purpose: the form must not say
+ * which of the two was wrong.
+ */
+const messages: Record<string, string> = {
+  INVALID_EMAIL_OR_PASSWORD: "O email ou a palavra-passe não estão certos.",
+  INVALID_EMAIL: "Escreva um email válido, como nome@exemplo.com.",
+  INVALID_PASSWORD: "O email ou a palavra-passe não estão certos.",
+  EMAIL_NOT_VERIFIED:
+    "Falta confirmar o seu email. Enviámos-lhe um novo link: abra-o e volte a entrar.",
+  PASSWORD_TOO_SHORT: "A palavra-passe é demasiado curta.",
+  PASSWORD_TOO_LONG: "A palavra-passe é demasiado longa.",
+  INVALID_TOKEN: "Este link já não é válido. Peça um novo para repor a palavra-passe.",
+  PROVIDER_NOT_FOUND: "Esta forma de entrar não está disponível.",
+};
+
+export const UNKNOWN_ERROR = "Não foi possível concluir. Tente outra vez daqui a pouco.";
+
+export function authErrorMessage(code: string | undefined): string {
+  return (code && messages[code]) ?? UNKNOWN_ERROR;
+}
+
+/** Messages for the `?error=` that Better Auth adds when a link or an OAuth return fails. */
+export function callbackErrorMessage(code: string): string {
+  const known: Record<string, string> = {
+    INVALID_TOKEN: "Este link já não é válido. Peça um novo.",
+    TOKEN_EXPIRED: "Este link expirou. Peça um novo.",
+    access_denied: "A entrada foi cancelada.",
+    account_not_linked:
+      "Já existe uma conta com este email. Entre com a forma que usou da primeira vez.",
+  };
+  return known[code] ?? "Não foi possível entrar. Tente outra vez.";
+}
