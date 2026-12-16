@@ -128,7 +128,7 @@ export function ProjectBadgeCelebrationView({
   }, [open, tint]);
 
   const logo = (
-    <span className="flex size-24 items-center justify-center overflow-hidden rounded-3xl border bg-muted text-3xl font-semibold text-muted-foreground shadow-sm">
+    <span className="flex size-24 items-center justify-center overflow-hidden rounded-3xl border bg-muted text-3xl font-semibold text-muted-foreground">
       {award.project.logoUrl && !logoFailed ? (
         // A project logo can come from any host, so next/image cannot be configured for it.
         // eslint-disable-next-line @next/next/no-img-element

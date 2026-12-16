@@ -31,7 +31,7 @@ export function ProjectCard({ project, href, aside, vote, children }: ProjectCar
   ].filter(Boolean);
 
   return (
-    <article className="flex gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+    <article className="flex gap-4 rounded-2xl border bg-card p-4 sm:p-5">
       <ProjectLogo name={name} logoUrl={project.logoUrl} />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">

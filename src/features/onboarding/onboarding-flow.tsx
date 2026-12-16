@@ -198,7 +198,7 @@ export function OnboardingFlow({ user, countries }: OnboardingFlowProps) {
           next();
         }
       }}
-      className="rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9"
+      className="rounded-2xl border bg-card px-5 py-7 sm:px-8 sm:py-9"
     >
       <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
         <p>

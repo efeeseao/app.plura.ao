@@ -103,7 +103,7 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
         <div
           role="group"
           aria-label="Região do mapa"
-          className="flex gap-1 rounded-xl border bg-background p-1 shadow-sm"
+          className="flex gap-1 rounded-xl border bg-background p-1"
         >
           <Button
             type="button"

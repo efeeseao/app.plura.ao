@@ -95,7 +95,7 @@ function WelcomePreview({ onClose }: { onClose: () => void }) {
           <Dialog.Title className="sr-only">Pré-visualização das boas-vindas</Dialog.Title>
           <Dialog.Close
             aria-label="Fechar"
-            className="fixed top-4 right-4 z-10 flex size-10 items-center justify-center rounded-full border bg-card shadow-sm hover:bg-muted"
+            className="fixed top-4 right-4 z-10 flex size-10 items-center justify-center rounded-full border bg-card hover:bg-muted"
           >
             <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
           </Dialog.Close>

@@ -203,7 +203,7 @@ export function OnboardingSuccess({
 
   return (
     <div className="mx-auto w-full max-w-xl text-center">
-      <div className="rounded-2xl border bg-card px-5 py-10 shadow-sm sm:px-10 sm:py-12">
+      <div className="rounded-2xl border bg-card px-5 py-10 sm:px-10 sm:py-12">
         {docked ? (
           <DockReveal
             tint={badgeTints[docked]}

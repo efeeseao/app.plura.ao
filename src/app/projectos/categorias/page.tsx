@@ -17,7 +17,7 @@ async function Groups() {
   return (
     <div className="grid gap-5 md:grid-cols-2">
       {categoryGroups.map((group) => (
-        <section key={group.key} className="rounded-2xl border bg-card px-5 py-5 shadow-sm sm:px-6">
+        <section key={group.key} className="rounded-2xl border bg-card px-5 py-5 sm:px-6">
           <h2 className="font-heading text-lg font-semibold">{group.name}</h2>
           <ul className="mt-3 flex flex-wrap gap-2">
             {group.categories.map((category) => {

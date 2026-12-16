@@ -120,7 +120,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
   const creators = project.credits.filter((credit) => credit.status === "accepted");
 
   return (
-    <article className="flex flex-col gap-7 rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9">
+    <article className="flex flex-col gap-7 rounded-2xl border bg-card px-5 py-7 sm:px-8 sm:py-9">
       <header className="flex flex-col gap-5 sm:flex-row sm:items-start">
         <ProjectLogo name={name} logoUrl={project.logoUrl} className="size-20 text-4xl" />
         <div className="min-w-0 flex-1">

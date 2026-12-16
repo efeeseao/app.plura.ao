@@ -254,7 +254,7 @@ export function ProjectEditor({
         </ol>
       </nav>
 
-      <section className="rounded-2xl border bg-card px-5 py-6 shadow-sm sm:px-8 sm:py-7">
+      <section className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <h2
             ref={heading}

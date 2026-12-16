@@ -79,7 +79,7 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
         event.preventDefault();
         apply(event.currentTarget);
       }}
-      className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-sm"
+      className="flex flex-col gap-4 rounded-2xl border bg-card p-4"
     >
       <div className="flex gap-2 lg:flex-col">
         <div className="relative flex-1">

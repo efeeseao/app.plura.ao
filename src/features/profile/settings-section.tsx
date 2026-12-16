@@ -15,7 +15,7 @@ export function SettingsSection({ title, lead, danger, children }: SettingsSecti
   return (
     <section
       className={cn(
-        "rounded-2xl border bg-card px-5 py-6 shadow-sm sm:px-8 sm:py-7",
+        "rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7",
         danger && "border-destructive/40",
       )}
     >

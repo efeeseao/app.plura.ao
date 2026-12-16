@@ -12,7 +12,7 @@ interface AuthCardProps {
 export function AuthCard({ title, lead, children, footer }: AuthCardProps) {
   return (
     <>
-      <div className="rounded-2xl border bg-card px-5 py-6 shadow-sm sm:px-8 sm:py-7">
+      <div className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
         <h1 className="font-heading text-2xl font-extrabold tracking-tight text-balance">
           {title}
         </h1>
