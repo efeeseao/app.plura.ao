@@ -1,0 +1,214 @@
+import {
+  Calendar03Icon,
+  GithubIcon,
+  Globe02Icon,
+  Linkedin01Icon,
+  Location01Icon,
+  PencilEdit02Icon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { type Metadata } from "next";
+import Link from "next/link";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+
+import { Avatar } from "@/components/avatar";
+import { ProfileBadge } from "@/components/badge/profile-badge";
+import { SiteHeader } from "@/components/site-header";
+import { Button } from "@/components/ui/button";
+import { profileOptions } from "@/features/onboarding/questions";
+import { CopyLinkButton } from "@/features/profile/copy-link-button";
+import { getPublicProfile, type PublicProfile } from "@/features/profile/queries";
+import { USERNAME_MAX } from "@/features/profile/username";
+import { provinces } from "@/lib/provinces";
+import { getCurrentUser } from "@/lib/session";
+
+/** The profile behind an address, or nothing when the address cannot be a username. */
+async function profileFor(params: Promise<{ username: string }>) {
+  const { username } = await params;
+  if (username.length > USERNAME_MAX || !/^[a-z0-9_]+$/i.test(username)) {
+    return null;
+  }
+  return getPublicProfile(username);
+}
+
+export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
+  const profile = await profileFor(params);
+  if (!profile) {
+    return { title: "Perfil não encontrado · Plura" };
+  }
+  const description = profile.headline ?? profile.bio ?? `O perfil de ${profile.name} na Plura.`;
+  return {
+    title: `${profile.name} (@${profile.username}) · Plura`,
+    description,
+    alternates: { canonical: `/@${profile.username}` },
+    openGraph: { type: "profile", title: profile.name, description, username: profile.username },
+  };
+}
+
+const monthYear = new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric" });
+
+function placeOf(location: NonNullable<PublicProfile["location"]>): string | null {
+  if (location.residence === "angola") {
+    const province = provinces.find((item) => item.key === location.province);
+    return province ? `${province.name}, Angola` : "Angola";
+  }
+  if (location.country) {
+    const country = new Intl.DisplayNames("pt-PT", { type: "region" }).of(
+      location.country.toUpperCase(),
+    );
+    return country ? `${country} · diáspora` : "Na diáspora";
+  }
+  return "Na diáspora";
+}
+
+const links = [
+  { field: "websiteUrl", label: "Site", icon: Globe02Icon },
+  { field: "githubUrl", label: "GitHub", icon: GithubIcon },
+  { field: "linkedinUrl", label: "LinkedIn", icon: Linkedin01Icon },
+] as const;
+
+/** Shown only to the owner of the profile. */
+async function OwnerActions({ userId }: { userId: string }) {
+  const user = await getCurrentUser();
+  if (user?.id !== userId) {
+    return null;
+  }
+  return (
+    <Button asChild>
+      <Link href="/definicoes/perfil">
+        <HugeiconsIcon icon={PencilEdit02Icon} />
+        Editar perfil
+      </Link>
+    </Button>
+  );
+}
+
+async function Profile({ params }: { params: Promise<{ username: string }> }) {
+  const profile = await profileFor(params);
+  if (!profile) {
+    notFound();
+  }
+  // One address per profile: /@Ana goes to /@ana.
+  const { username } = await params;
+  if (username !== profile.username) {
+    redirect(`/@${profile.username}`);
+  }
+
+  const place = profile.location ? placeOf(profile.location) : null;
+  const roles = profileOptions.filter((option) => profile.profiles.includes(option.value));
+  const shownLinks = links.flatMap((link) => {
+    const href = profile[link.field];
+    return href ? [{ ...link, href }] : [];
+  });
+
+  return (
+    <article className="rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9">
+      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+        <Avatar name={profile.name} image={profile.image} className="size-24 text-4xl" />
+        <div className="min-w-0 flex-1">
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight text-balance break-words">
+            {profile.name}
+          </h1>
+          <p className="mt-0.5 text-muted-foreground">@{profile.username}</p>
+          {profile.headline && <p className="mt-3 text-lg text-pretty">{profile.headline}</p>}
+          {roles.length > 0 && (
+            <ul aria-label="Perfis" className="mt-3 flex flex-wrap gap-2">
+              {roles.map((role) => (
+                <li
+                  key={role.value}
+                  className="rounded-full bg-lime/40 px-3 py-1 text-sm font-medium"
+                >
+                  {role.label}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div className="flex shrink-0 flex-wrap gap-2">
+          <Suspense fallback={null}>
+            <OwnerActions userId={profile.userId} />
+          </Suspense>
+          <CopyLinkButton />
+        </div>
+      </div>
+
+      <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+        {place && (
+          <li className="flex items-center gap-1.5">
+            <HugeiconsIcon icon={Location01Icon} className="size-4.5" />
+            {place}
+          </li>
+        )}
+        <li className="flex items-center gap-1.5">
+          <HugeiconsIcon icon={Calendar03Icon} className="size-4.5" />
+          Na Plura desde {monthYear.format(profile.memberSince)}
+          {profile.memberNumber !== null && ` · Membro #${profile.memberNumber}`}
+        </li>
+      </ul>
+
+      {profile.bio && (
+        <section className="mt-7 border-t pt-6">
+          <h2 className="font-heading text-lg font-semibold">Sobre</h2>
+          <p className="mt-2 max-w-prose leading-7 break-words whitespace-pre-line">
+            {profile.bio}
+          </p>
+        </section>
+      )}
+
+      {profile.badges.length > 0 && (
+        <section className="mt-7 border-t pt-6">
+          <h2 className="font-heading text-lg font-semibold">Distintivos</h2>
+          <ul className="mt-3 flex flex-wrap gap-3">
+            {profile.badges.map((badge) => (
+              <li key={badge}>
+                <ProfileBadge
+                  badgeKey={badge}
+                  membershipNumber={profile.memberNumber ?? undefined}
+                  className="size-14"
+                />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {shownLinks.length > 0 && (
+        <section className="mt-7 border-t pt-6">
+          <h2 className="font-heading text-lg font-semibold">Ligações</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {shownLinks.map((link) => (
+              <li key={link.field}>
+                <Button asChild variant="outline">
+                  {/* Written by the member: no credit to the linked site, no access to this window. */}
+                  <a href={link.href} target="_blank" rel="noopener noreferrer nofollow ugc">
+                    <HugeiconsIcon icon={link.icon} />
+                    {link.label}
+                    <span className="sr-only"> (abre noutro separador)</span>
+                  </a>
+                </Button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </article>
+  );
+}
+
+export default function Page({ params }: PageProps<"/u/[username]">) {
+  return (
+    <div className="min-h-dvh">
+      <SiteHeader />
+      <main className="mx-auto max-w-4xl px-4 py-8 sm:px-6 sm:py-10">
+        <Suspense
+          fallback={
+            <div aria-hidden="true" className="h-80 animate-pulse rounded-2xl bg-muted/60" />
+          }
+        >
+          <Profile params={params} />
+        </Suspense>
+      </main>
+    </div>
+  );
+}
