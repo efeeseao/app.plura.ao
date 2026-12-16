@@ -69,6 +69,37 @@ export function creditInviteEmail(
   };
 }
 
+/** Sent to a project's owner about a new comment, or to a comment's author about a reply. */
+export function commentEmail(
+  user: { email: string; name?: string },
+  comment: {
+    kind: "comment" | "reply";
+    from: string;
+    project: string;
+    excerpt: string;
+    url: string;
+    settingsUrl: string;
+  },
+): Email {
+  const reply = comment.kind === "reply";
+  return {
+    to: user.email,
+    subject: reply
+      ? `${comment.from} respondeu ao seu comentário em ${comment.project}`
+      : `${comment.from} comentou o projecto ${comment.project}`,
+    text: [
+      greeting(user.name),
+      reply
+        ? `${comment.from} respondeu ao seu comentário no projecto ${comment.project}:`
+        : `${comment.from} comentou o seu projecto ${comment.project}:`,
+      `"${comment.excerpt}"`,
+      `Ver e responder:\n${comment.url}`,
+      `Para deixar de receber estes emails, mude as preferências:\n${comment.settingsUrl}`,
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
+
 /** Sent instead of a verification when someone signs up with an email that already has an account. */
 export function existingAccountEmail(
   user: { email: string; name?: string },

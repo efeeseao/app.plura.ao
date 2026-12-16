@@ -16,7 +16,10 @@ export type LimitedAction =
   | "project-submit"
   | "project-upload"
   | "credit-invite"
-  | "project-vote";
+  | "project-vote"
+  | "comment-create"
+  | "comment-vote"
+  | "comment-report";
 
 interface ActionLimits {
   /** Attempts for one email from one address: someone mistyping their own password. */
@@ -52,6 +55,16 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   // Each invitation sends an email to someone else.
   "credit-invite": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 40 } },
   // Generous for a person changing their mind, far too slow for a script.
+  // A conversation, not a flood: also what keeps the notification emails few.
+  "comment-create": {
+    email: { window: 10 * MINUTE, max: 15 },
+    ip: { window: 10 * MINUTE, max: 40 },
+  },
+  "comment-vote": {
+    email: { window: 10 * MINUTE, max: 120 },
+    ip: { window: 10 * MINUTE, max: 300 },
+  },
+  "comment-report": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 40 } },
   "project-vote": {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },
