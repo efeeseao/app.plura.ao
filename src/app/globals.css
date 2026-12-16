@@ -138,3 +138,44 @@
     @apply font-sans;
   }
 }
+
+/* Logo hover (Logo with `interactive`): the two modules part, the link
+   shrinks, and everything snaps back together. */
+@media (prefers-reduced-motion: no-preference) {
+  .plura-lift:hover :is(.plura-mark__first, .plura-mark__second, .plura-mark__link) {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: 500ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+  }
+
+  .plura-lift:hover .plura-mark__first {
+    animation-name: plura-part-first;
+  }
+
+  .plura-lift:hover .plura-mark__second {
+    animation-name: plura-part-second;
+  }
+
+  .plura-lift:hover .plura-mark__link {
+    animation-name: plura-part-link;
+  }
+}
+
+@keyframes plura-part-first {
+  40% {
+    transform: translate(-5px, -5px);
+  }
+}
+
+@keyframes plura-part-second {
+  40% {
+    transform: translate(5px, 5px);
+  }
+}
+
+@keyframes plura-part-link {
+  40% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
