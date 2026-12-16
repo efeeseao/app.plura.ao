@@ -2,6 +2,7 @@
 
 import { type OnboardingResult } from "@/features/onboarding/onboarding-success";
 import { onboardingSchema } from "@/features/onboarding/schema";
+import { ensureProfile } from "@/features/profile/queries";
 import { type BadgeKey, badgeKeySchema, foundingBadgeFor } from "@/lib/badges";
 import { db } from "@/lib/db";
 import { requireUser } from "@/lib/session";
@@ -53,6 +54,9 @@ export async function completeOnboarding(input: unknown): Promise<CompleteOnboar
       await tx.user.update({ where: { id: user.id }, data: { onboardedAt: new Date() } });
       return created;
     });
+
+    // Everyone leaves onboarding with a public address: /@username.
+    await ensureProfile(user);
 
     const held = await db().userBadge.findMany({
       where: { userId: user.id },
