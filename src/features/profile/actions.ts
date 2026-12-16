@@ -19,6 +19,7 @@ import {
   profileSchema,
 } from "@/features/profile/schema";
 import { usernameLockedUntil } from "@/features/profile/username";
+import { deleteFiles } from "@/features/projects/storage";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
@@ -212,6 +213,16 @@ export async function deleteAccount(input: unknown): Promise<FormState> {
     return { error: limited };
   }
 
+  // The person's projects go with the account. Note their images now: once
+  // the rows are gone, nothing says which files were theirs.
+  const [logos, images] = await Promise.all([
+    db().project.findMany({ where: { ownerId: user.id }, select: { logoKey: true } }),
+    db().projectImage.findMany({
+      where: { project: { ownerId: user.id } },
+      select: { key: true },
+    }),
+  ]);
+
   try {
     await auth().api.deleteUser({
       body: parsed.data.password ? { password: parsed.data.password } : {},
@@ -232,9 +243,11 @@ export async function deleteAccount(input: unknown): Promise<FormState> {
     return failure(error);
   }
 
-  // The rows are gone with the user. The photo is in file storage: remove it too.
-  if (profile.avatarKey) {
-    await deleteAvatarFile(profile.avatarKey);
-  }
+  // The rows are gone with the user. The files are in storage: remove them too.
+  await deleteFiles([
+    profile.avatarKey,
+    ...logos.map((project) => project.logoKey),
+    ...images.map((image) => image.key),
+  ]);
   redirect("/conta-apagada");
 }

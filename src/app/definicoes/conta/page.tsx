@@ -17,7 +17,7 @@ async function Content() {
       <SettingsSection
         danger
         title="Apagar a conta"
-        lead="Apaga o seu perfil, as suas respostas, os seus distintivos e as suas sessões. Não pode ser desfeito, e o seu número de membro não volta a ser atribuído."
+        lead="Apaga o seu perfil, os projectos de que é responsável, as suas respostas, os seus distintivos e as suas sessões. Não pode ser desfeito, e o seu número de membro não volta a ser atribuído."
       >
         <DeleteAccountForm username={profile.username} askPassword={withPassword} />
       </SettingsSection>
