@@ -6,18 +6,56 @@ const postgresUrl = z
     error: "must start with postgresql://",
   });
 
-const schema = z.object({
-  /** Pooled Neon connection, used by the running app. */
-  DATABASE_URL: postgresUrl,
-  /** Direct Neon connection, used by Prisma migrations. */
-  DIRECT_URL: postgresUrl.optional(),
-});
+/** A variable left empty in `.env` (`KEY=`) counts as not set. */
+const optional = z.string().min(1).optional();
+
+const schema = z
+  .object({
+    /** Pooled Neon connection, used by the running app. */
+    DATABASE_URL: postgresUrl,
+    /** Direct Neon connection, used by Prisma migrations. */
+    DIRECT_URL: postgresUrl.optional(),
+
+    /** Signs and encrypts sessions. Generate with `openssl rand -base64 32`. */
+    BETTER_AUTH_SECRET: z.string().min(32, { error: "must have at least 32 characters" }),
+    /** The public address of the site, with no path: the links in emails start here. */
+    BETTER_AUTH_URL: z.url({ error: "must be a URL, such as http://localhost:3000" }),
+
+    /** Without it, emails are not sent: in development they are printed in the terminal. */
+    RESEND_API_KEY: optional,
+    /** The sender, such as `Plura <ola@example.com>`, on a domain verified in Resend. */
+    EMAIL_FROM: optional,
+
+    /** Each sign-in provider is offered only when both of its values are set. */
+    GOOGLE_CLIENT_ID: optional,
+    GOOGLE_CLIENT_SECRET: optional,
+    GITHUB_CLIENT_ID: optional,
+    GITHUB_CLIENT_SECRET: optional,
+  })
+  .superRefine((value, context) => {
+    const pairs = [
+      ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET"],
+      ["GITHUB_CLIENT_ID", "GITHUB_CLIENT_SECRET"],
+      ["RESEND_API_KEY", "EMAIL_FROM"],
+    ] as const;
+    for (const [first, second] of pairs) {
+      if (Boolean(value[first]) !== Boolean(value[second])) {
+        context.addIssue({
+          code: "custom",
+          path: [value[first] ? second : first],
+          message: `must be set together with ${value[first] ? first : second}`,
+        });
+      }
+    }
+  });
 
 export type Env = z.infer<typeof schema>;
 
 /** Validates the server environment. Throws one error naming every bad variable. */
 export function parseEnv(source: Record<string, string | undefined>): Env {
-  const result = schema.safeParse(source);
+  // `KEY=` in a .env file arrives as an empty string: treat it as missing.
+  const filled = Object.fromEntries(Object.entries(source).filter(([, value]) => value !== ""));
+  const result = schema.safeParse(filled);
   if (!result.success) {
     const problems = result.error.issues
       .map((issue) => `${issue.path.join(".")}: ${issue.message}`)
