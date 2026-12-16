@@ -7,7 +7,10 @@ import { OnboardingFlow } from "@/features/onboarding/onboarding-flow";
 import { countryOptions } from "@/lib/countries";
 import { requireUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "Boas-vindas · Plura" };
+export const metadata: Metadata = {
+  title: "Boas-vindas · Plura",
+  robots: { index: false, follow: false },
+};
 
 async function Onboarding() {
   const user = await requireUser();

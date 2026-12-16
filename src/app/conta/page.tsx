@@ -10,7 +10,10 @@ import { Button } from "@/components/ui/button";
 import { signOut } from "@/features/auth/actions";
 import { getCurrentUser } from "@/lib/session";
 
-export const metadata: Metadata = { title: "A minha conta · Plura" };
+export const metadata: Metadata = {
+  title: "A minha conta · Plura",
+  robots: { index: false, follow: false },
+};
 
 // Temporary page: it proves that a session exists and that a page can require
 // one. The profile flow replaces it.
