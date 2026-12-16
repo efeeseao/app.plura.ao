@@ -43,6 +43,7 @@ export function searchWords(query: string | undefined): string[] {
 
 export const sortOptions = [
   { value: "recentes", label: "Mais recentes" },
+  { value: "apoiados", label: "Mais apoiados" },
   { value: "antigos", label: "Mais antigos" },
   { value: "nome", label: "Nome (A a Z)" },
 ] as const;
@@ -164,6 +165,9 @@ export function exploreWhere(params: ExploreParams, now: Date) {
 }
 
 export function exploreOrder(params: ExploreParams) {
+  if (params.ordem === "apoiados") {
+    return [{ score: "desc" as const }, { publishedAt: "desc" as const }];
+  }
   if (params.ordem === "antigos") {
     return [{ publishedAt: "asc" as const }];
   }

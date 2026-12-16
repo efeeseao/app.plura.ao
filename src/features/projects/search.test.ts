@@ -125,4 +125,11 @@ describe("exploreOrder", () => {
     expect(exploreOrder({})).toEqual([{ publishedAt: "desc" }]);
     expect(exploreOrder({ ordem: "nome" })[0]).toEqual({ name: "asc" });
   });
+
+  it("can put the most supported first, the newest breaking ties", () => {
+    expect(exploreOrder({ ordem: "apoiados" })).toEqual([
+      { score: "desc" },
+      { publishedAt: "desc" },
+    ]);
+  });
 });

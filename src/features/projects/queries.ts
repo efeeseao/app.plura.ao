@@ -70,6 +70,10 @@ const cardSelect = {
   stage: true,
   reviewNote: true,
   updatedAt: true,
+  ownerId: true,
+  score: true,
+  upvotes: true,
+  downvotes: true,
 } as const;
 
 export type ProjectCardData = Awaited<ReturnType<typeof listOwnProjects>>[number];
@@ -137,7 +141,8 @@ export async function homeProjects() {
     db().project.findMany({
       where: { status: "published", publishedAt: { gte: since } },
       select: rowSelect,
-      orderBy: { publishedAt: "desc" },
+      // The week is a ranking: the balance of votes first, the newest breaking ties.
+      orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
       take: 15,
     }),
     db().project.findMany({
@@ -148,6 +153,17 @@ export async function homeProjects() {
     }),
   ]);
   return { week, earlier };
+}
+
+/** The published projects someone voted for, most recent vote first. Votes against stay private. */
+export async function listSupportedProjects(userId: string, take = 12) {
+  const rows = await db().projectVote.findMany({
+    where: { userId, value: 1, valid: true, project: { status: "published" } },
+    select: { project: { select: cardSelect } },
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+  return rows.map((row) => row.project);
 }
 
 /** The first people to join, in the order they joined. Only what their public profile shows. */
