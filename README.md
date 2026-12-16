@@ -64,6 +64,42 @@ descriptions, categories and links stay as approved until change proposals
 with review exist. The owner can withdraw a project, and delete one that is
 not public.
 
+## Exploring projects
+
+Anyone can explore published projects, with or without an account. Drafts and
+projects in review are never listed.
+
+| Address                          | What it shows                                                        |
+| -------------------------------- | -------------------------------------------------------------------- |
+| `/`                              | This week's projects, the earlier ones, and a side column of numbers |
+| `/projectos`                     | Search and filters, 12 projects to a page, newest first by default   |
+| `/projectos/categorias`          | Every category, with how many projects each has                      |
+| `/projectos/categorias/[key]`    | The projects of one category, main or secondary                      |
+| `/mapa`                          | A map of Angola by province, and of the world for the diaspora       |
+| `/sitemap.xml` and `/robots.txt` | The public pages for search engines; private pages are kept out      |
+
+- The search ignores accents and case, and every word must match. It looks
+  through the name, both descriptions and the names of the categories. That
+  text is kept in `project.searchText`, written whenever a project is saved or
+  sent for review (`src/features/projects/search.ts`).
+- The filters live in the address (`?q=...&fase=idea&provincia=huambo`), so a
+  filtered search can be shared. Values that are not known are ignored.
+- The home page has a search box in the header, the projects of the last
+  seven days, the ones before, and a side column: Plura in numbers, what
+  projects are looking for, the busiest categories and the first members.
+- The map is drawn with MapLibre from OpenFreeMap vector tiles (OpenStreetMap
+  data), with no key. A marker gathers the projects of a province, or of a
+  country when the world is seen from far away. Positions are the middle of
+  the province or country each project declared, never an address. Opening
+  the map makes the visitor's browser ask `tiles.openfreemap.org` for the
+  tiles, which is the one outside host the security policy allows for it.
+- The map's worker file is copied from the package into `public/vendor` on
+  install (`scripts/copy-map-worker.mjs`).
+- The map code in `src/features/map` is adapted from Hub Digital Cabo Verde
+  (AGPL-3.0-only). Country centres come from mledoze/countries (ODbL-1.0).
+- There is no ranking yet. It needs announcements and support votes, which are
+  flows of their own.
+
 ## Security
 
 `SECURITY.md` describes what protects the app and how to report a problem.
