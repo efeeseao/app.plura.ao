@@ -29,6 +29,10 @@ export default function Home() {
           Fundação do projecto. Ainda sem ecrãs de produto.{" "}
           <Link href="/brand" className="font-medium text-foreground underline underline-offset-4">
             Ver o manual da marca
+          </Link>{" "}
+          ·{" "}
+          <Link href="/entrar" className="font-medium text-foreground underline underline-offset-4">
+            Entrar
           </Link>
         </p>
       </header>
