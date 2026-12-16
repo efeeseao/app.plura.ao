@@ -2,7 +2,14 @@ import "server-only";
 
 import { io } from "next/cache";
 
+import { type MapProject } from "@/features/map/markers";
 import { emptyProject, type ProjectValues } from "@/features/projects/schema";
+import {
+  exploreOrder,
+  type ExploreParams,
+  exploreWhere,
+  PAGE_SIZE,
+} from "@/features/projects/search";
 import { db } from "@/lib/db";
 
 /** Everything a project page shows, whoever looks at it. */
@@ -89,6 +96,209 @@ export async function listPublishedProjectsOf(userId: string) {
     select: cardSelect,
     orderBy: { publishedAt: "desc" },
   });
+}
+
+/** One page of the published projects that match the filters, and how many match in all. */
+export async function searchProjects(params: ExploreParams) {
+  await io();
+  const where = exploreWhere(params, new Date());
+  const page = params.pagina ?? 1;
+  const [total, projects] = await Promise.all([
+    db().project.count({ where }),
+    db().project.findMany({
+      where,
+      select: cardSelect,
+      orderBy: exploreOrder(params),
+      skip: (page - 1) * PAGE_SIZE,
+      take: PAGE_SIZE,
+    }),
+  ]);
+  return { total, projects, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+}
+
+const rowSelect = {
+  ...cardSelect,
+  secondaryCategories: true,
+  baseCountry: true,
+  baseProvince: true,
+  publishedAt: true,
+} as const;
+
+export type ProjectRowData = Awaited<ReturnType<typeof homeProjects>>["week"][number];
+
+/**
+ * What the home page lists: the projects published in the last seven days,
+ * and the most recent ones from before that.
+ */
+export async function homeProjects() {
+  await io();
+  const since = new Date(Date.now() - 7 * 86_400_000);
+  const [week, earlier] = await Promise.all([
+    db().project.findMany({
+      where: { status: "published", publishedAt: { gte: since } },
+      select: rowSelect,
+      orderBy: { publishedAt: "desc" },
+      take: 15,
+    }),
+    db().project.findMany({
+      where: { status: "published", OR: [{ publishedAt: { lt: since } }, { publishedAt: null }] },
+      select: rowSelect,
+      orderBy: { publishedAt: "desc" },
+      take: 10,
+    }),
+  ]);
+  return { week, earlier };
+}
+
+/** The first people to join, in the order they joined. Only what their public profile shows. */
+export async function firstMembers(take: number) {
+  const rows = await db().onboarding.findMany({
+    where: { user: { profile: { isNot: null } } },
+    select: {
+      memberNumber: true,
+      user: { select: { name: true, image: true, profile: { select: { username: true } } } },
+    },
+    orderBy: { memberNumber: "asc" },
+    take,
+  });
+  return rows.flatMap((row) =>
+    row.user.profile
+      ? [
+          {
+            memberNumber: row.memberNumber,
+            name: row.user.name,
+            image: row.user.image,
+            username: row.user.profile.username,
+          },
+        ]
+      : [],
+  );
+}
+
+/** How many people have joined. */
+export async function memberCount() {
+  return db().onboarding.count();
+}
+
+/** The projects published most recently. */
+export async function latestProjects(take: number) {
+  await io();
+  return db().project.findMany({
+    where: { status: "published" },
+    select: cardSelect,
+    orderBy: { publishedAt: "desc" },
+    take,
+  });
+}
+
+/** Other published projects that share a category with this one, newest first. */
+export async function relatedProjects(
+  project: { id: string; mainCategory: string | null; secondaryCategories: string[] },
+  take = 3,
+) {
+  const categories = [project.mainCategory, ...project.secondaryCategories].filter(
+    (key): key is string => Boolean(key),
+  );
+  if (categories.length === 0) {
+    return [];
+  }
+  return db().project.findMany({
+    where: {
+      status: "published",
+      id: { not: project.id },
+      OR: [{ mainCategory: { in: categories } }, { secondaryCategories: { hasSome: categories } }],
+    },
+    select: cardSelect,
+    orderBy: { publishedAt: "desc" },
+    take,
+  });
+}
+
+/**
+ * How many published projects there are: in all, per category (main or
+ * secondary), per province of Angola and per country outside it.
+ */
+export async function projectCounts() {
+  await io();
+  const rows = await db().project.findMany({
+    where: { status: "published" },
+    select: {
+      mainCategory: true,
+      secondaryCategories: true,
+      baseCountry: true,
+      baseProvince: true,
+      requests: true,
+    },
+  });
+  const count = (map: Map<string, number>, key: string | null) => {
+    if (key) {
+      map.set(key, (map.get(key) ?? 0) + 1);
+    }
+  };
+  const categories = new Map<string, number>();
+  const provinces = new Map<string, number>();
+  const countries = new Map<string, number>();
+  const requests = new Map<string, number>();
+  for (const row of rows) {
+    for (const key of new Set(row.requests)) {
+      count(requests, key);
+    }
+    for (const key of new Set([row.mainCategory, ...row.secondaryCategories])) {
+      count(categories, key);
+    }
+    if (row.baseCountry === "ao") {
+      count(provinces, row.baseProvince);
+    } else {
+      count(countries, row.baseCountry);
+    }
+  }
+  const inAngola = rows.filter((row) => row.baseCountry === "ao").length;
+  return { total: rows.length, inAngola, categories, provinces, countries, requests };
+}
+
+/** Every published project with what the map needs: where its base is and how to list it. */
+export async function listMapProjects(): Promise<MapProject[]> {
+  await io();
+  const rows = await db().project.findMany({
+    where: { status: "published", slug: { not: null } },
+    select: {
+      id: true,
+      slug: true,
+      name: true,
+      tagline: true,
+      logoUrl: true,
+      mainCategory: true,
+      secondaryCategories: true,
+      baseCountry: true,
+      baseProvince: true,
+    },
+    orderBy: { publishedAt: "desc" },
+    take: 2000,
+  });
+  return rows.map(({ baseCountry, baseProvince, slug, ...rest }) => ({
+    ...rest,
+    slug: slug ?? "",
+    country: baseCountry,
+    province: baseProvince,
+  }));
+}
+
+/** The addresses a search engine should know: published projects and their people. */
+export async function publicAddresses() {
+  const [projects, profiles] = await Promise.all([
+    db().project.findMany({
+      where: { status: "published", slug: { not: null } },
+      select: { slug: true, updatedAt: true },
+      orderBy: { publishedAt: "desc" },
+      take: 5000,
+    }),
+    db().profile.findMany({
+      select: { username: true, updatedAt: true },
+      orderBy: { createdAt: "desc" },
+      take: 5000,
+    }),
+  ]);
+  return { projects, profiles };
 }
 
 /** The creator credits waiting for this person's answer. */
