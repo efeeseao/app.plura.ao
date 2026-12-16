@@ -10,6 +10,7 @@ import { type FormState } from "@/features/auth/actions";
 import { passwordChangedEmail } from "@/features/auth/emails";
 import { authErrorMessage, UNKNOWN_ERROR } from "@/features/auth/errors";
 import { limitReached } from "@/features/auth/limiter";
+import { clearCommentTrace, commentTraceOf } from "@/features/comments/store";
 import { preferencesSchema } from "@/features/onboarding/schema";
 import { deleteAvatarFile } from "@/features/profile/avatar-storage";
 import { ensureProfile, hasPassword } from "@/features/profile/queries";
@@ -216,6 +217,7 @@ export async function deleteAccount(input: unknown): Promise<FormState> {
 
   // The person's projects go with the account. Note their images now: once
   // the rows are gone, nothing says which files were theirs.
+  const trace = await commentTraceOf(user.id);
   const voted = await db().projectVote.findMany({
     where: { userId: user.id, project: { ownerId: { not: user.id } } },
     select: { projectId: true },
@@ -254,6 +256,11 @@ export async function deleteAccount(input: unknown): Promise<FormState> {
       console.error("Could not recount the votes of a project", error);
     });
   }
+
+  // Their comments go too; one with replies leaves a note in its place.
+  await clearCommentTrace(trace).catch((error: unknown) => {
+    console.error("Could not clear the comments of a deleted account", error);
+  });
 
   // The rows are gone with the user. The files are in storage: remove them too.
   await deleteFiles([

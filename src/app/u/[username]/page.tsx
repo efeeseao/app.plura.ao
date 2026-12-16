@@ -16,6 +16,7 @@ import { Avatar } from "@/components/avatar";
 import { ProfileBadge } from "@/components/badge/profile-badge";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
+import { recentCommentsOf } from "@/features/comments/queries";
 import { profileOptions } from "@/features/onboarding/questions";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { getPublicProfile, type PublicProfile } from "@/features/profile/queries";
@@ -97,9 +98,10 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
     redirect(`/@${profile.username}`);
   }
 
-  const [projects, supported] = await Promise.all([
+  const [projects, supported, comments] = await Promise.all([
     listPublishedProjectsOf(profile.userId),
     listSupportedProjects(profile.userId),
+    recentCommentsOf(profile.userId),
   ]);
   const place = profile.location ? placeOf(profile.location) : null;
   const roles = profileOptions.filter((option) => profile.profiles.includes(option.value));
@@ -214,6 +216,30 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
           <div className="mt-4 flex flex-col gap-4">
             <ProjectList projects={supported} />
           </div>
+        </section>
+      )}
+      {comments.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-heading text-xl font-bold tracking-tight">Comentários recentes</h2>
+          <ul className="mt-4 flex flex-col gap-3">
+            {comments.map((comment) => (
+              <li key={comment.id} className="rounded-2xl border bg-card px-5 py-4 shadow-sm">
+                <p className="text-sm text-muted-foreground">
+                  Em{" "}
+                  <Link
+                    href={`/projectos/${comment.slug}#comentario-${comment.id}`}
+                    className="font-semibold text-foreground underline underline-offset-4"
+                  >
+                    {comment.project}
+                  </Link>{" "}
+                  · {comment.when}
+                </p>
+                <p className="mt-1.5 line-clamp-3 leading-7 break-words whitespace-pre-line">
+                  {comment.body}
+                </p>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </>
