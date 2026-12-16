@@ -102,6 +102,21 @@ export const onboardingSchema = z
   );
 
 /**
+ * The answers that stay editable in the settings: who the person is, what
+ * they look for and where they live. "How did you find us" is asked once.
+ */
+export const preferencesSchema = z
+  .object({ profiles, objectives, ...place })
+  .superRefine(checkPlace)
+  .transform((value) =>
+    value.residence === "angola"
+      ? { ...value, country: undefined, originProvince: undefined }
+      : { ...value, province: undefined },
+  );
+
+export type PreferencesInput = z.input<typeof preferencesSchema>;
+
+/**
  * One schema per step, in order. A step is checked on its own before the
  * next one opens: the rules across fields above only run once every field
  * is valid, which is too late to stop someone on the step they belong to.
