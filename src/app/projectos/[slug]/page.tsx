@@ -5,6 +5,8 @@ import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
+import { Comments } from "@/features/comments/comments";
+import { listComments } from "@/features/comments/queries";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { statusLabel } from "@/features/projects/options";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
@@ -61,9 +63,12 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
         voteContext([project.id]),
       ])
     : [[], [], null];
-  const isCreator =
-    isOwner ||
-    project.credits.some((credit) => credit.status === "accepted" && credit.userId === viewer?.id);
+  const creatorIds = [
+    project.ownerId,
+    ...project.credits.filter((credit) => credit.status === "accepted").map((c) => c.userId),
+  ];
+  const isCreator = viewer !== null && creatorIds.includes(viewer.id);
+  const comments = published ? await listComments(project.id, viewer?.id ?? null, creatorIds) : [];
 
   return (
     <Columns
@@ -133,6 +138,25 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
         </p>
       )}
       <ProjectView project={project} />
+      {published && (
+        <section
+          id="comentarios"
+          aria-labelledby="comentarios-titulo"
+          className="scroll-mt-24 rounded-2xl border bg-card px-5 py-6 shadow-sm sm:px-8 sm:py-7"
+        >
+          <h2 id="comentarios-titulo" className="font-heading text-xl font-bold tracking-tight">
+            Comentários{project.commentCount > 0 && ` (${project.commentCount})`}
+          </h2>
+          <div className="mt-4">
+            <Comments
+              projectId={project.id}
+              comments={comments}
+              signedIn={viewer?.onboarded === true}
+              signInHref={viewer ? "/boas-vindas" : "/entrar"}
+            />
+          </div>
+        </section>
+      )}
       {related.length > 0 && (
         <section className="flex flex-col gap-4">
           <h2 className="font-heading text-xl font-bold tracking-tight">Projectos relacionados</h2>
