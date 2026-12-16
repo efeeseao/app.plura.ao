@@ -18,8 +18,9 @@ const contentSecurityPolicy = [
   // Profile photos and project logos can be on any https host.
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  // Profile photos go from the browser straight to UploadThing.
-  "connect-src 'self' https://*.uploadthing.com https://*.ufs.sh",
+  // Profile photos go from the browser straight to UploadThing. The map
+  // fetches its tiles and fonts from OpenFreeMap.
+  "connect-src 'self' https://*.uploadthing.com https://*.ufs.sh https://tiles.openfreemap.org",
   // The confetti draws from a worker it builds in the page.
   "worker-src 'self' blob:",
   "object-src 'none'",
