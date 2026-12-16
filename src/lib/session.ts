@@ -15,6 +15,8 @@ export interface CurrentUser {
   image: string | null;
   /** False until the person finishes onboarding. */
   onboarded: boolean;
+  /** The id of the session making this request. Not its token. */
+  sessionId: string;
 }
 
 /**
@@ -31,7 +33,14 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     return null;
   }
   const { id, name, email, image, onboardedAt } = session.user;
-  return { id, name, email, image: image ?? null, onboarded: Boolean(onboardedAt) };
+  return {
+    id,
+    name,
+    email,
+    image: image ?? null,
+    onboarded: Boolean(onboardedAt),
+    sessionId: session.session.id,
+  };
 });
 
 /** The signed-in user. Sends anyone else to the sign-in page. */

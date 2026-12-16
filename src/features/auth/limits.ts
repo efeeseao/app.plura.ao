@@ -3,7 +3,15 @@ import type { RateLimitRule } from "@/lib/rate-limit";
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 
-export type LimitedAction = "sign-in" | "sign-up" | "request-reset" | "reset-password" | "provider";
+export type LimitedAction =
+  | "sign-in"
+  | "sign-up"
+  | "request-reset"
+  | "reset-password"
+  | "provider"
+  | "change-password"
+  | "delete-account"
+  | "avatar-upload";
 
 interface ActionLimits {
   /** Attempts for one email from one address: someone mistyping their own password. */
@@ -29,6 +37,10 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   "request-reset": { email: { window: HOUR, max: 3 }, ip: { window: HOUR, max: 10 } },
   "reset-password": { ip: { window: HOUR, max: 10 } },
   provider: { ip: { window: 15 * MINUTE, max: 40 } },
+  // These need a session, so the email is the account's own.
+  "change-password": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
+  "delete-account": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
+  "avatar-upload": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 60 } },
 };
 
 /** The counters one attempt is recorded against. Without a known address, only the email ones. */

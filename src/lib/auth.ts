@@ -66,6 +66,8 @@ function createAuth(client: ReturnType<typeof db>) {
     },
 
     user: {
+      // Reached only through the Server Action, which asks for the username first.
+      deleteUser: { enabled: true },
       additionalFields: {
         // Written by the onboarding flow, never by a sign-up form.
         onboardedAt: { type: "date", required: false, input: false },
@@ -105,6 +107,8 @@ function createAuth(client: ReturnType<typeof db>) {
       "/revoke-session",
       "/revoke-sessions",
       "/revoke-other-sessions",
+      // It answers with session tokens, which a script in the page must never read.
+      "/list-sessions",
     ],
 
     // For the endpoints that stay open. Counted in the database, so the limit

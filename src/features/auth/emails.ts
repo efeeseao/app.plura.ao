@@ -36,6 +36,21 @@ export function passwordResetEmail(user: { email: string; name?: string }, url: 
   };
 }
 
+/** Sent after the password is changed in the settings, in case it was not the owner. */
+export function passwordChangedEmail(user: { email: string; name?: string }, url: string): Email {
+  return {
+    to: user.email,
+    subject: "A sua palavra-passe da Plura foi alterada",
+    text: [
+      greeting(user.name),
+      "A palavra-passe da sua conta na Plura acabou de ser alterada, e as sessões noutros dispositivos foram terminadas.",
+      "Se não foi você, reponha a palavra-passe agora:",
+      url,
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
+
 /** Sent instead of a verification when someone signs up with an email that already has an account. */
 export function existingAccountEmail(
   user: { email: string; name?: string },
