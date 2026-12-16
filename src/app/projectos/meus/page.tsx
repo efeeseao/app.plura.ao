@@ -1,0 +1,218 @@
+import { Add01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { type Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { Button } from "@/components/ui/button";
+import {
+  answerCredit,
+  cancelSubmission,
+  createProject,
+  deleteProject,
+  withdrawProject,
+} from "@/features/projects/actions";
+import { canSubmit, statusLabel } from "@/features/projects/options";
+import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { ProjectCard } from "@/features/projects/project-card";
+import {
+  listOwnProjects,
+  listPendingCredits,
+  type ProjectCardData,
+} from "@/features/projects/queries";
+import { MAX_DRAFTS } from "@/features/projects/schema";
+import { requireOnboardedUser } from "@/lib/session";
+import { cn } from "@/lib/utils";
+
+export const metadata: Metadata = {
+  title: "Os meus projectos · Plura",
+  robots: { index: false, follow: false },
+};
+
+const notices: Record<string, string> = {
+  enviado:
+    "Enviado para revisão. A equipa da Plura vê o projecto antes de ficar público; a resposta aparece aqui.",
+  rascunhos: `Tem demasiados rascunhos por acabar (o máximo é ${MAX_DRAFTS}). Conclua ou apague um para começar outro.`,
+};
+
+/** What each status means for the owner, in a sentence. */
+const statusHelp: Record<string, string> = {
+  draft: "Só você o vê. Complete-o e envie para revisão.",
+  "in-review": "À espera da revisão da equipa. Não pode ser editado enquanto espera.",
+  "changes-requested": "A equipa pediu alterações. Corrija e envie outra vez.",
+  rejected: "Não foi aceite. Pode corrigir e enviar outra vez.",
+  withdrawn: "Retirado da Plura. Pode enviá-lo outra vez para revisão.",
+  published: "Está público.",
+};
+
+function Action({
+  action,
+  projectId,
+  children,
+}: {
+  action: (form: FormData) => Promise<void>;
+  projectId: string;
+  children: string;
+}) {
+  return (
+    <form action={action}>
+      <input type="hidden" name="projectId" value={projectId} />
+      <Button type="submit" variant="ghost" size="sm">
+        {children}
+      </Button>
+    </form>
+  );
+}
+
+function OwnProject({ project }: { project: ProjectCardData }) {
+  const name = project.name || "Projecto sem nome";
+  const published = project.status === "published";
+  return (
+    <ProjectCard
+      project={project}
+      href={published && project.slug ? `/projectos/${project.slug}` : `/publicar/${project.id}`}
+      aside={
+        <span
+          className={cn(
+            "rounded-full px-2.5 py-0.5 text-xs font-semibold",
+            published ? "bg-lime/60" : "border bg-background",
+          )}
+        >
+          {statusLabel(project.status)}
+        </span>
+      }
+    >
+      <p className="mt-2 text-sm">{statusHelp[project.status]}</p>
+      {project.reviewNote && (
+        <p className="mt-2 rounded-lg border border-coral/60 bg-coral/10 px-3 py-2 text-sm">
+          <span className="font-semibold">Nota da equipa:</span> {project.reviewNote}
+        </p>
+      )}
+      <div className="mt-3 flex flex-wrap items-center gap-1">
+        {project.status !== "in-review" && (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/publicar/${project.id}`}>
+              Editar<span className="sr-only"> {name}</span>
+            </Link>
+          </Button>
+        )}
+        <Button asChild variant="ghost" size="sm">
+          <Link
+            href={
+              published && project.slug
+                ? `/projectos/${project.slug}`
+                : `/publicar/${project.id}/previsualizar`
+            }
+          >
+            {published ? "Ver página" : "Pré-visualizar"}
+            <span className="sr-only"> de {name}</span>
+          </Link>
+        </Button>
+        {project.status === "in-review" && (
+          <Action action={cancelSubmission} projectId={project.id}>
+            Cancelar envio
+          </Action>
+        )}
+        {published && (
+          <Action action={withdrawProject} projectId={project.id}>
+            Retirar da Plura
+          </Action>
+        )}
+        {canSubmit(project.status) && (
+          <Action action={deleteProject} projectId={project.id}>
+            Apagar
+          </Action>
+        )}
+      </div>
+    </ProjectCard>
+  );
+}
+
+async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "searchParams">) {
+  const user = await requireOnboardedUser();
+  const [{ aviso }, projects, invites] = await Promise.all([
+    searchParams,
+    listOwnProjects(user.id),
+    listPendingCredits(user.id),
+  ]);
+  const notice = typeof aviso === "string" ? notices[aviso] : undefined;
+
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <h1 className="font-heading text-3xl font-extrabold tracking-tight">Os meus projectos</h1>
+        <form action={createProject}>
+          <Button type="submit" size="lg" className="h-11">
+            <HugeiconsIcon icon={Add01Icon} />
+            Publicar projecto
+          </Button>
+        </form>
+      </div>
+
+      {notice && (
+        <p role="status" className="rounded-xl border bg-lime/25 px-4 py-3 text-sm font-medium">
+          {notice}
+        </p>
+      )}
+
+      {invites.length > 0 && (
+        <section className="rounded-2xl border bg-card px-5 py-5 shadow-sm sm:px-6">
+          <h2 className="font-heading text-lg font-semibold">Convites de crédito</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Alguém indicou-o como criador de um projecto. O crédito só fica público se aceitar.
+          </p>
+          <ul className="mt-3 flex flex-col divide-y">
+            {invites.map((invite) => (
+              <li key={invite.id} className="flex flex-wrap items-center gap-3 py-3 last:pb-0">
+                <p className="min-w-0 flex-1">
+                  <span className="font-medium">{invite.project.name || "Projecto sem nome"}</span>
+                  <span className="text-muted-foreground">
+                    {" "}
+                    · {invite.role} · indicado por {invite.project.owner.name}
+                  </span>
+                </p>
+                <form action={answerCredit} className="flex gap-2">
+                  <input type="hidden" name="creditId" value={invite.id} />
+                  <Button type="submit" name="answer" value="accepted" size="sm">
+                    Aceitar
+                  </Button>
+                  <Button type="submit" name="answer" value="declined" variant="outline" size="sm">
+                    Recusar
+                  </Button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {projects.length === 0 ? (
+        <div className="rounded-2xl border border-dashed px-5 py-12 text-center">
+          <p className="font-heading text-lg font-semibold">Ainda não tem projectos</p>
+          <p className="mx-auto mt-1 max-w-md text-muted-foreground">
+            Publicar cria a página permanente do projecto na Plura. Pode começar com pouco: o
+            rascunho guarda-se sozinho e só você o vê.
+          </p>
+        </div>
+      ) : (
+        <ul className="flex flex-col gap-4">
+          {projects.map((project) => (
+            <li key={project.id}>
+              <OwnProject project={project} />
+            </li>
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+export default function Page({ searchParams }: PageProps<"/projectos/meus">) {
+  return (
+    <ProjectShell>
+      <Suspense fallback={<ProjectFallback />}>
+        <Content searchParams={searchParams} />
+      </Suspense>
+    </ProjectShell>
+  );
+}
