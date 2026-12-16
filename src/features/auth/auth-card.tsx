@@ -12,14 +12,16 @@ interface AuthCardProps {
 export function AuthCard({ title, lead, children, footer }: AuthCardProps) {
   return (
     <>
-      <div className="rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9">
+      <div className="rounded-2xl border bg-card px-5 py-6 shadow-sm sm:px-8 sm:py-7">
         <h1 className="font-heading text-2xl font-extrabold tracking-tight text-balance">
           {title}
         </h1>
-        {lead && <p className="mt-2 text-sm leading-6 text-pretty text-muted-foreground">{lead}</p>}
-        <div className="mt-6 flex flex-col gap-5">{children}</div>
+        {lead && (
+          <p className="mt-1.5 text-sm leading-6 text-pretty text-muted-foreground">{lead}</p>
+        )}
+        <div className="mt-5 flex flex-col gap-4">{children}</div>
       </div>
-      {footer && <p className="mt-5 text-center text-sm text-muted-foreground">{footer}</p>}
+      {footer && <p className="mt-4 text-center text-sm text-muted-foreground">{footer}</p>}
     </>
   );
 }

@@ -29,7 +29,6 @@ export default function Page() {
   return (
     <AuthCard
       title="Criar conta"
-      lead="Para publicar projectos, apoiar os dos outros e comentar."
       footer={
         <>
           Já tem conta?{" "}
