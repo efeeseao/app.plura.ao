@@ -22,7 +22,8 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "audit": "pnpm audit",
-    "project:review": "node --env-file=.env scripts/review-project.mjs"
+    "project:review": "node --env-file=.env scripts/review-project.mjs",
+    "comment:moderate": "node --env-file=.env scripts/moderate-comment.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.21",
