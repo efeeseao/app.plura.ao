@@ -1,0 +1,41 @@
+import { type VoteState } from "@/features/votes/rules";
+import { db } from "@/lib/db";
+import { getCurrentUser } from "@/lib/session";
+
+export interface VoteContext {
+  /** Null when nobody is signed in. */
+  viewerId: string | null;
+  /** The viewer's vote on each project they voted on. */
+  votes: Map<string, VoteState>;
+}
+
+/** Who is looking and how they voted on these projects, in one query for a whole list. */
+export async function voteContext(projectIds: string[]): Promise<VoteContext> {
+  const viewer = await getCurrentUser();
+  if (!viewer || projectIds.length === 0) {
+    return { viewerId: viewer?.id ?? null, votes: new Map() };
+  }
+  const rows = await db().projectVote.findMany({
+    where: { userId: viewer.id, projectId: { in: projectIds } },
+    select: { projectId: true, value: true },
+  });
+  return {
+    viewerId: viewer.id,
+    votes: new Map(rows.map((row) => [row.projectId, row.value > 0 ? 1 : -1])),
+  };
+}
+
+/** The people who most recently voted for a project, as their public profiles show them. */
+export async function supportersOf(projectId: string, take = 12) {
+  const rows = await db().projectVote.findMany({
+    where: { projectId, value: 1, valid: true, user: { profile: { isNot: null } } },
+    select: {
+      user: { select: { name: true, image: true, profile: { select: { username: true } } } },
+    },
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+  return rows.flatMap(({ user }) =>
+    user.profile ? [{ name: user.name, image: user.image, username: user.profile.username }] : [],
+  );
+}
