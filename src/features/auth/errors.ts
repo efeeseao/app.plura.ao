@@ -31,6 +31,8 @@ export function callbackErrorMessage(code: string): string {
     PROVIDER_NOT_CONFIGURED:
       "Esta forma de entrar ainda não está configurada. Use o email e a palavra-passe.",
     PROVIDER_NOT_FOUND: "Esta forma de entrar não está disponível.",
+    ACCOUNT_BANNED:
+      "Esta conta foi banida pela equipa da Plura e já não pode entrar. O motivo foi enviado por email.",
     account_not_linked:
       "Já existe uma conta com este email. Entre com a palavra-passe, ou recupere-a se não se lembrar dela.",
   };

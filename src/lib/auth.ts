@@ -71,6 +71,9 @@ function createAuth(client: ReturnType<typeof db>) {
       additionalFields: {
         // Written by the onboarding flow, never by a sign-up form.
         onboardedAt: { type: "date", required: false, input: false },
+        // Changed only by an administrator, through the administration area.
+        role: { type: "string", required: false, input: false, defaultValue: "user" },
+        bannedAt: { type: "date", required: false, input: false },
       },
     },
 

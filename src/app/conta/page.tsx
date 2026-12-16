@@ -5,7 +5,7 @@ import { Suspense } from "react";
 
 import { ensureProfile } from "@/features/profile/queries";
 import { parsePending, PENDING_VOTE_COOKIE } from "@/features/votes/rules";
-import { getCurrentUser } from "@/lib/session";
+import { getCurrentUser, isBanned } from "@/lib/session";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
@@ -15,6 +15,9 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
  */
 async function Destination({ searchParams }: PageProps<"/conta">): Promise<never> {
   const { error } = await searchParams;
+  if (await isBanned()) {
+    redirect("/entrar?error=ACCOUNT_BANNED");
+  }
   const user = await getCurrentUser();
   if (!user) {
     // A failed verification link lands here with `?error=`: carry it to the sign-in page.
