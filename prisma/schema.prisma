@@ -13,13 +13,13 @@ datasource db {
 // follow what it expects, so change them only together with src/lib/auth.ts.
 
 model User {
-  id            String    @id
+  id            String          @id
   name          String
-  email         String    @unique
-  emailVerified Boolean   @default(false)
+  email         String          @unique
+  emailVerified Boolean         @default(false)
   image         String?
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
   // Set when the person finishes onboarding. Until then they are sent to it.
   onboardedAt   DateTime?
   sessions      Session[]
@@ -29,6 +29,7 @@ model User {
   badges        UserBadge[]
   projects      Project[]
   credits       ProjectCredit[]
+  votes         ProjectVote[]
 
   @@map("user")
 }
@@ -200,6 +201,12 @@ model Project {
   // Name, descriptions and category names in lower case without accents, so
   // that "saude" finds "Saúde". Written by src/features/projects/search.ts.
   searchText          String          @default("")
+  // Totals of the valid votes in project_vote, recounted from those rows every
+  // time one changes: never adjusted by hand. score is upvotes minus downvotes.
+  upvotes             Int             @default(0)
+  downvotes           Int             @default(0)
+  score               Int             @default(0)
+  votes               ProjectVote[]
   submittedAt         DateTime?
   publishedAt         DateTime?
   createdAt           DateTime        @default(now())
@@ -209,6 +216,7 @@ model Project {
 
   @@index([ownerId])
   @@index([status, publishedAt])
+  @@index([status, score])
   @@map("project")
 }
 
@@ -244,4 +252,22 @@ model ProjectCredit {
   @@unique([projectId, userId])
   @@index([userId, status])
   @@map("project_credit")
+}
+
+// One person's vote on one project: up (1) or down (-1). Withdrawing a vote
+// deletes the row. A vote the team finds abusive is marked invalid instead of
+// deleted, so the decision can be undone.
+model ProjectVote {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value     Int
+  valid     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([projectId, userId])
+  @@index([userId, value])
+  @@map("project_vote")
 }
