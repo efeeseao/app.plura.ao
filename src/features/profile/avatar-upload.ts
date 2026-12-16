@@ -6,6 +6,7 @@ import { UploadThingError } from "uploadthing/server";
 import { limitReached } from "@/features/auth/limiter";
 import { deleteAvatarFile } from "@/features/profile/avatar-storage";
 import { ensureProfile } from "@/features/profile/queries";
+import { projectRoutes } from "@/features/projects/uploads";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 
@@ -39,6 +40,7 @@ export const uploadRouter = {
       }
       return { url: file.ufsUrl };
     }),
+  ...projectRoutes,
 } satisfies FileRouter;
 
 export type UploadRouter = typeof uploadRouter;
