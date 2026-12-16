@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { type z } from "zod";
 
 import { authErrorMessage, UNKNOWN_ERROR } from "@/features/auth/errors";
+import { limitReached } from "@/features/auth/limiter";
 import {
   providerSchema,
   requestResetSchema,
@@ -56,6 +57,10 @@ export async function signUp(input: unknown): Promise<FormState> {
   if (!parsed.success) {
     return { fieldErrors: fieldErrorsOf(parsed.error) };
   }
+  const limited = await limitReached("sign-up", parsed.data.email);
+  if (limited) {
+    return { error: limited };
+  }
 
   try {
     await auth().api.signUpEmail({
@@ -74,6 +79,10 @@ export async function signIn(input: unknown): Promise<FormState> {
   if (!parsed.success) {
     return { fieldErrors: fieldErrorsOf(parsed.error) };
   }
+  const limited = await limitReached("sign-in", parsed.data.email);
+  if (limited) {
+    return { error: limited };
+  }
 
   try {
     await auth().api.signInEmail({
@@ -90,6 +99,10 @@ export async function requestPasswordReset(input: unknown): Promise<FormState> {
   const parsed = requestResetSchema.safeParse(input);
   if (!parsed.success) {
     return { fieldErrors: fieldErrorsOf(parsed.error) };
+  }
+  const limited = await limitReached("request-reset", parsed.data.email);
+  if (limited) {
+    return { error: limited };
   }
 
   try {
@@ -110,6 +123,10 @@ export async function resetPassword(input: unknown): Promise<FormState> {
     const fieldErrors = fieldErrorsOf(parsed.error);
     return fieldErrors.token ? { error: authErrorMessage("INVALID_TOKEN") } : { fieldErrors };
   }
+  const limited = await limitReached("reset-password");
+  if (limited) {
+    return { error: limited };
+  }
 
   try {
     await auth().api.resetPassword({
@@ -129,6 +146,9 @@ export async function signInWithProvider(form: FormData): Promise<void> {
     redirect("/entrar?error=PROVIDER_NOT_FOUND");
   }
 
+  if (await limitReached("provider")) {
+    redirect("/entrar?error=TOO_MANY_ATTEMPTS");
+  }
   if (!enabledProviders()[provider.data]) {
     redirect("/entrar?error=PROVIDER_NOT_CONFIGURED");
   }

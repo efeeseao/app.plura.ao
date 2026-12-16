@@ -1,0 +1,58 @@
+import type { RateLimitRule } from "@/lib/rate-limit";
+
+const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+
+export type LimitedAction = "sign-in" | "sign-up" | "request-reset" | "reset-password" | "provider";
+
+interface ActionLimits {
+  /** Attempts for one email from one address: someone mistyping their own password. */
+  pair?: RateLimitRule;
+  /** Attempts for one email from anywhere: guessing spread across many addresses. */
+  email?: RateLimitRule;
+  /** Attempts from one address for any email: one machine trying many accounts. */
+  ip: RateLimitRule;
+}
+
+/**
+ * How many attempts each action allows. Emails count too, not only sign-ins:
+ * without a limit, the sign-up and reset forms could be used to flood
+ * someone's inbox.
+ */
+export const limits: Record<LimitedAction, ActionLimits> = {
+  "sign-in": {
+    pair: { window: 15 * MINUTE, max: 8 },
+    email: { window: 15 * MINUTE, max: 30 },
+    ip: { window: 15 * MINUTE, max: 40 },
+  },
+  "sign-up": { email: { window: HOUR, max: 5 }, ip: { window: HOUR, max: 10 } },
+  "request-reset": { email: { window: HOUR, max: 3 }, ip: { window: HOUR, max: 10 } },
+  "reset-password": { ip: { window: HOUR, max: 10 } },
+  provider: { ip: { window: 15 * MINUTE, max: 40 } },
+};
+
+/** The counters one attempt is recorded against. Without a known address, only the email ones. */
+export function limitKeys(
+  action: LimitedAction,
+  who: { email?: string; ip: string | null },
+): { key: string; rule: RateLimitRule }[] {
+  const { pair, email, ip } = limits[action];
+  const keys: { key: string; rule: RateLimitRule }[] = [];
+  if (who.ip) {
+    keys.push({ key: `${action}:ip:${who.ip}`, rule: ip });
+  }
+  if (who.email && email) {
+    keys.push({ key: `${action}:email:${who.email}`, rule: email });
+  }
+  if (who.email && who.ip && pair) {
+    keys.push({ key: `${action}:pair:${who.email}:${who.ip}`, rule: pair });
+  }
+  return keys;
+}
+
+/** "Too many attempts", with the wait rounded up to whole minutes. */
+export function tooManyAttemptsMessage(retryAfterSeconds: number): string {
+  const minutes = Math.ceil(retryAfterSeconds / MINUTE);
+  const wait = minutes <= 1 ? "1 minuto" : `${minutes} minutos`;
+  return `Demasiadas tentativas. Tente outra vez daqui a ${wait}.`;
+}
