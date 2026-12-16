@@ -2,7 +2,7 @@ import Link from "next/link";
 import { type ReactNode } from "react";
 
 import { ProjectLogo } from "@/components/project-logo";
-import { labelOf, stageOptions } from "@/features/projects/options";
+import { StageBadge } from "@/features/projects/badges";
 import { categoryName } from "@/lib/categories";
 
 interface ProjectCardProps {
@@ -25,10 +25,7 @@ interface ProjectCardProps {
 /** A project in a list: its logo, name, one-line description, category and stage. */
 export function ProjectCard({ project, href, aside, vote, children }: ProjectCardProps) {
   const name = project.name || "Projecto sem nome";
-  const facts = [
-    project.mainCategory ? categoryName(project.mainCategory) : undefined,
-    labelOf(stageOptions, project.stage),
-  ].filter(Boolean);
+  const category = project.mainCategory ? categoryName(project.mainCategory) : undefined;
 
   return (
     <article className="flex gap-4 rounded-2xl border bg-card p-4 sm:p-5">
@@ -52,8 +49,11 @@ export function ProjectCard({ project, href, aside, vote, children }: ProjectCar
         {project.tagline && (
           <p className="mt-0.5 text-pretty break-words text-muted-foreground">{project.tagline}</p>
         )}
-        {facts.length > 0 && (
-          <p className="mt-2 text-sm text-muted-foreground">{facts.join(" · ")}</p>
+        {(category ?? project.stage) && (
+          <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+            <StageBadge stage={project.stage} size="sm" className="text-foreground" />
+            {category}
+          </p>
         )}
         {children}
       </div>

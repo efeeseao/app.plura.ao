@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type ReactNode } from "react";
 
 import { ProjectLogo } from "@/components/project-logo";
+import { StageBadge } from "@/features/projects/badges";
 import { labelOf, stageOptions } from "@/features/projects/options";
 import { type ProjectRowData } from "@/features/projects/queries";
 import { categoryName } from "@/lib/categories";
@@ -77,8 +78,8 @@ export function ProjectRow({
           {stage && (
             <div>
               <dt className="sr-only">Fase</dt>
-              <dd className="rounded-full border bg-background px-2.5 py-0.5 font-medium">
-                {stage}
+              <dd>
+                <StageBadge stage={project.stage} size="sm" />
               </dd>
             </div>
           )}

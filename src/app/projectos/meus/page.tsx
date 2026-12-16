@@ -12,7 +12,8 @@ import {
   deleteProject,
   withdrawProject,
 } from "@/features/projects/actions";
-import { canSubmit, statusLabel } from "@/features/projects/options";
+import { StatusBadge } from "@/features/projects/badges";
+import { canSubmit } from "@/features/projects/options";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ProjectCard } from "@/features/projects/project-card";
 import {
@@ -22,7 +23,6 @@ import {
 } from "@/features/projects/queries";
 import { MAX_DRAFTS } from "@/features/projects/schema";
 import { requireOnboardedUser } from "@/lib/session";
-import { cn } from "@/lib/utils";
 
 export const metadata: Metadata = {
   title: "Os meus projectos · Plura",
@@ -74,16 +74,7 @@ function OwnProject({ project }: { project: ProjectCardData }) {
     <ProjectCard
       project={project}
       href={published && project.slug ? `/projectos/${project.slug}` : `/publicar/${project.id}`}
-      aside={
-        <span
-          className={cn(
-            "rounded-full px-2.5 py-0.5 text-xs font-semibold",
-            published ? "bg-lime/60" : "border bg-background",
-          )}
-        >
-          {statusLabel(project.status)}
-        </span>
-      }
+      aside={<StatusBadge status={project.status} size="sm" />}
     >
       <p className="mt-2 text-sm">{statusHelp[project.status]}</p>
       {published && (

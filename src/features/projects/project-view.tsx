@@ -6,6 +6,7 @@ import { type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { ProjectLogo } from "@/components/project-logo";
 import { Button } from "@/components/ui/button";
+import { AvailabilityBadge, Badge, StageBadge } from "@/features/projects/badges";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -54,8 +55,8 @@ function Chips({ label, items }: { label: string; items: string[] }) {
   return (
     <ul aria-label={label} className="flex flex-wrap gap-2">
       {items.map((item) => (
-        <li key={item} className="rounded-full border bg-background px-3 py-1 text-sm font-medium">
-          {item}
+        <li key={item}>
+          <Badge plain>{item}</Badge>
         </li>
       ))}
     </ul>
@@ -132,12 +133,20 @@ export function ProjectView({ project }: { project: OwnProject }) {
               {project.tagline}
             </p>
           )}
-          <ul className="mt-4 flex flex-wrap gap-2 text-sm font-medium">
-            {stage && <li className="rounded-full bg-lime/50 px-3 py-1">{stage}</li>}
-            {availability && <li className="rounded-full border px-3 py-1">{availability}</li>}
+          <ul className="mt-4 flex flex-wrap gap-2">
+            {stage && (
+              <li>
+                <StageBadge stage={project.stage} />
+              </li>
+            )}
+            {availability && (
+              <li>
+                <AvailabilityBadge availability={project.availability} />
+              </li>
+            )}
             {categories.map((category) => (
-              <li key={category} className="rounded-full border px-3 py-1">
-                {category}
+              <li key={category}>
+                <Badge plain>{category}</Badge>
               </li>
             ))}
           </ul>
