@@ -40,10 +40,26 @@ someone do. You will get an answer, and credit if you want it.
 - Profile photos are JPG, PNG or WebP up to 2 MB, never SVG. Only a signed-in
   member can upload, the count is limited, and a replaced photo is deleted.
 
+**Projects**
+
+- A project is private until the team approves it. Before that, its address
+  answers only to its owner, and a search engine or a link preview gets no
+  title and no description.
+- Every action on a project checks that it belongs to the person asking.
+- Project links follow the same rules as profile links; a video must be on
+  YouTube or Vimeo, and is shown as a link, never embedded.
+- A creator credit is public only after the person named accepts it. It
+  gives no right to edit the page.
+- The team's review note is shown to the owner only.
+- Logos and gallery images follow the rules of profile photos (4 MB for the
+  gallery, 10 images). Files are deleted when replaced, removed or when the
+  project is deleted.
+
 **Attempts are limited** (`src/features/auth/limits.ts`)
 
 - Sign-in, sign-up, password reset, password change, account deletion,
-  photo uploads and provider sign-in are counted per
+  uploads, new projects, submissions, credit invitations and provider
+  sign-in are counted per
   email, per address and per pair of both, in the database, so the limit
   holds across server instances.
 - The counters are keyed hashes: no email or IP address is stored in them.

@@ -39,6 +39,31 @@ Profile photos are stored with UploadThing. Set `UPLOADTHING_TOKEN` to
 enable uploads; without it the profile shows the photo from Google or
 GitHub, or the initial of the name.
 
+## Publishing a project
+
+A member starts a project from `/projectos/meus`. It is born a private
+draft that saves itself, and is filled in over four steps: the essentials,
+the presentation (description, logo, gallery, video), links and details,
+and creators. Nothing is required to save; a name, a short description, a
+main category, a stage and an availability are required to send it.
+
+Sending a project puts it **in review**. Until the administration area
+exists, the team reviews from the command line:
+
+```bash
+pnpm project:review                              # what is waiting
+pnpm project:review <slug> approve
+pnpm project:review <slug> changes "what to fix"
+pnpm project:review <slug> reject "why"
+```
+
+An approved project is public at `/projectos/<slug>` and listed on the
+profiles of its owner and of the creators who accepted a credit. On a
+published page the owner can change the optional details at once; the name,
+descriptions, categories and links stay as approved until change proposals
+with review exist. The owner can withdraw a project, and delete one that is
+not public.
+
 ## Security
 
 `SECURITY.md` describes what protects the app and how to report a problem.
