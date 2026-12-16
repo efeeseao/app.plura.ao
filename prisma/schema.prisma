@@ -117,3 +117,14 @@ model UserBadge {
   @@unique([userId, badgeKey])
   @@map("user_badge")
 }
+
+// Counts attempts per key within a time window, to slow down guessing and
+// abuse. The key is a keyed hash: no email or IP address is stored here.
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+
+  @@index([windowStart])
+  @@map("rate_limit")
+}
