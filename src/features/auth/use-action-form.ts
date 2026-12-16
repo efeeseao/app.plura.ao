@@ -39,6 +39,7 @@ export function useActionForm<Input extends FieldValues, Output>(
 
   return {
     register: form.register,
+    control: form.control,
     getValues: form.getValues,
     errors: form.formState.errors,
     pending: form.formState.isSubmitting,

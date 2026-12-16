@@ -59,7 +59,7 @@ interface SelectFieldProps extends ComponentProps<"select"> {
   children: ReactNode;
 }
 
-function SelectField({ label, placeholder, error, children, ...props }: SelectFieldProps) {
+export function SelectField({ label, placeholder, error, children, ...props }: SelectFieldProps) {
   const id = useId();
   return (
     <div className="flex flex-col gap-1.5">

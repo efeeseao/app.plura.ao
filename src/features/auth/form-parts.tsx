@@ -89,9 +89,15 @@ interface SubmitButtonProps extends ComponentProps<typeof Button> {
   pending: boolean;
 }
 
-export function SubmitButton({ pending, children, ...props }: SubmitButtonProps) {
+export function SubmitButton({ pending, children, className, ...props }: SubmitButtonProps) {
   return (
-    <Button type="submit" size="lg" aria-disabled={pending} {...props} className="h-11 w-full">
+    <Button
+      type="submit"
+      size="lg"
+      aria-disabled={pending}
+      {...props}
+      className={cn("h-11 w-full", className)}
+    >
       {pending && <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />}
       {children}
     </Button>
