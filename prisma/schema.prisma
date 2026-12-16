@@ -32,6 +32,7 @@ model User {
   banReason      String?
   // Set when the person finishes onboarding. Until then they are sent to it.
   onboardedAt    DateTime?
+  notifications  Notification[]
   sessions       Session[]
   accounts       Account[]
   onboarding     Onboarding?
@@ -375,4 +376,28 @@ model Setting {
   updatedAt DateTime @updatedAt
 
   @@map("setting")
+}
+
+// Something a person should know about, shown behind the bell. The text and
+// the address are written when it happens, so it still reads right after the
+// project or the person it speaks of has changed or gone.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  text      String
+  // Always an address inside the site.
+  href      String
+  // Events that add up, such as votes on one project, share a key: while the
+  // notification is unread, the next event updates it instead of adding another.
+  groupKey  String?
+  count     Int       @default(1)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, updatedAt])
+  @@map("notification")
 }
