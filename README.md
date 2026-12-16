@@ -28,6 +28,17 @@ and `/repor-palavra-passe`. `/conta` is a temporary page that needs a session.
 - "Continue with Google" and "Continue with GitHub" appear only when that
   provider has its two variables set. The callback addresses are in `.env.example`.
 
+## Profiles
+
+Everyone who finishes onboarding gets a public profile at `/@username`,
+with a username suggested from their name. The settings live at
+`/definicoes`: profile and photo, onboarding answers, password and open
+sessions, and deleting the account.
+
+Profile photos are stored with UploadThing. Set `UPLOADTHING_TOKEN` to
+enable uploads; without it the profile shows the photo from Google or
+GitHub, or the initial of the name.
+
 ## Security
 
 `SECURITY.md` describes what protects the app and how to report a problem.

@@ -22,9 +22,28 @@ someone do. You will get an answer, and credit if you want it.
   account's email was already verified. An unverified sign-up cannot be used
   to take over the account of the person who really owns the email.
 
+- Changing the password asks for the current one, ends the sessions on other
+  devices and tells the owner by email.
+- The settings list the open sessions and can end them. Session tokens are
+  never read for this: the page and its forms only see session ids.
+- Deleting the account asks for the username and, when there is one, the
+  password. Accounts without a password must have signed in within a day.
+
+**Profiles**
+
+- A public profile shows only what its owner chose: never the email, the
+  objectives or how they found Plura. The location can be hidden.
+- Profile links must be https, carry no credentials, and point to the right
+  site (github.com, linkedin.com). They open with `noopener` and `nofollow`.
+- Usernames are lower case, cannot take the name of a page or of the team,
+  and can change once every 30 days.
+- Profile photos are JPG, PNG or WebP up to 2 MB, never SVG. Only a signed-in
+  member can upload, the count is limited, and a replaced photo is deleted.
+
 **Attempts are limited** (`src/features/auth/limits.ts`)
 
-- Sign-in, sign-up, password reset and provider sign-in are counted per
+- Sign-in, sign-up, password reset, password change, account deletion,
+  photo uploads and provider sign-in are counted per
   email, per address and per pair of both, in the database, so the limit
   holds across server instances.
 - The counters are keyed hashes: no email or IP address is stored in them.
