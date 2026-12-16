@@ -5,6 +5,8 @@ import { Logo } from "@/components/brand/logo";
 import { HeaderSearch } from "@/components/header-search";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
+import { Bell } from "@/features/notifications/bell";
+import { bellFor } from "@/features/notifications/queries";
 import { ensureProfile } from "@/features/profile/queries";
 import { getCurrentUser } from "@/lib/session";
 
@@ -24,18 +26,20 @@ async function Account() {
       </Button>
     );
   }
-  const profile = await ensureProfile(user);
+  const [profile, bell] = await Promise.all([ensureProfile(user), bellFor(user.id)]);
+  const staff = user.role !== "user";
   return (
-    <div className="flex items-center gap-3">
+    <div className="flex items-center gap-2 sm:gap-3">
+      {/* The team is here to look after the projects of others, not to publish. */}
       <Button asChild>
-        <Link href="/projectos/meus">Publicar</Link>
+        {staff ? (
+          <Link href="/admin">Administração</Link>
+        ) : (
+          <Link href="/projectos/meus">Publicar</Link>
+        )}
       </Button>
-      <UserMenu
-        name={user.name}
-        image={user.image}
-        username={profile.username}
-        staff={user.role !== "user"}
-      />
+      <Bell unread={bell.unread} latest={bell.latest} />
+      <UserMenu name={user.name} image={user.image} username={profile.username} staff={staff} />
     </div>
   );
 }
