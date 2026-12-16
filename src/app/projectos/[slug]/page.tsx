@@ -50,7 +50,8 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
     notFound();
   }
   const viewer = await getCurrentUser();
-  const project = await getProjectBySlug(slug, viewer?.id ?? null);
+  const isStaff = viewer !== null && viewer.role !== "user";
+  const project = await getProjectBySlug(slug, viewer?.id ?? null, isStaff);
   if (!project) {
     notFound();
   }
@@ -77,7 +78,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
       aside={
         <>
           {published && (
-            <section className="rounded-2xl border bg-card p-4 shadow-sm">
+            <section className="rounded-2xl border bg-card p-4">
               <h2 className="font-heading text-lg font-bold tracking-tight">
                 Apoiar este projecto
               </h2>
@@ -133,8 +134,10 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
     >
       {!published && (
         <p className="rounded-xl border bg-background px-4 py-3 text-sm">
-          <span className="font-semibold">{statusLabel(project.status)}.</span> Só você vê esta
-          página enquanto o projecto não estiver publicado.
+          <span className="font-semibold">{statusLabel(project.status)}.</span>{" "}
+          {isOwner
+            ? "Só você vê esta página enquanto o projecto não estiver publicado."
+            : "Está a ver esta página como membro da equipa: o público não a vê."}
         </p>
       )}
       <ProjectView project={project} />
@@ -142,7 +145,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
         <section
           id="comentarios"
           aria-labelledby="comentarios-titulo"
-          className="scroll-mt-24 rounded-2xl border bg-card px-5 py-6 shadow-sm sm:px-8 sm:py-7"
+          className="scroll-mt-24 rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7"
         >
           <h2 id="comentarios-titulo" className="font-heading text-xl font-bold tracking-tight">
             Comentários{project.commentCount > 0 && ` (${project.commentCount})`}

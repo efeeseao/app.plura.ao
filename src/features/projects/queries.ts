@@ -33,16 +33,24 @@ export type OwnProject = NonNullable<Awaited<ReturnType<typeof getOwnProject>>>;
 
 /**
  * The project behind a public address. Published projects are for everyone;
- * anything else only for its owner, who is told so on the page.
+ * anything else only for its owner, who is told so on the page, and for the team.
  */
-export async function getProjectBySlug(slug: string, viewerId: string | null) {
+export async function getProjectBySlug(
+  slug: string,
+  viewerId: string | null,
+  viewerIsStaff = false,
+) {
   // The database client draws random values when it is first built: per request, never in the static shell.
   await io();
   const project = await db().project.findUnique({ where: { slug }, include: pageInclude });
   if (!project) {
     return null;
   }
-  return project.status === "published" || project.ownerId === viewerId ? project : null;
+  // The team reads anything that was sent to it, exactly as the public would. Never a draft.
+  const forStaff = viewerIsStaff && project.status !== "draft";
+  return project.status === "published" || project.ownerId === viewerId || forStaff
+    ? project
+    : null;
 }
 
 /** Only what a search engine or a link preview may read: published projects. */
@@ -177,7 +185,7 @@ export async function listSupportedProjects(userId: string, take = 12) {
 /** The first people to join, in the order they joined. Only what their public profile shows. */
 export async function firstMembers(take: number) {
   const rows = await db().onboarding.findMany({
-    where: { user: { profile: { isNot: null } } },
+    where: { user: { profile: { isNot: null }, hiddenAt: null } },
     select: {
       memberNumber: true,
       user: { select: { name: true, image: true, profile: { select: { username: true } } } },

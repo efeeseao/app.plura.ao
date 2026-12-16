@@ -32,6 +32,7 @@ export const metadata: Metadata = {
 const notices: Record<string, string> = {
   enviado:
     "Enviado para revisão. A equipa da Plura vê o projecto antes de ficar público; a resposta aparece aqui.",
+  publicado: "O projecto está publicado.",
   rascunhos: `Tem demasiados rascunhos por acabar (o máximo é ${MAX_DRAFTS}). Conclua ou apague um para começar outro.`,
 };
 
@@ -43,6 +44,8 @@ const statusHelp: Record<string, string> = {
   rejected: "Não foi aceite. Pode corrigir e enviar outra vez.",
   withdrawn: "Retirado da Plura. Pode enviá-lo outra vez para revisão.",
   published: "Está público.",
+  hidden:
+    "A equipa ocultou este projecto: o público deixou de o ver. O motivo está na nota abaixo.",
 };
 
 function Action({
@@ -161,7 +164,7 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
       )}
 
       {invites.length > 0 && (
-        <section className="rounded-2xl border bg-card px-5 py-5 shadow-sm sm:px-6">
+        <section className="rounded-2xl border bg-card px-5 py-5 sm:px-6">
           <h2 className="font-heading text-lg font-semibold">Convites de crédito</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Alguém indicou-o como criador de um projecto. O crédito só fica público se aceitar.

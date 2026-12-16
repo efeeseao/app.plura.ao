@@ -17,6 +17,8 @@ export const statusOptions = [
   { value: "published", label: "Publicado" },
   { value: "rejected", label: "Rejeitado" },
   { value: "withdrawn", label: "Retirado" },
+  // Taken out of public view by the team. The owner still sees it, with the reason.
+  { value: "hidden", label: "Ocultado pela equipa" },
 ] as const;
 export type ProjectStatus = (typeof statusOptions)[number]["value"];
 

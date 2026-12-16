@@ -4,6 +4,8 @@ import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { type z } from "zod";
 
+import { needsReview } from "@/features/admin/rules";
+import { reviewIsOn } from "@/features/admin/settings";
 import { type FormState } from "@/features/auth/actions";
 import { creditInviteEmail } from "@/features/auth/emails";
 import { UNKNOWN_ERROR } from "@/features/auth/errors";
@@ -160,11 +162,19 @@ export async function submitProject(id: string): Promise<SubmitState> {
     return { error: limited };
   }
 
+  const [reviewOn, owner] = await Promise.all([
+    reviewIsOn(),
+    db().user.findUnique({ where: { id: user.id }, select: { trusted: true } }),
+  ]);
+  const waits = needsReview(reviewOn, owner?.trusted ?? false);
+  const now = new Date();
   const submission = {
-    status: "in-review",
-    submittedAt: new Date(),
+    status: waits ? "in-review" : "published",
+    submittedAt: now,
     reviewNote: null,
     searchText: searchTextOf(project),
+    // Without review the project goes public now. Its first date is never moved.
+    ...(!waits && { publishedAt: project.publishedAt ?? now }),
   };
   try {
     if (project.slug) {
@@ -193,7 +203,7 @@ export async function submitProject(id: string): Promise<SubmitState> {
     console.error("Could not submit the project", error);
     return { error: UNKNOWN_ERROR };
   }
-  redirect("/projectos/meus?aviso=enviado");
+  redirect(`/projectos/meus?aviso=${waits ? "enviado" : "publicado"}`);
 }
 
 /** Takes a project out of the review queue, back to a draft that can be edited. */
