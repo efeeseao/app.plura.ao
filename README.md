@@ -141,6 +141,26 @@ Replies go one level deep.
 - When an account is deleted its comments go with it, by the same rule as
   deleting them one by one.
 
+## Notifications
+
+A bell in the header shows what a person has not read yet, with the latest
+few; `/notificacoes` lists the rest. Opening a notification marks it as
+read and goes to what it speaks of.
+
+- People are told about comments on their projects, replies to their
+  comments, votes in favour of their projects, invitations to be credited
+  and the answers to them, and every decision of the team that concerns them.
+- The team is told when a project enters the review queue and when a comment
+  is reported.
+- Votes and reports add up: while a notification is unread, the next event
+  updates its count instead of adding a line. The count is taken from the
+  records, so a vote withdrawn and given again is still one.
+- Nobody is notified about what they did themselves.
+- A notification keeps its own text and address, written when it happened.
+  Only addresses inside the site are ever followed.
+- Read notifications are deleted after 90 days.
+- Emails are separate and keep their own switches in "Preferências".
+
 ## Administration
 
 The team works at `/admin`. Anyone else who opens it gets "not found".
