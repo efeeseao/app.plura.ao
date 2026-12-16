@@ -30,7 +30,12 @@ async function Account() {
       <Button asChild>
         <Link href="/projectos/meus">Publicar</Link>
       </Button>
-      <UserMenu name={user.name} image={user.image} username={profile.username} />
+      <UserMenu
+        name={user.name}
+        image={user.image}
+        username={profile.username}
+        staff={user.role !== "user"}
+      />
     </div>
   );
 }

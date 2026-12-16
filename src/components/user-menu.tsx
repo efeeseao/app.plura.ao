@@ -1,6 +1,12 @@
 "use client";
 
-import { FolderOpenIcon, Logout01Icon, Settings01Icon, UserIcon } from "@hugeicons/core-free-icons";
+import {
+  FolderOpenIcon,
+  Logout01Icon,
+  Settings01Icon,
+  Shield01Icon,
+  UserIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useTransition } from "react";
@@ -20,9 +26,11 @@ interface UserMenuProps {
   name: string;
   image: string | null;
   username: string;
+  /** Shows the way into the administration area. */
+  staff?: boolean;
 }
 
-export function UserMenu({ name, image, username }: UserMenuProps) {
+export function UserMenu({ name, image, username, staff = false }: UserMenuProps) {
   const [, startTransition] = useTransition();
 
   return (
@@ -57,6 +65,14 @@ export function UserMenu({ name, image, username }: UserMenuProps) {
             Definições
           </Link>
         </DropdownMenuItem>
+        {staff && (
+          <DropdownMenuItem asChild>
+            <Link href="/admin">
+              <HugeiconsIcon icon={Shield01Icon} />
+              Administração
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={() => {
