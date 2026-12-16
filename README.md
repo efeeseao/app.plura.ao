@@ -8,7 +8,7 @@ flows that need them.
 
 1. `pnpm install`
 2. Copy `.env.example` to `.env` and paste the two Neon connection strings.
-3. `pnpm dev` and open http://localhost:3000
+3. `pnpm dev` and open http://localhost:3100
 
 ## Database
 

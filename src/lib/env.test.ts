@@ -8,7 +8,7 @@ const url = "postgresql://user:secret@example-pooler.neon.tech/plura?sslmode=req
 const base = {
   DATABASE_URL: url,
   BETTER_AUTH_SECRET: "a".repeat(32),
-  BETTER_AUTH_URL: "http://localhost:3000",
+  BETTER_AUTH_URL: "http://localhost:3100",
 };
 
 describe("parseEnv", () => {

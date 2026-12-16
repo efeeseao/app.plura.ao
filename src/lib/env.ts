@@ -19,7 +19,7 @@ const schema = z
     /** Signs and encrypts sessions. Generate with `openssl rand -base64 32`. */
     BETTER_AUTH_SECRET: z.string().min(32, { error: "must have at least 32 characters" }),
     /** The public address of the site, with no path: the links in emails start here. */
-    BETTER_AUTH_URL: z.url({ error: "must be a URL, such as http://localhost:3000" }),
+    BETTER_AUTH_URL: z.url({ error: "must be a URL, such as http://localhost:3100" }),
 
     /** Without it, emails are not sent: in development they are printed in the terminal. */
     RESEND_API_KEY: optional,
