@@ -1,0 +1,231 @@
+"use client";
+
+/*
+ * Adapted from Hub Digital (https://github.com/NunoLima10/hubdigital),
+ * web/src/modules/brand/brand-celebrations.tsx, AGPL-3.0-only. See NOTICE.md.
+ */
+
+import { Cancel01Icon, PlayIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
+import { Dialog } from "radix-ui";
+import { type ReactNode, useState } from "react";
+
+import { BadgeMedal } from "@/components/badge/badge-medal";
+import { ProjectPlaque } from "@/components/project-plaque/project-plaque";
+import { Button } from "@/components/ui/button";
+import { OnboardingSuccess } from "@/features/onboarding/onboarding-success";
+import { ProjectBadgeCelebrationView } from "@/features/project-badges/project-badge-celebration-view";
+import {
+  projectBadgeCatalog,
+  type ProjectBadgeKey,
+  projectBadgeKeySchema,
+  projectBadgeKeyValues,
+  sampleProjectBadgeAward,
+} from "@/lib/project-badges";
+import { cn } from "@/lib/utils";
+
+/** A celebration moment: a still of its last frame, what it is, how to see it. */
+function MomentCard({
+  still,
+  title,
+  children,
+  actions,
+}: {
+  still: ReactNode;
+  title: string;
+  children: ReactNode;
+  actions: ReactNode;
+}) {
+  return (
+    <article className="flex flex-col overflow-hidden rounded-2xl border bg-card">
+      <div className="flex h-44 items-center justify-center border-b bg-background">{still}</div>
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <h3 className="font-semibold">{title}</h3>
+        <div className="text-sm leading-6 text-pretty text-muted-foreground">{children}</div>
+        <div className="mt-auto flex flex-wrap gap-2 pt-2">{actions}</div>
+      </div>
+    </article>
+  );
+}
+
+/** The subject with its piece docked in the corner, as the "Encaixe" ends. */
+function DockedStill({
+  subject,
+  piece,
+  round,
+}: {
+  subject: ReactNode;
+  piece: ReactNode;
+  round: boolean;
+}) {
+  return (
+    <span className="relative block">
+      <span
+        className={cn(
+          "flex size-24 items-center justify-center bg-muted text-3xl font-semibold text-muted-foreground",
+          round
+            ? "rounded-full ring-4 ring-lime ring-offset-4 ring-offset-background"
+            : "rounded-3xl border",
+        )}
+      >
+        {subject}
+      </span>
+      <span className="absolute -right-1.5 -bottom-1.5 size-10 drop-shadow-md">{piece}</span>
+    </span>
+  );
+}
+
+/** The onboarding welcome screen in a full-screen overlay, as a preview. */
+function WelcomePreview({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(next) => {
+        if (!next) {
+          onClose();
+        }
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-[1300] bg-background/85 backdrop-blur-md" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-0 z-[1300] flex overflow-y-auto px-4 py-12 outline-none"
+        >
+          <Dialog.Title className="sr-only">Pré-visualização das boas-vindas</Dialog.Title>
+          <Dialog.Close
+            aria-label="Fechar"
+            className="fixed top-4 right-4 z-10 flex size-10 items-center justify-center rounded-full border bg-card shadow-sm hover:bg-muted"
+          >
+            <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
+          </Dialog.Close>
+          <div className="m-auto w-full">
+            <OnboardingSuccess
+              user={{ name: "Ana Paula" }}
+              result={{
+                profileResponses: ["student"],
+                objectiveResponses: ["explore"],
+                membershipNumber: 26,
+                badges: ["founding-silver"],
+              }}
+              ready
+              reveal="dock"
+              exploreHref="/brand#celebracoes"
+              publishHref="/brand#celebracoes"
+              onNextStep={onClose}
+            />
+          </div>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
+
+/**
+ * The full-screen moments that mark an achievement. Each card shows the last
+ * frame and opens the real component with sample data: nothing is saved.
+ */
+export function CelebrationShowcase() {
+  const [plaque, setPlaque] = useState<ProjectBadgeKey>("staff-pick");
+  const [showingProject, setShowingProject] = useState(false);
+  const [showingWelcome, setShowingWelcome] = useState(false);
+
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-4 md:grid-cols-2">
+        <MomentCard
+          title="Conquista de projecto"
+          still={
+            <DockedStill
+              round={false}
+              subject="K"
+              piece={<ProjectPlaque kind={plaque} className="size-full" />}
+            />
+          }
+          actions={
+            <>
+              <select
+                aria-label="Placa"
+                value={plaque}
+                onChange={(event) => {
+                  setPlaque(projectBadgeKeySchema.parse(event.target.value));
+                }}
+                className="h-8 rounded-md border bg-background px-2 text-base md:text-sm"
+              >
+                {projectBadgeKeyValues.map((key) => (
+                  <option key={key} value={key}>
+                    {projectBadgeCatalog[key].name}
+                  </option>
+                ))}
+              </select>
+              <Button
+                size="sm"
+                onClick={() => {
+                  setShowingProject(true);
+                }}
+              >
+                <HugeiconsIcon icon={PlayIcon} />
+                Ver celebração
+                <span className="sr-only"> da conquista de projecto</span>
+              </Button>
+            </>
+          }
+        >
+          Aparece por cima do site, na visita seguinte de quem publicou, quando um projecto seu
+          ganha uma placa. A placa gira em grande, o logótipo aparece e a placa encaixa no canto,
+          com confetti dos lados. O cartão leva a cor da placa.
+        </MomentCard>
+
+        <MomentCard
+          title="Boas-vindas · Encaixe"
+          still={
+            <DockedStill
+              round
+              subject="A"
+              piece={<BadgeMedal badgeKey="founding-silver" compact className="size-full" />}
+            />
+          }
+          actions={
+            <Button
+              size="sm"
+              onClick={() => {
+                setShowingWelcome(true);
+              }}
+            >
+              <HugeiconsIcon icon={PlayIcon} />
+              Ver celebração
+              <span className="sr-only"> de boas-vindas</span>
+            </Button>
+          }
+        >
+          O fim do registo para quem ganha um distintivo de fundador. A medalha gira no lugar do
+          avatar e encaixa no canto, onde ficava o visto; o cartão por baixo mostra a medalha
+          numerada.
+        </MomentCard>
+      </div>
+
+      <p className="text-sm text-muted-foreground">
+        As pré-visualizações usam dados de exemplo e não guardam nada. Estes momentos ainda não
+        estão ligados ao produto: entram com os fluxos de registo e de publicação.
+      </p>
+
+      {showingProject && (
+        <ProjectBadgeCelebrationView
+          key={plaque}
+          award={sampleProjectBadgeAward(plaque)}
+          open
+          onClose={() => {
+            setShowingProject(false);
+          }}
+        />
+      )}
+      {showingWelcome && (
+        <WelcomePreview
+          onClose={() => {
+            setShowingWelcome(false);
+          }}
+        />
+      )}
+    </div>
+  );
+}
