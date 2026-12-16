@@ -1,0 +1,61 @@
+import { tally, voteRefusal, type VoteState } from "@/features/votes/rules";
+import { db, patientTransaction } from "@/lib/db";
+
+export type VoteResult =
+  { ok: true; score: number; vote: VoteState } | { ok: false; error: string };
+
+/**
+ * Records, changes or withdraws one person's vote, then recounts the
+ * project's totals from the votes themselves, in one transaction. The rules
+ * are checked here, on the server, whatever the page showed.
+ */
+export async function applyVote(
+  userId: string,
+  projectId: string,
+  value: VoteState,
+): Promise<VoteResult> {
+  return db().$transaction(async (tx) => {
+    const project = await tx.project.findUnique({
+      where: { id: projectId },
+      select: {
+        status: true,
+        ownerId: true,
+        credits: { where: { status: "accepted" }, select: { userId: true } },
+      },
+    });
+    const refusal = voteRefusal(
+      project && { ...project, creditedIds: project.credits.map((credit) => credit.userId) },
+      userId,
+    );
+    if (refusal) {
+      return { ok: false, error: refusal };
+    }
+
+    const key = { projectId_userId: { projectId, userId } };
+    if (value === 0) {
+      await tx.projectVote.deleteMany({ where: { projectId, userId } });
+    } else {
+      await tx.projectVote.upsert({
+        where: key,
+        create: { projectId, userId, value },
+        // A vote the team invalidated stays invalid when its author changes it.
+        update: { value },
+      });
+    }
+    const totals = await recount(tx, projectId);
+    return { ok: true, score: totals.score, vote: value };
+  }, patientTransaction);
+}
+
+type Client = Pick<ReturnType<typeof db>, "projectVote" | "project">;
+
+/** Sets a project's totals to what its votes add up to. */
+export async function recount(client: Client, projectId: string) {
+  const votes = await client.projectVote.findMany({
+    where: { projectId },
+    select: { value: true, valid: true },
+  });
+  const totals = tally(votes);
+  await client.project.update({ where: { id: projectId }, data: totals });
+  return totals;
+}

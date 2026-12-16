@@ -15,7 +15,8 @@ export type LimitedAction =
   | "project-create"
   | "project-submit"
   | "project-upload"
-  | "credit-invite";
+  | "credit-invite"
+  | "project-vote";
 
 interface ActionLimits {
   /** Attempts for one email from one address: someone mistyping their own password. */
@@ -50,6 +51,11 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   "project-upload": { email: { window: HOUR, max: 60 }, ip: { window: HOUR, max: 120 } },
   // Each invitation sends an email to someone else.
   "credit-invite": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 40 } },
+  // Generous for a person changing their mind, far too slow for a script.
+  "project-vote": {
+    email: { window: 10 * MINUTE, max: 120 },
+    ip: { window: 10 * MINUTE, max: 300 },
+  },
 };
 
 /** The counters one attempt is recorded against. Without a known address, only the email ones. */

@@ -1,8 +1,10 @@
 import { type Metadata } from "next";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { ensureProfile } from "@/features/profile/queries";
+import { parsePending, PENDING_VOTE_COOKIE } from "@/features/votes/rules";
 import { getCurrentUser } from "@/lib/session";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
@@ -20,6 +22,10 @@ async function Destination({ searchParams }: PageProps<"/conta">): Promise<never
   }
   if (!user.onboarded) {
     redirect("/boas-vindas");
+  }
+  // Someone who clicked a vote before signing in goes back to that project, vote recorded.
+  if (parsePending((await cookies()).get(PENDING_VOTE_COOKIE)?.value)) {
+    redirect("/api/votos/pendente");
   }
   const profile = await ensureProfile(user);
   redirect(`/@${profile.username}`);
