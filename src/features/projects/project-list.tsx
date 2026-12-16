@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import { CommentCount } from "@/features/comments/comment-count";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -117,13 +118,16 @@ export async function ProjectList({
               project={project}
               href={project.slug ? `/projectos/${project.slug}` : undefined}
               vote={
-                <VoteControl
-                  projectId={project.id}
-                  projectName={project.name}
-                  score={project.score}
-                  vote={votes.get(project.id) ?? 0}
-                  own={project.ownerId === viewerId}
-                />
+                <>
+                  <CommentCount slug={project.slug} count={project.commentCount} />
+                  <VoteControl
+                    projectId={project.id}
+                    projectName={project.name}
+                    score={project.score}
+                    vote={votes.get(project.id) ?? 0}
+                    own={project.ownerId === viewerId}
+                  />
+                </>
               }
             />
           </li>

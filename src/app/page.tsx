@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { WelcomeBanner } from "@/components/welcome-banner";
+import { CommentCount } from "@/features/comments/comment-count";
 import { labelOf, requestOptions } from "@/features/projects/options";
 import { ProjectRow } from "@/features/projects/project-row";
 import {
@@ -26,6 +27,7 @@ function ProjectSection({
   projects,
   ranked = false,
   context,
+  more,
 }: {
   title: string;
   description?: string;
@@ -33,6 +35,8 @@ function ProjectSection({
   /** Numbered: the order is the ranking by votes. */
   ranked?: boolean;
   context: VoteContext;
+  /** A link under the list to the rest of it. */
+  more?: { href: string; label: string };
 }) {
   const List = ranked ? "ol" : "ul";
   return (
@@ -46,25 +50,35 @@ function ProjectSection({
               project={project}
               rank={ranked ? index + 1 : undefined}
               vote={
-                <VoteControl
-                  projectId={project.id}
-                  projectName={project.name}
-                  score={project.score}
-                  vote={context.votes.get(project.id) ?? 0}
-                  own={project.ownerId === context.viewerId}
-                />
+                <>
+                  <CommentCount slug={project.slug} count={project.commentCount} />
+                  <VoteControl
+                    projectId={project.id}
+                    projectName={project.name}
+                    score={project.score}
+                    vote={context.votes.get(project.id) ?? 0}
+                    own={project.ownerId === context.viewerId}
+                  />
+                </>
               }
             />
           </li>
         ))}
       </List>
+      {more && (
+        <p className="mt-2">
+          <Link href={more.href} className="font-medium underline underline-offset-4">
+            {more.label}
+          </Link>
+        </p>
+      )}
     </section>
   );
 }
 
 async function Projects() {
-  const { week, earlier } = await homeProjects();
-  if (week.length === 0 && earlier.length === 0) {
+  const { week, top, recent } = await homeProjects();
+  if (week.length === 0 && top.length === 0 && recent.length === 0) {
     return (
       <section className="rounded-2xl border border-dashed px-5 py-14 text-center">
         <h2 className="font-heading text-xl font-bold">Ainda não há projectos publicados</h2>
@@ -77,7 +91,7 @@ async function Projects() {
       </section>
     );
   }
-  const context = await voteContext([...week, ...earlier].map((project) => project.id));
+  const context = await voteContext([...week, ...top, ...recent].map((project) => project.id));
   return (
     <>
       {week.length > 0 && (
@@ -89,18 +103,24 @@ async function Projects() {
           context={context}
         />
       )}
-      {earlier.length > 0 && (
+      {top.length > 0 && (
         <ProjectSection
-          title={week.length > 0 ? "Publicados antes" : "Projectos recentes"}
-          projects={earlier}
+          title="Os mais apoiados de sempre"
+          description="Os projectos com o maior saldo de votos desde que a Plura existe."
+          projects={top}
+          ranked
           context={context}
+          more={{ href: exploreHref({ ordem: "apoiados" }), label: "Ver o ranking completo" }}
         />
       )}
-      <p>
-        <Button asChild variant="outline">
-          <Link href="/projectos">Ver todos os projectos</Link>
-        </Button>
-      </p>
+      {recent.length > 0 && (
+        <ProjectSection
+          title={week.length > 0 ? "Publicados antes desta semana" : "Publicados recentemente"}
+          projects={recent}
+          context={context}
+          more={{ href: "/projectos", label: "Ver todos os projectos" }}
+        />
+      )}
     </>
   );
 }

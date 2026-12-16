@@ -74,6 +74,7 @@ const cardSelect = {
   score: true,
   upvotes: true,
   downvotes: true,
+  commentCount: true,
 } as const;
 
 export type ProjectCardData = Awaited<ReturnType<typeof listOwnProjects>>[number];
@@ -131,13 +132,13 @@ const rowSelect = {
 export type ProjectRowData = Awaited<ReturnType<typeof homeProjects>>["week"][number];
 
 /**
- * What the home page lists: the projects published in the last seven days,
- * and the most recent ones from before that.
+ * What the home page lists: the projects of the last seven days ranked by
+ * votes, the most supported of all time, and the newest from before this week.
  */
 export async function homeProjects() {
   await io();
   const since = new Date(Date.now() - 7 * 86_400_000);
-  const [week, earlier] = await Promise.all([
+  const [week, top, recent] = await Promise.all([
     db().project.findMany({
       where: { status: "published", publishedAt: { gte: since } },
       select: rowSelect,
@@ -146,13 +147,20 @@ export async function homeProjects() {
       take: 15,
     }),
     db().project.findMany({
+      // Only projects people actually supported: a list of zeros ranks nothing.
+      where: { status: "published", score: { gt: 0 } },
+      select: rowSelect,
+      orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
+      take: 5,
+    }),
+    db().project.findMany({
       where: { status: "published", OR: [{ publishedAt: { lt: since } }, { publishedAt: null }] },
       select: rowSelect,
       orderBy: { publishedAt: "desc" },
-      take: 10,
+      take: 5,
     }),
   ]);
-  return { week, earlier };
+  return { week, top, recent };
 }
 
 /** The published projects someone voted for, most recent vote first. Votes against stay private. */
