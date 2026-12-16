@@ -135,7 +135,15 @@ export function OnboardingFlow({ user, countries }: OnboardingFlowProps) {
   }, [step]);
 
   if (result) {
-    return <OnboardingSuccess user={user} result={result} ready continueHref="/conta" />;
+    return (
+      <OnboardingSuccess
+        user={user}
+        result={result}
+        ready
+        exploreHref="/projectos"
+        publishHref="/projectos/meus"
+      />
+    );
   }
 
   /** Checks the current step alone and opens the next one only when it is right. */
