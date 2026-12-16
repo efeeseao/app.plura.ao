@@ -79,9 +79,9 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
         event.preventDefault();
         apply(event.currentTarget);
       }}
-      className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5"
+      className="flex flex-col gap-4 rounded-2xl border bg-card p-4 shadow-sm"
     >
-      <div className="flex gap-2">
+      <div className="flex gap-2 lg:flex-col">
         <div className="relative flex-1">
           <label htmlFor={searchId} className="sr-only">
             Pesquisar projectos
@@ -106,7 +106,7 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
         </Button>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <SelectField
           label="Categoria"
           name="categoria"
@@ -175,7 +175,7 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
         <summary className="cursor-pointer rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
           Mais filtros
         </summary>
-        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <SelectField
             label="País da base"
             name="pais"

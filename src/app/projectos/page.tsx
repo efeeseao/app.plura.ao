@@ -4,7 +4,7 @@ import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
 import { ExploreFilters } from "@/features/projects/explore-filters";
-import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ActiveFilters, countLabel, ProjectList } from "@/features/projects/project-list";
 import { searchProjects } from "@/features/projects/queries";
 import { exploreHref, filterNames, parseExploreParams } from "@/features/projects/search";
@@ -23,9 +23,14 @@ async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchPa
   const filtered = filterNames.some((name) => params[name]);
 
   return (
-    <>
-      {/* A new form for each search, so its fields always show the filters in the address. */}
-      <ExploreFilters key={exploreHref(params)} params={params} countries={countryOptions()} />
+    <Columns
+      asideFirst
+      asideLabel="Pesquisa e filtros"
+      aside={
+        // A new form for each search, so its fields always show the filters in the address.
+        <ExploreFilters key={exploreHref(params)} params={params} countries={countryOptions()} />
+      }
+    >
       <div className="flex flex-col gap-3">
         <p role="status" className="font-heading text-lg font-semibold">
           {filtered ? `${countLabel(total)} com estes filtros` : countLabel(total)}
@@ -53,7 +58,7 @@ async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchPa
           </Button>
         </div>
       )}
-    </>
+    </Columns>
   );
 }
 

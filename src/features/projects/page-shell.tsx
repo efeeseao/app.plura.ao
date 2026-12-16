@@ -2,16 +2,53 @@ import { type ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { cn } from "@/lib/utils";
 
-/** The frame of the project pages: the site header and a column for the content. */
-export function ProjectShell({ children }: { children: ReactNode }) {
+interface ProjectShellProps {
+  children: ReactNode;
+  /** A single centred column, for forms and the owner's own pages. */
+  narrow?: boolean;
+}
+
+/**
+ * The frame of the project pages: the site header and the content under it,
+ * as wide as the header so the page starts where the logo does.
+ */
+export function ProjectShell({ children, narrow = false }: ProjectShellProps) {
   return (
     <div className="min-h-dvh">
       <SiteHeader />
-      <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10">
+      <main
+        className={cn(
+          "mx-auto flex flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10",
+          narrow ? "max-w-3xl" : "max-w-6xl",
+        )}
+      >
         {children}
       </main>
       <SiteFooter />
+    </div>
+  );
+}
+
+interface ColumnsProps {
+  children: ReactNode;
+  aside: ReactNode;
+  asideLabel: string;
+  /** On a narrow screen, show the side column before the content instead of after. */
+  asideFirst?: boolean;
+}
+
+/** The content with a side column, as on the home page. One column on a narrow screen. */
+export function Columns({ children, aside, asideLabel, asideFirst = false }: ColumnsProps) {
+  return (
+    <div className="grid gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,1fr)_19rem]">
+      <div className={cn("flex min-w-0 flex-col gap-6", asideFirst && "order-last lg:order-none")}>
+        {children}
+      </div>
+      <aside aria-label={asideLabel} className="flex flex-col gap-6">
+        {aside}
+      </aside>
     </div>
   );
 }

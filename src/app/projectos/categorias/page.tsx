@@ -14,32 +14,36 @@ export const metadata: Metadata = {
 
 async function Groups() {
   const { categories } = await projectCounts();
-  return categoryGroups.map((group) => (
-    <section key={group.key} className="rounded-2xl border bg-card px-5 py-5 shadow-sm sm:px-6">
-      <h2 className="font-heading text-lg font-semibold">{group.name}</h2>
-      <ul className="mt-3 flex flex-wrap gap-2">
-        {group.categories.map((category) => {
-          const count = categories.get(category.key) ?? 0;
-          return (
-            <li key={category.key}>
-              <Link
-                href={`/projectos/categorias/${category.key}`}
-                className="flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm font-medium outline-none hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-              >
-                {category.name}
-                {count > 0 && (
-                  <span className="rounded-full bg-lime/60 px-1.5 text-xs font-semibold tabular-nums">
-                    {count}
-                    <span className="sr-only"> {count === 1 ? "projecto" : "projectos"}</span>
-                  </span>
-                )}
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
-    </section>
-  ));
+  return (
+    <div className="grid gap-5 md:grid-cols-2">
+      {categoryGroups.map((group) => (
+        <section key={group.key} className="rounded-2xl border bg-card px-5 py-5 shadow-sm sm:px-6">
+          <h2 className="font-heading text-lg font-semibold">{group.name}</h2>
+          <ul className="mt-3 flex flex-wrap gap-2">
+            {group.categories.map((category) => {
+              const count = categories.get(category.key) ?? 0;
+              return (
+                <li key={category.key}>
+                  <Link
+                    href={`/projectos/categorias/${category.key}`}
+                    className="flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-sm font-medium outline-none hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50"
+                  >
+                    {category.name}
+                    {count > 0 && (
+                      <span className="rounded-full bg-lime/60 px-1.5 text-xs font-semibold tabular-nums">
+                        {count}
+                        <span className="sr-only"> {count === 1 ? "projecto" : "projectos"}</span>
+                      </span>
+                    )}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ))}
+    </div>
+  );
 }
 
 export default function Page() {

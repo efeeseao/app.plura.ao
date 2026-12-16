@@ -38,7 +38,7 @@ async function Preview({ params }: { params: Promise<{ id: string }> }) {
 
 export default function Page({ params }: PageProps<"/publicar/[id]/previsualizar">) {
   return (
-    <ProjectShell>
+    <ProjectShell narrow>
       <Suspense fallback={<ProjectFallback />}>
         <Preview params={params} />
       </Suspense>

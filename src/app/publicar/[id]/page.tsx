@@ -66,7 +66,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
 
 export default function Page({ params }: PageProps<"/publicar/[id]">) {
   return (
-    <ProjectShell>
+    <ProjectShell narrow>
       <Suspense fallback={<ProjectFallback />}>
         <Editor params={params} />
       </Suspense>

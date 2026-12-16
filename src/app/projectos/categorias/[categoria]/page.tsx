@@ -4,10 +4,10 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
-import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { countLabel, ProjectList } from "@/features/projects/project-list";
 import { searchProjects } from "@/features/projects/queries";
-import { parseExploreParams } from "@/features/projects/search";
+import { exploreHref, parseExploreParams } from "@/features/projects/search";
 import { categoryGroups, categoryName } from "@/lib/categories";
 
 type Props = PageProps<"/projectos/categorias/[categoria]">;
@@ -34,13 +34,45 @@ async function Category({ params, searchParams }: Props) {
   const group = categoryGroups.find((item) =>
     item.categories.some((category) => category.key === categoria),
   );
-  // Only the page number is read from the address here: the category is the filter.
-  const { pagina } = parseExploreParams(await searchParams);
+  // Only the page and the order are read from the address here: the category is the filter.
+  const { pagina, ordem } = parseExploreParams(await searchParams);
   const base = `/projectos/categorias/${categoria}`;
-  const { total, projects, page, pages } = await searchProjects({ categoria, pagina });
+  const { total, projects, page, pages } = await searchProjects({ categoria, pagina, ordem });
+
+  const others = group?.categories.filter((category) => category.key !== categoria) ?? [];
 
   return (
-    <>
+    <Columns
+      asideLabel="Outras categorias"
+      aside={
+        <>
+          {group && others.length > 0 && (
+            <section>
+              <h2 className="font-heading text-lg font-bold tracking-tight">
+                Mais em {group.name}
+              </h2>
+              <ul className="-mx-2 mt-2">
+                {others.map((category) => (
+                  <li key={category.key}>
+                    <Link
+                      href={`/projectos/categorias/${category.key}`}
+                      className="block rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      {category.name}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          <p className="text-sm">
+            <Link href="/projectos/categorias" className="font-medium underline underline-offset-4">
+              Todas as categorias
+            </Link>
+          </p>
+        </>
+      }
+    >
       <div>
         <p className="text-sm text-muted-foreground">
           <Link href="/projectos/categorias" className="underline underline-offset-4">
@@ -52,13 +84,30 @@ async function Category({ params, searchParams }: Props) {
         <p role="status" className="mt-1.5 text-muted-foreground">
           {countLabel(total)}
         </p>
+        {total > 1 && (
+          <p className="mt-3 flex gap-2 text-sm font-medium">
+            {[
+              { label: "Mais recentes", value: undefined },
+              { label: "Mais apoiados", value: "apoiados" },
+            ].map((order) => (
+              <Link
+                key={order.label}
+                href={exploreHref({ ordem: order.value }, base)}
+                aria-current={ordem === order.value ? "true" : undefined}
+                className="rounded-full border px-3 py-1 outline-none hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50 aria-[current]:border-primary aria-[current]:bg-primary aria-[current]:text-primary-foreground"
+              >
+                {order.label}
+              </Link>
+            ))}
+          </p>
+        )}
       </div>
       {projects.length > 0 ? (
         <ProjectList
           projects={projects}
           page={page}
           pages={pages}
-          params={{ pagina }}
+          params={{ pagina, ordem }}
           base={base}
         />
       ) : (
@@ -74,26 +123,7 @@ async function Category({ params, searchParams }: Props) {
           </Button>
         </div>
       )}
-      {group && group.categories.length > 1 && (
-        <section>
-          <h2 className="font-heading text-lg font-semibold">Mais em {group.name}</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {group.categories
-              .filter((category) => category.key !== categoria)
-              .map((category) => (
-                <li key={category.key}>
-                  <Link
-                    href={`/projectos/categorias/${category.key}`}
-                    className="block rounded-full border bg-background px-3 py-1.5 text-sm font-medium outline-none hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    {category.name}
-                  </Link>
-                </li>
-              ))}
-          </ul>
-        </section>
-      )}
-    </>
+    </Columns>
   );
 }
 
