@@ -20,6 +20,16 @@ model User {
   image          String?
   createdAt      DateTime         @default(now())
   updatedAt      DateTime         @updatedAt
+  // "user", "moderator" or "admin". Only an administrator changes it.
+  role           String           @default("user")
+  // Marked by the team: this person's projects are published without waiting for review.
+  trusted        Boolean          @default(false)
+  // Hidden: the public profile is no longer shown. Banned: the account can no
+  // longer sign in. The person is always told, with the reason written here.
+  hiddenAt       DateTime?
+  hiddenReason   String?
+  bannedAt       DateTime?
+  banReason      String?
   // Set when the person finishes onboarding. Until then they are sent to it.
   onboardedAt    DateTime?
   sessions       Session[]
@@ -331,7 +341,38 @@ model CommentReport {
   reporter   User           @relation(fields: [reporterId], references: [id], onDelete: Cascade)
   reason     String
   createdAt  DateTime       @default(now())
+  // Set when the team has dealt with the comment, whatever it decided.
+  resolvedAt DateTime?
 
   @@id([commentId, reporterId])
   @@map("comment_report")
+}
+
+// Everything the team does, with who did it, to what, why and when. Rows are
+// only ever added: nothing in the application changes or deletes one.
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  // Kept apart from the account, so the record still names its author if the account goes.
+  actorName   String
+  action      String
+  targetType  String
+  targetId    String
+  // What the target was called at the time: a project's name, a person's name.
+  targetLabel String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_log")
+}
+
+// Switches the team turns on and off without a deploy. A missing key means the default.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("setting")
 }
