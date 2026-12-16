@@ -13,23 +13,26 @@ datasource db {
 // follow what it expects, so change them only together with src/lib/auth.ts.
 
 model User {
-  id            String          @id
-  name          String
-  email         String          @unique
-  emailVerified Boolean         @default(false)
-  image         String?
-  createdAt     DateTime        @default(now())
-  updatedAt     DateTime        @updatedAt
+  id             String           @id
+  name           String
+  email          String           @unique
+  emailVerified  Boolean          @default(false)
+  image          String?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
   // Set when the person finishes onboarding. Until then they are sent to it.
-  onboardedAt   DateTime?
-  sessions      Session[]
-  accounts      Account[]
-  onboarding    Onboarding?
-  profile       Profile?
-  badges        UserBadge[]
-  projects      Project[]
-  credits       ProjectCredit[]
-  votes         ProjectVote[]
+  onboardedAt    DateTime?
+  sessions       Session[]
+  accounts       Account[]
+  onboarding     Onboarding?
+  profile        Profile?
+  badges         UserBadge[]
+  projects       Project[]
+  credits        ProjectCredit[]
+  votes          ProjectVote[]
+  comments       ProjectComment[]
+  commentVotes   CommentVote[]
+  commentReports CommentReport[]
 
   @@map("user")
 }
@@ -152,6 +155,9 @@ model Profile {
   showLocation      Boolean   @default(true)
   // The UploadThing key of the uploaded photo, to delete it when it is replaced.
   avatarKey         String?
+  // Emails about comments: on the person's projects, and replies to what they wrote.
+  notifyComments    Boolean   @default(true)
+  notifyReplies     Boolean   @default(true)
   createdAt         DateTime  @default(now())
   updatedAt         DateTime  @updatedAt
 
@@ -162,18 +168,18 @@ model Profile {
 // its submission stands (src/features/projects/options.ts) and is never shown
 // to the public as a sign of maturity.
 model Project {
-  id                  String          @id @default(cuid())
+  id                  String           @id @default(cuid())
   // The public address: /projectos/slug. Set when the project is first submitted.
-  slug                String?         @unique
+  slug                String?          @unique
   // The person responsible for the page. Not the same as a creator credit.
   ownerId             String
-  owner               User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  status              String          @default("draft")
+  owner               User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  status              String           @default("draft")
   // Why the team asked for changes or rejected it. Shown to the owner only.
   reviewNote          String?
-  name                String          @default("")
-  tagline             String          @default("")
-  description         String          @default("")
+  name                String           @default("")
+  tagline             String           @default("")
+  description         String           @default("")
   mainCategory        String?
   secondaryCategories String[]
   stage               String?
@@ -200,17 +206,20 @@ model Project {
   requests            String[]
   // Name, descriptions and category names in lower case without accents, so
   // that "saude" finds "Saúde". Written by src/features/projects/search.ts.
-  searchText          String          @default("")
+  searchText          String           @default("")
   // Totals of the valid votes in project_vote, recounted from those rows every
   // time one changes: never adjusted by hand. score is upvotes minus downvotes.
-  upvotes             Int             @default(0)
-  downvotes           Int             @default(0)
-  score               Int             @default(0)
+  upvotes             Int              @default(0)
+  downvotes           Int              @default(0)
+  score               Int              @default(0)
   votes               ProjectVote[]
+  // How many comments people can read: recounted whenever one changes.
+  commentCount        Int              @default(0)
+  comments            ProjectComment[]
   submittedAt         DateTime?
   publishedAt         DateTime?
-  createdAt           DateTime        @default(now())
-  updatedAt           DateTime        @updatedAt
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
   images              ProjectImage[]
   credits             ProjectCredit[]
 
@@ -270,4 +279,59 @@ model ProjectVote {
   @@id([projectId, userId])
   @@index([userId, value])
   @@map("project_vote")
+}
+
+// A comment on a project, or a reply to one (replies have a parent and go no
+// deeper). The author is kept apart from the row so that a deleted account
+// leaves the conversation standing: a comment with replies is emptied and
+// marked deleted, never removed from under them.
+model ProjectComment {
+  id        String           @id @default(cuid())
+  projectId String
+  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId  String?
+  author    User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  parentId  String?
+  parent    ProjectComment?  @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies   ProjectComment[] @relation("replies")
+  body      String
+  // "visible", or "hidden" when the team took it out of the conversation.
+  status    String           @default("visible")
+  // Votes in favour, recounted from comment_vote.
+  score     Int              @default(0)
+  editedAt  DateTime?
+  deletedAt DateTime?
+  createdAt DateTime         @default(now())
+  votes     CommentVote[]
+  reports   CommentReport[]
+
+  @@index([projectId, parentId, createdAt])
+  @@index([authorId, createdAt])
+  @@map("project_comment")
+}
+
+// One person finding a comment useful. Once per person and comment.
+model CommentVote {
+  commentId String
+  comment   ProjectComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@id([commentId, userId])
+  @@map("comment_vote")
+}
+
+// One person telling the team a comment breaks the rules. Once per person
+// and comment, so nobody can inflate the count.
+model CommentReport {
+  commentId  String
+  comment    ProjectComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User           @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  createdAt  DateTime       @default(now())
+
+  @@id([commentId, reporterId])
+  @@map("comment_report")
 }
