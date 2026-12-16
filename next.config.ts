@@ -18,7 +18,8 @@ const contentSecurityPolicy = [
   // Profile photos and project logos can be on any https host.
   "img-src 'self' data: blob: https:",
   "font-src 'self'",
-  "connect-src 'self'",
+  // Profile photos go from the browser straight to UploadThing.
+  "connect-src 'self' https://*.uploadthing.com https://*.ufs.sh",
   // The confetti draws from a worker it builds in the page.
   "worker-src 'self' blob:",
   "object-src 'none'",
@@ -52,6 +53,16 @@ const nextConfig: NextConfig = {
   partialPrefetching: true,
   // Do not announce which framework serves the site.
   poweredByHeader: false,
+  // The public address of a profile is /@username. A folder cannot start
+  // with "@" (it means something else to the router), so it lives at /u.
+  rewrites() {
+    return Promise.resolve([{ source: "/@:username", destination: "/u/:username" }]);
+  },
+  redirects() {
+    return Promise.resolve([
+      { source: "/u/:username", destination: "/@:username", permanent: true },
+    ]);
+  },
   headers() {
     return Promise.resolve([{ source: "/:path*", headers: securityHeaders }]);
   },
