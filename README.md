@@ -1,34 +1,37 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Plura
 
-## Getting Started
+Next.js (App Router, Server Actions), Prisma, PostgreSQL on Neon, Tailwind CSS,
+shadcn/ui and Hugeicons. Better Auth, UploadThing and Resend are added with the
+flows that need them.
 
-First, run the development server:
+## Running it
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+1. `pnpm install`
+2. Copy `.env.example` to `.env` and paste the two Neon connection strings.
+3. `pnpm dev` and open http://localhost:3000
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Database
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+- `prisma/schema.prisma` holds the data model.
+- `pnpm db:migrate` creates and applies a migration during development.
+- `pnpm db:generate` regenerates the Prisma client (also runs after install).
+- `src/lib/db.ts` exports `db()`, the client the app uses.
 
-## Learn More
+## Checks
 
-To learn more about Next.js, take a look at the following resources:
+`pnpm check` runs formatting, lint, types and tests. Git hooks run lint and
+formatting on commit, check the commit message (Conventional Commits) and run
+types and tests on push.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Brand
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+The logo is in `src/components/brand/logo.tsx`, the SVG files in `brand/` and
+the manual at `/brand`.
 
-## Deploy on Vercel
+## Licence
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Plura is free software under the GNU Affero General Public License, version 3
+only (`AGPL-3.0-only`): see `LICENSE`. Parts of it are adapted from Hub
+Digital, under the same licence: `NOTICE.md` lists them.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The licence covers the code, not the PLURA name or logos.
