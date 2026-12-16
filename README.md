@@ -161,6 +161,10 @@ If the email already has an account it is only promoted, and no password is
 needed. Running the seed again changes nothing. Remove `ADMIN_PASSWORD`
 from `.env` once the account exists.
 
+Put the password in double quotes: without them, everything after a `#` is
+read as a comment. A team account skips the welcome steps and lands in
+`/admin` when it signs in.
+
 - **Review queue**: oldest first. The team opens the page as the public
   will see it, then approves, asks for changes or rejects. Sending a
   project back always takes a written reason.
