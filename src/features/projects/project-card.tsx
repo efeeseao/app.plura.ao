@@ -17,11 +17,13 @@ interface ProjectCardProps {
   href?: string;
   /** Shown beside the name: a status, for the owner. */
   aside?: ReactNode;
+  /** The vote arrows, at the far side of the card. */
+  vote?: ReactNode;
   children?: ReactNode;
 }
 
 /** A project in a list: its logo, name, one-line description, category and stage. */
-export function ProjectCard({ project, href, aside, children }: ProjectCardProps) {
+export function ProjectCard({ project, href, aside, vote, children }: ProjectCardProps) {
   const name = project.name || "Projecto sem nome";
   const facts = [
     project.mainCategory ? categoryName(project.mainCategory) : undefined,
@@ -55,6 +57,7 @@ export function ProjectCard({ project, href, aside, children }: ProjectCardProps
         )}
         {children}
       </div>
+      {vote}
     </article>
   );
 }

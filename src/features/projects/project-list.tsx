@@ -19,6 +19,8 @@ import {
   filterNames,
   periodOptions,
 } from "@/features/projects/search";
+import { voteContext } from "@/features/votes/queries";
+import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
 import { provinces } from "@/lib/provinces";
 
@@ -97,14 +99,15 @@ interface ProjectListProps {
   base?: string;
 }
 
-/** Published projects as cards, with links to the pages before and after. */
-export function ProjectList({
+/** Published projects as cards with their votes, and links to the pages before and after. */
+export async function ProjectList({
   projects,
   page = 1,
   pages = 1,
   params = {},
   base,
 }: ProjectListProps) {
+  const { viewerId, votes } = await voteContext(projects.map((project) => project.id));
   return (
     <>
       <ul className="flex flex-col gap-4">
@@ -113,6 +116,15 @@ export function ProjectList({
             <ProjectCard
               project={project}
               href={project.slug ? `/projectos/${project.slug}` : undefined}
+              vote={
+                <VoteControl
+                  projectId={project.id}
+                  projectName={project.name}
+                  score={project.score}
+                  vote={votes.get(project.id) ?? 0}
+                  own={project.ownerId === viewerId}
+                />
+              }
             />
           </li>
         ))}

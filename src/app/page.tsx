@@ -16,28 +16,48 @@ import {
   type ProjectRowData,
 } from "@/features/projects/queries";
 import { exploreHref } from "@/features/projects/search";
+import { type VoteContext, voteContext } from "@/features/votes/queries";
+import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
 
 function ProjectSection({
   title,
   description,
   projects,
+  ranked = false,
+  context,
 }: {
   title: string;
   description?: string;
   projects: ProjectRowData[];
+  /** Numbered: the order is the ranking by votes. */
+  ranked?: boolean;
+  context: VoteContext;
 }) {
+  const List = ranked ? "ol" : "ul";
   return (
     <section>
       <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>
       {description && <p className="mt-1 text-muted-foreground">{description}</p>}
-      <ul className="mt-3 flex flex-col">
-        {projects.map((project) => (
+      <List className="mt-3 flex flex-col">
+        {projects.map((project, index) => (
           <li key={project.id}>
-            <ProjectRow project={project} />
+            <ProjectRow
+              project={project}
+              rank={ranked ? index + 1 : undefined}
+              vote={
+                <VoteControl
+                  projectId={project.id}
+                  projectName={project.name}
+                  score={project.score}
+                  vote={context.votes.get(project.id) ?? 0}
+                  own={project.ownerId === context.viewerId}
+                />
+              }
+            />
           </li>
         ))}
-      </ul>
+      </List>
     </section>
   );
 }
@@ -57,19 +77,23 @@ async function Projects() {
       </section>
     );
   }
+  const context = await voteContext([...week, ...earlier].map((project) => project.id));
   return (
     <>
       {week.length > 0 && (
         <ProjectSection
-          title="Publicados esta semana"
-          description="Os projectos que chegaram à Plura nos últimos sete dias."
+          title="Os mais apoiados da semana"
+          description="Os projectos que chegaram à Plura nos últimos sete dias, pela ordem dos votos da comunidade."
           projects={week}
+          ranked
+          context={context}
         />
       )}
       {earlier.length > 0 && (
         <ProjectSection
           title={week.length > 0 ? "Publicados antes" : "Projectos recentes"}
           projects={earlier}
+          context={context}
         />
       )}
       <p>

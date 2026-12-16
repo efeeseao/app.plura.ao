@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { type ReactNode } from "react";
 
 import { ProjectLogo } from "@/components/project-logo";
 import { labelOf, stageOptions } from "@/features/projects/options";
@@ -22,7 +23,16 @@ function baseOf(project: ProjectRowData): string | undefined {
  * and to the side where it is and how far along. The whole line leads to the
  * project; the categories lead to their own pages.
  */
-export function ProjectRow({ project }: { project: ProjectRowData }) {
+export function ProjectRow({
+  project,
+  rank,
+  vote,
+}: {
+  project: ProjectRowData;
+  /** The place in a ranking, when the list is one. */
+  rank?: number;
+  vote?: ReactNode;
+}) {
   const categories = [project.mainCategory, ...project.secondaryCategories].flatMap((key) => {
     const name = key ? categoryName(key) : undefined;
     return key && name ? [{ key, name }] : [];
@@ -39,6 +49,7 @@ export function ProjectRow({ project }: { project: ProjectRowData }) {
             href={`/projectos/${project.slug ?? ""}`}
             className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
           >
+            {rank !== undefined && <span className="tabular-nums">{rank}. </span>}
             {project.name}
           </Link>
         </h3>
@@ -79,6 +90,7 @@ export function ProjectRow({ project }: { project: ProjectRowData }) {
           )}
         </dl>
       )}
+      {vote}
     </article>
   );
 }
