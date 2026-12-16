@@ -7,8 +7,13 @@ import { Button } from "@/components/ui/button";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { statusLabel } from "@/features/projects/options";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { ProjectList } from "@/features/projects/project-list";
 import { ProjectView } from "@/features/projects/project-view";
-import { getProjectBySlug, getPublishedSummary } from "@/features/projects/queries";
+import {
+  getProjectBySlug,
+  getPublishedSummary,
+  relatedProjects,
+} from "@/features/projects/queries";
 import { looksLikeSlug } from "@/features/projects/slug";
 import { getCurrentUser } from "@/lib/session";
 
@@ -45,6 +50,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
     notFound();
   }
   const isOwner = project.ownerId === viewer?.id;
+  const related = project.status === "published" ? await relatedProjects(project) : [];
 
   return (
     <>
@@ -63,6 +69,12 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
         <CopyLinkButton />
       </div>
       <ProjectView project={project} />
+      {related.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="font-heading text-xl font-bold tracking-tight">Projectos relacionados</h2>
+          <ProjectList projects={related} />
+        </section>
+      )}
     </>
   );
 }
