@@ -20,8 +20,12 @@ model User {
   image         String?
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
+  // Set when the person finishes onboarding. Until then they are sent to it.
+  onboardedAt   DateTime?
   sessions      Session[]
   accounts      Account[]
+  onboarding    Onboarding?
+  badges        UserBadge[]
 
   @@map("user")
 }
@@ -74,4 +78,42 @@ model Verification {
 
   @@index([identifier])
   @@map("verification")
+}
+
+// The answers to the four onboarding questions, one row per person, written
+// when they finish. The values are validated by src/features/onboarding/schema.ts.
+model Onboarding {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The order in which people finished onboarding: member #1, #2, and so on.
+  memberNumber   Int      @unique @default(autoincrement())
+  profiles       String[]
+  objectives     String[]
+  // "angola" or "diaspora".
+  residence      String
+  // Where they live, for "angola". A key from src/lib/provinces.ts.
+  province       String?
+  // Where they live, for "diaspora". An ISO 3166-1 alpha-2 code, lower case.
+  country        String?
+  // Where in Angola they are from, for "diaspora".
+  originProvince String?
+  foundUsBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("onboarding")
+}
+
+// A badge someone holds. The catalogue is in src/lib/badges.ts.
+model UserBadge {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeKey  String
+  awardedAt DateTime  @default(now())
+  // When its reveal was shown to its owner, so it is celebrated only once.
+  seenAt    DateTime?
+
+  @@unique([userId, badgeKey])
+  @@map("user_badge")
 }
