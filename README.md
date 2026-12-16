@@ -47,15 +47,9 @@ the presentation (description, logo, gallery, video), links and details,
 and creators. Nothing is required to save; a name, a short description, a
 main category, a stage and an availability are required to send it.
 
-Sending a project puts it **in review**. Until the administration area
-exists, the team reviews from the command line:
-
-```bash
-pnpm project:review                              # what is waiting
-pnpm project:review <slug> approve
-pnpm project:review <slug> changes "what to fix"
-pnpm project:review <slug> reject "why"
-```
+Sending a project puts it **in review**, where the team decides it in the
+administration area (see below). With review turned off, or for a creator
+the team trusts, it is published at once.
 
 An approved project is public at `/projectos/<slug>` and listed on the
 profiles of its owner and of the creators who accepted a credit. On a
@@ -136,16 +130,8 @@ Replies go one level deep.
 - Comments by the project's owner or a credited creator are marked "Criador".
 - A comment can be voted for, once per person and never by its author. The
   most voted come first; replies stay in the order they were written.
-- Anyone signed in can report a comment, once, with a reason. Until the
-  administration area exists the team works from the terminal:
-
-  ```bash
-  pnpm comment:moderate              # lists the reported comments
-  pnpm comment:moderate <id> hide    # out of the conversation, reversible
-  pnpm comment:moderate <id> show
-  pnpm comment:moderate <id> delete  # for good, with its replies
-  ```
-
+- Anyone signed in can report a comment, once, with a reason. The team
+  handles the reports in the administration area.
 - The owner of a project is emailed about a new comment, and the author of a
   comment about a reply. Each can be turned off in "Preferências". Nobody is
   emailed about what they wrote themselves, or twice about the same comment.
@@ -154,6 +140,50 @@ Replies go one level deep.
   person's recent comments.
 - When an account is deleted its comments go with it, by the same rule as
   deleting them one by one.
+
+## Administration
+
+The team works at `/admin`. Anyone else who opens it gets "not found".
+
+There are two roles. A **moderator** reviews projects and moderates
+comments. An **administrator** also hides projects, invalidates votes,
+sanctions accounts, changes roles and turns review on and off.
+
+Create the first administrator with the seed. Put `ADMIN_EMAIL` and
+`ADMIN_PASSWORD` (12 characters or more, of your own choosing) in `.env`,
+then:
+
+```bash
+pnpm db:seed
+```
+
+If the email already has an account it is only promoted, and no password is
+needed. Running the seed again changes nothing. Remove `ADMIN_PASSWORD`
+from `.env` once the account exists.
+
+- **Review queue**: oldest first. The team opens the page as the public
+  will see it, then approves, asks for changes or rejects. Sending a
+  project back always takes a written reason.
+- **Review switch**: on by default. Turning it off publishes new projects
+  at once and takes nothing that is already public off the air.
+- **Trusted creators** publish without waiting, even with review on.
+- **Comments**: reports are grouped by comment, and one decision closes them
+  all. Hiding is reversible and is the default; deleting is for what should
+  not stay readable.
+- **Projects**: a published project can be hidden and restored. Its votes,
+  comments and dates stay as they were.
+- **Votes**: each vote is listed with the age the account had when it voted.
+  A suspicious vote is invalidated, never deleted, and can be restored.
+- **Accounts**: hiding takes the public profile away and can be undone.
+  Banning ends every session and stops the account signing in; it cannot be
+  undone from the interface. Accounts are never deleted from here.
+- Nobody is sanctioned in secret: every decision that touches a person is
+  emailed to them with the reason the team wrote.
+- An administrator cannot act on their own account, and the last
+  administrator cannot be demoted or banned.
+- **Audit log**: every action is written to `audit_log` in the same
+  transaction as the action, with who, what, why and when. The application
+  has no way to change or delete an entry.
 
 ## Security
 
