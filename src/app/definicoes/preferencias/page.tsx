@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { NotificationsForm } from "@/features/comments/notifications-form";
@@ -12,33 +11,33 @@ import { requireOnboardedUser } from "@/lib/session";
 
 async function Content() {
   const user = await requireOnboardedUser();
+  // An account the team created never answered the welcome questions: it has none to change.
   const answers = await db().onboarding.findUnique({ where: { userId: user.id } });
-  if (!answers) {
-    redirect("/boas-vindas");
-  }
-  const residence = residenceValues.find((value) => value === answers.residence) ?? "angola";
+  const residence = residenceValues.find((value) => value === answers?.residence) ?? "angola";
 
   const profile = await ensureProfile(user);
 
   return (
     <>
-      <SettingsSection
-        title="Preferências"
-        lead="As respostas que deu ao chegar. Mude-as quando a sua situação mudar."
-      >
-        <PreferencesForm
-          countries={countryOptions()}
-          defaults={{
-            // The columns are plain text: keep only the values the form knows.
-            profiles: profileValues.filter((value) => answers.profiles.includes(value)),
-            objectives: objectiveValues.filter((value) => answers.objectives.includes(value)),
-            residence,
-            province: answers.province ?? "",
-            country: answers.country ?? "",
-            originProvince: answers.originProvince ?? "",
-          }}
-        />
-      </SettingsSection>
+      {answers && (
+        <SettingsSection
+          title="Preferências"
+          lead="As respostas que deu ao chegar. Mude-as quando a sua situação mudar."
+        >
+          <PreferencesForm
+            countries={countryOptions()}
+            defaults={{
+              // The columns are plain text: keep only the values the form knows.
+              profiles: profileValues.filter((value) => answers.profiles.includes(value)),
+              objectives: objectiveValues.filter((value) => answers.objectives.includes(value)),
+              residence,
+              province: answers.province ?? "",
+              country: answers.country ?? "",
+              originProvince: answers.originProvince ?? "",
+            }}
+          />
+        </SettingsSection>
+      )}
       <SettingsSection
         title="Emails sobre comentários"
         lead="A Plura avisa-o por email quando há conversa que lhe diz respeito. Desligue o que não quiser receber."

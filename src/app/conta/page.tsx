@@ -30,6 +30,10 @@ async function Destination({ searchParams }: PageProps<"/conta">): Promise<never
   if (parsePending((await cookies()).get(PENDING_VOTE_COOKIE)?.value)) {
     redirect("/api/votos/pendente");
   }
+  // The team lands where its work is.
+  if (user.role !== "user") {
+    redirect("/admin");
+  }
   const profile = await ensureProfile(user);
   redirect(`/@${profile.username}`);
 }

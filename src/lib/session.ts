@@ -13,7 +13,7 @@ export interface CurrentUser {
   name: string;
   email: string;
   image: string | null;
-  /** False until the person finishes onboarding. */
+  /** False until the person finishes onboarding. Always true for the team. */
   onboarded: boolean;
   /** The id of the session making this request. Not its token. */
   sessionId: string;
@@ -58,7 +58,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
     name,
     email,
     image: image ?? null,
-    onboarded: Boolean(onboardedAt),
+    // The team's accounts are made to work, not to join: they skip the welcome steps.
+    onboarded: Boolean(onboardedAt) || roleOf(role) !== "user",
     sessionId: session.session.id,
     role: roleOf(role),
   };
