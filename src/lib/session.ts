@@ -1,5 +1,6 @@
 import "server-only";
 
+import { io } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
@@ -19,7 +20,11 @@ export interface CurrentUser {
  * behind a `<Suspense>` boundary. Read once per request however often it is called.
  */
 export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
-  const session = await auth().api.getSession({ headers: await headers() });
+  // Building the auth and database clients on first use draws random values.
+  // `io()` tells Next.js that this happens per request, never in the static shell.
+  await io();
+  const requestHeaders = await headers();
+  const session = await auth().api.getSession({ headers: requestHeaders });
   if (!session) {
     return null;
   }

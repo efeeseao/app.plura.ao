@@ -29,14 +29,14 @@ export function enabledProviders() {
   };
 }
 
-function createAuth() {
+function createAuth(client: ReturnType<typeof db>) {
   const { BETTER_AUTH_SECRET, BETTER_AUTH_URL } = env();
   const { google, github } = enabledProviders();
 
   return betterAuth({
     secret: BETTER_AUTH_SECRET,
     baseURL: BETTER_AUTH_URL,
-    database: prismaAdapter(db(), { provider: "postgresql" }),
+    database: prismaAdapter(client, { provider: "postgresql" }),
 
     emailAndPassword: {
       enabled: true,
@@ -80,10 +80,16 @@ function createAuth() {
   });
 }
 
-const globalForAuth = globalThis as unknown as { auth?: ReturnType<typeof createAuth> };
+// Kept in this module, not on globalThis: a change to the options above must
+// take effect on the next hot reload. It is also rebuilt when the database
+// client is replaced (see db()), so it never holds on to a stale one.
+let cached: { instance: ReturnType<typeof createAuth>; client: ReturnType<typeof db> } | undefined;
 
 /** Created on first use, so importing this file never needs secrets or a database. */
 export function auth() {
-  globalForAuth.auth ??= createAuth();
-  return globalForAuth.auth;
+  const client = db();
+  if (cached?.client !== client) {
+    cached = { instance: createAuth(client), client };
+  }
+  return cached.instance;
 }
