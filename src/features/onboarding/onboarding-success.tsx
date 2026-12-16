@@ -41,6 +41,8 @@ const messages: Record<string, string> = {
     "O seu talento faz falta. Mostre o que constrói e encontre com quem construir a seguir.",
   founder: "Todo o grande produto começou pequeno. Partilhe o seu e encontre quem o apoie.",
   investor: "Os próximos grandes produtos de Angola estão aqui. Descubra-os primeiro.",
+  company: "Mostre o que a sua empresa constrói e encontre talento e parceiros.",
+  institution: "Dê visibilidade ao que a sua instituição apoia e chegue a quem está a construir.",
 };
 
 const BADGE_DELAY_MS = 550;
@@ -91,9 +93,11 @@ interface OnboardingSuccessProps {
   result: OnboardingResult;
   /** False while the session is still being refreshed: the links wait. */
   ready: boolean;
-  /** Where "explore" and "publish my first project" lead. */
-  exploreHref: string;
-  publishHref: string;
+  /** Where "explore" and "publish my first project" lead. Each button shows only when given. */
+  exploreHref?: string;
+  publishHref?: string;
+  /** The plain way forward, shown when neither of the two above exists yet. */
+  continueHref?: string;
   /** Overrides the stored variant (`?reveal=`). */
   reveal?: RevealVariant;
   /** Called once with the badges revealed here, so they are not celebrated again. */
@@ -109,6 +113,7 @@ export function OnboardingSuccess({
   ready,
   exploreHref,
   publishHref,
+  continueHref,
   reveal: forcedReveal,
   onBadgesSeen,
   onNextStep,
@@ -146,22 +151,22 @@ export function OnboardingSuccess({
       "w-full sm:w-auto",
       !ready && "pointer-events-none opacity-50",
     );
-  const explore = (
+  const explore = exploreHref && (
     <Link
       href={exploreHref}
       aria-disabled={!ready}
-      className={linkClass(!wantsToLaunch)}
+      className={linkClass(!wantsToLaunch || !publishHref)}
       onClick={() => onNextStep?.("explore", !wantsToLaunch)}
     >
       <HugeiconsIcon icon={Compass01Icon} />
       Explorar projectos
     </Link>
   );
-  const publish = (
+  const publish = publishHref && (
     <Link
       href={publishHref}
       aria-disabled={!ready}
-      className={linkClass(wantsToLaunch)}
+      className={linkClass(wantsToLaunch || !exploreHref)}
       onClick={() => onNextStep?.("publish", wantsToLaunch)}
     >
       <HugeiconsIcon icon={Add01Icon} />
@@ -268,6 +273,11 @@ export function OnboardingSuccess({
         >
           {wantsToLaunch ? explore : publish}
           {wantsToLaunch ? publish : explore}
+          {!exploreHref && !publishHref && continueHref && (
+            <Link href={continueHref} aria-disabled={!ready} className={linkClass(true)}>
+              Continuar
+            </Link>
+          )}
         </div>
       </div>
     </div>
