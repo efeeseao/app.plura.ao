@@ -64,6 +64,13 @@ function createAuth(client: ReturnType<typeof db>) {
       },
     },
 
+    user: {
+      additionalFields: {
+        // Written by the onboarding flow, never by a sign-up form.
+        onboardedAt: { type: "date", required: false, input: false },
+      },
+    },
+
     socialProviders: {
       ...(google && { google }),
       ...(github && { github }),

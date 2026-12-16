@@ -13,6 +13,8 @@ export interface CurrentUser {
   name: string;
   email: string;
   image: string | null;
+  /** False until the person finishes onboarding. */
+  onboarded: boolean;
 }
 
 /**
@@ -28,8 +30,8 @@ export const getCurrentUser = cache(async (): Promise<CurrentUser | null> => {
   if (!session) {
     return null;
   }
-  const { id, name, email, image } = session.user;
-  return { id, name, email, image: image ?? null };
+  const { id, name, email, image, onboardedAt } = session.user;
+  return { id, name, email, image: image ?? null, onboarded: Boolean(onboardedAt) };
 });
 
 /** The signed-in user. Sends anyone else to the sign-in page. */
@@ -37,6 +39,15 @@ export async function requireUser(): Promise<CurrentUser> {
   const user = await getCurrentUser();
   if (!user) {
     redirect("/entrar");
+  }
+  return user;
+}
+
+/** The signed-in user, once onboarded. Anyone who has not finished is sent to do it. */
+export async function requireOnboardedUser(): Promise<CurrentUser> {
+  const user = await requireUser();
+  if (!user.onboarded) {
+    redirect("/boas-vindas");
   }
   return user;
 }
