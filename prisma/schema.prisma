@@ -25,6 +25,7 @@ model User {
   sessions      Session[]
   accounts      Account[]
   onboarding    Onboarding?
+  profile       Profile?
   badges        UserBadge[]
 
   @@map("user")
@@ -127,4 +128,29 @@ model RateLimit {
 
   @@index([windowStart])
   @@map("rate_limit")
+}
+
+// What a person shows of themselves. The name and the photo live on User,
+// where Better Auth keeps them; the rest is here. Created when onboarding
+// ends, with a username suggested from the name.
+model Profile {
+  userId            String    @id
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The public address: /@username. Lower case, checked by src/features/profile/username.ts.
+  username          String    @unique
+  // Set on each change, to space changes out and keep old links from being taken at once.
+  usernameChangedAt DateTime?
+  headline          String?
+  bio               String?
+  websiteUrl        String?
+  githubUrl         String?
+  linkedinUrl       String?
+  // Whether the public profile says which province or country the person lives in.
+  showLocation      Boolean   @default(true)
+  // The UploadThing key of the uploaded photo, to delete it when it is replaced.
+  avatarKey         String?
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("profile")
 }
