@@ -1,0 +1,55 @@
+import type { Email } from "@/lib/email";
+
+const SIGNATURE = "Plura\nIdeias que conectam.";
+
+/** "Olá, Ana." from a full name, or a plain greeting when there is none. */
+function greeting(name: string | undefined) {
+  const first = name?.trim().split(/\s+/)[0];
+  return first ? `Olá, ${first}.` : "Olá.";
+}
+
+export function verificationEmail(user: { email: string; name?: string }, url: string): Email {
+  return {
+    to: user.email,
+    subject: "Confirme o seu email na Plura",
+    text: [
+      greeting(user.name),
+      "Para activar a sua conta na Plura, confirme este endereço de email:",
+      url,
+      "O link é válido durante 1 hora. Se não criou uma conta, ignore este email.",
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
+
+export function passwordResetEmail(user: { email: string; name?: string }, url: string): Email {
+  return {
+    to: user.email,
+    subject: "Repor a palavra-passe da Plura",
+    text: [
+      greeting(user.name),
+      "Recebemos um pedido para repor a palavra-passe da sua conta. Escolha uma nova aqui:",
+      url,
+      "O link é válido durante 1 hora. Se não fez este pedido, ignore este email: a sua palavra-passe não muda.",
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
+
+/** Sent instead of a verification when someone signs up with an email that already has an account. */
+export function existingAccountEmail(
+  user: { email: string; name?: string },
+  signInUrl: string,
+): Email {
+  return {
+    to: user.email,
+    subject: "Já tem uma conta na Plura",
+    text: [
+      greeting(user.name),
+      "Alguém tentou criar uma conta na Plura com este email, mas já existe uma. Se foi você, basta entrar:",
+      signInUrl,
+      "Se não se lembra da palavra-passe, pode repô-la na página de entrada. Se não foi você, ignore este email.",
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
