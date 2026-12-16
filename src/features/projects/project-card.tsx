@@ -1,0 +1,60 @@
+import Link from "next/link";
+import { type ReactNode } from "react";
+
+import { ProjectLogo } from "@/components/project-logo";
+import { labelOf, stageOptions } from "@/features/projects/options";
+import { categoryName } from "@/lib/categories";
+
+interface ProjectCardProps {
+  project: {
+    name: string;
+    tagline: string;
+    logoUrl: string | null;
+    mainCategory: string | null;
+    stage: string | null;
+  };
+  /** Where the name leads. Without it the card is not a link. */
+  href?: string;
+  /** Shown beside the name: a status, for the owner. */
+  aside?: ReactNode;
+  children?: ReactNode;
+}
+
+/** A project in a list: its logo, name, one-line description, category and stage. */
+export function ProjectCard({ project, href, aside, children }: ProjectCardProps) {
+  const name = project.name || "Projecto sem nome";
+  const facts = [
+    project.mainCategory ? categoryName(project.mainCategory) : undefined,
+    labelOf(stageOptions, project.stage),
+  ].filter(Boolean);
+
+  return (
+    <article className="flex gap-4 rounded-2xl border bg-card p-4 shadow-sm sm:p-5">
+      <ProjectLogo name={name} logoUrl={project.logoUrl} />
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          <h3 className="font-heading text-lg font-bold tracking-tight break-words">
+            {href ? (
+              <Link
+                href={href}
+                className="rounded-sm outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+              >
+                {name}
+              </Link>
+            ) : (
+              name
+            )}
+          </h3>
+          {aside}
+        </div>
+        {project.tagline && (
+          <p className="mt-0.5 text-pretty break-words text-muted-foreground">{project.tagline}</p>
+        )}
+        {facts.length > 0 && (
+          <p className="mt-2 text-sm text-muted-foreground">{facts.join(" · ")}</p>
+        )}
+        {children}
+      </div>
+    </article>
+  );
+}
