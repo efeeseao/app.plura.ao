@@ -83,6 +83,11 @@ function OwnProject({ project }: { project: ProjectCardData }) {
       }
     >
       <p className="mt-2 text-sm">{statusHelp[project.status]}</p>
+      {published && (
+        <p className="mt-2 text-sm text-muted-foreground">
+          Votos: {project.upvotes} a favor, {project.downvotes} contra (saldo {project.score}).
+        </p>
+      )}
       {project.reviewNote && (
         <p className="mt-2 rounded-lg border border-coral/60 bg-coral/10 px-3 py-2 text-sm">
           <span className="font-semibold">Nota da equipa:</span> {project.reviewNote}
@@ -209,7 +214,7 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
 
 export default function Page({ searchParams }: PageProps<"/projectos/meus">) {
   return (
-    <ProjectShell>
+    <ProjectShell narrow>
       <Suspense fallback={<ProjectFallback />}>
         <Content searchParams={searchParams} />
       </Suspense>

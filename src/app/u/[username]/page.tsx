@@ -20,8 +20,8 @@ import { profileOptions } from "@/features/onboarding/questions";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { getPublicProfile, type PublicProfile } from "@/features/profile/queries";
 import { USERNAME_MAX } from "@/features/profile/username";
-import { ProjectCard } from "@/features/projects/project-card";
-import { listPublishedProjectsOf } from "@/features/projects/queries";
+import { ProjectList } from "@/features/projects/project-list";
+import { listPublishedProjectsOf, listSupportedProjects } from "@/features/projects/queries";
 import { provinces } from "@/lib/provinces";
 import { getCurrentUser } from "@/lib/session";
 
@@ -97,7 +97,10 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
     redirect(`/@${profile.username}`);
   }
 
-  const projects = await listPublishedProjectsOf(profile.userId);
+  const [projects, supported] = await Promise.all([
+    listPublishedProjectsOf(profile.userId),
+    listSupportedProjects(profile.userId),
+  ]);
   const place = profile.location ? placeOf(profile.location) : null;
   const roles = profileOptions.filter((option) => profile.profiles.includes(option.value));
   const shownLinks = links.flatMap((link) => {
@@ -200,16 +203,17 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
       {projects.length > 0 && (
         <section className="mt-8">
           <h2 className="font-heading text-xl font-bold tracking-tight">Projectos</h2>
-          <ul className="mt-4 flex flex-col gap-4">
-            {projects.map((project) => (
-              <li key={project.id}>
-                <ProjectCard
-                  project={project}
-                  href={project.slug ? `/projectos/${project.slug}` : undefined}
-                />
-              </li>
-            ))}
-          </ul>
+          <div className="mt-4 flex flex-col gap-4">
+            <ProjectList projects={projects} />
+          </div>
+        </section>
+      )}
+      {supported.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-heading text-xl font-bold tracking-tight">Projectos que apoia</h2>
+          <div className="mt-4 flex flex-col gap-4">
+            <ProjectList projects={supported} />
+          </div>
         </section>
       )}
     </>

@@ -20,6 +20,7 @@ import {
 } from "@/features/profile/schema";
 import { usernameLockedUntil } from "@/features/profile/username";
 import { deleteFiles } from "@/features/projects/storage";
+import { recount } from "@/features/votes/store";
 import { auth } from "@/lib/auth";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
@@ -215,6 +216,10 @@ export async function deleteAccount(input: unknown): Promise<FormState> {
 
   // The person's projects go with the account. Note their images now: once
   // the rows are gone, nothing says which files were theirs.
+  const voted = await db().projectVote.findMany({
+    where: { userId: user.id, project: { ownerId: { not: user.id } } },
+    select: { projectId: true },
+  });
   const [logos, images] = await Promise.all([
     db().project.findMany({ where: { ownerId: user.id }, select: { logoKey: true } }),
     db().projectImage.findMany({
@@ -241,6 +246,13 @@ export async function deleteAccount(input: unknown): Promise<FormState> {
       }
     }
     return failure(error);
+  }
+
+  // The person's votes went with the account: the projects they voted on are recounted.
+  for (const { projectId } of voted) {
+    await recount(db(), projectId).catch((error: unknown) => {
+      console.error("Could not recount the votes of a project", error);
+    });
   }
 
   // The rows are gone with the user. The files are in storage: remove them too.

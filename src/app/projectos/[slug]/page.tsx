@@ -3,10 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { statusLabel } from "@/features/projects/options";
-import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ProjectList } from "@/features/projects/project-list";
 import { ProjectView } from "@/features/projects/project-view";
 import {
@@ -15,6 +16,8 @@ import {
   relatedProjects,
 } from "@/features/projects/queries";
 import { looksLikeSlug } from "@/features/projects/slug";
+import { supportersOf, voteContext } from "@/features/votes/queries";
+import { VoteControl } from "@/features/votes/vote-control";
 import { getCurrentUser } from "@/lib/session";
 
 export async function generateMetadata({
@@ -50,24 +53,85 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
     notFound();
   }
   const isOwner = project.ownerId === viewer?.id;
-  const related = project.status === "published" ? await relatedProjects(project) : [];
+  const published = project.status === "published";
+  const [related, supporters, context] = published
+    ? await Promise.all([
+        relatedProjects(project),
+        supportersOf(project.id),
+        voteContext([project.id]),
+      ])
+    : [[], [], null];
+  const isCreator =
+    isOwner ||
+    project.credits.some((credit) => credit.status === "accepted" && credit.userId === viewer?.id);
 
   return (
-    <>
-      {project.status !== "published" && (
+    <Columns
+      asideFirst
+      asideLabel="Votos e apoiantes"
+      aside={
+        <>
+          {published && (
+            <section className="rounded-2xl border bg-card p-4 shadow-sm">
+              <h2 className="font-heading text-lg font-bold tracking-tight">
+                Apoiar este projecto
+              </h2>
+              <p className="mt-1 text-sm text-pretty text-muted-foreground">
+                {isCreator
+                  ? "Este projecto é seu: o saldo é dos votos das outras pessoas."
+                  : "Vote a favor ou contra. Pode mudar ou retirar o voto quando quiser."}
+              </p>
+              <VoteControl
+                layout="bar"
+                className="mt-3 items-stretch"
+                projectId={project.id}
+                projectName={project.name}
+                score={project.score}
+                vote={context?.votes.get(project.id) ?? 0}
+                own={isCreator}
+              />
+            </section>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {isOwner && (
+              <Button asChild>
+                <Link href={`/publicar/${project.id}`}>Editar projecto</Link>
+              </Button>
+            )}
+            <CopyLinkButton />
+          </div>
+          {supporters.length > 0 && (
+            <section>
+              <h2 className="font-heading text-lg font-bold tracking-tight">Quem apoia</h2>
+              <ul className="-mx-2 mt-2">
+                {supporters.map((person) => (
+                  <li key={person.username}>
+                    <Link
+                      href={`/@${person.username}`}
+                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <Avatar name={person.name} image={person.image} className="size-8 text-sm" />
+                      <span className="truncate font-medium">{person.name}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {project.upvotes > supporters.length && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  e mais {project.upvotes - supporters.length}
+                </p>
+              )}
+            </section>
+          )}
+        </>
+      }
+    >
+      {!published && (
         <p className="rounded-xl border bg-background px-4 py-3 text-sm">
           <span className="font-semibold">{statusLabel(project.status)}.</span> Só você vê esta
           página enquanto o projecto não estiver publicado.
         </p>
       )}
-      <div className="flex flex-wrap justify-end gap-2">
-        {isOwner && (
-          <Button asChild>
-            <Link href={`/publicar/${project.id}`}>Editar projecto</Link>
-          </Button>
-        )}
-        <CopyLinkButton />
-      </div>
       <ProjectView project={project} />
       {related.length > 0 && (
         <section className="flex flex-col gap-4">
@@ -75,7 +139,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
           <ProjectList projects={related} />
         </section>
       )}
-    </>
+    </Columns>
   );
 }
 
