@@ -27,6 +27,9 @@ export function callbackErrorMessage(code: string): string {
     INVALID_TOKEN: "Este link já não é válido. Peça um novo.",
     TOKEN_EXPIRED: "Este link expirou. Peça um novo.",
     access_denied: "A entrada foi cancelada.",
+    PROVIDER_NOT_CONFIGURED:
+      "Esta forma de entrar ainda não está configurada. Use o email e a palavra-passe.",
+    PROVIDER_NOT_FOUND: "Esta forma de entrar não está disponível.",
     account_not_linked:
       "Já existe uma conta com este email. Entre com a forma que usou da primeira vez.",
   };

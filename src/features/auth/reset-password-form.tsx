@@ -1,21 +1,23 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 
 import { buttonVariants } from "@/components/ui/button";
-import { type FormState, resetPassword } from "@/features/auth/actions";
+import { resetPassword } from "@/features/auth/actions";
 import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
 import { Notice } from "@/features/auth/notice";
-import { MIN_PASSWORD_LENGTH } from "@/features/auth/schemas";
+import { MIN_PASSWORD_LENGTH, resetPasswordSchema } from "@/features/auth/schemas";
+import { useActionForm } from "@/features/auth/use-action-form";
 import { cn } from "@/lib/utils";
 
-const initial: FormState = {};
-
 export function ResetPasswordForm({ token }: { token: string }) {
-  const [state, action] = useActionState(resetPassword, initial);
+  const { register, errors, pending, formError, done, onSubmit } = useActionForm(
+    resetPasswordSchema,
+    resetPassword,
+    { token, password: "" },
+  );
 
-  if (state.done) {
+  if (done) {
     return (
       <Notice title="Palavra-passe alterada">
         <span className="block">Já pode entrar com a nova palavra-passe.</span>
@@ -27,19 +29,19 @@ export function ResetPasswordForm({ token }: { token: string }) {
   }
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
-      <input type="hidden" name="token" value={token} />
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
+      <input type="hidden" {...register("token")} />
       <Field
         label="Nova palavra-passe"
-        name="password"
         type="password"
         autoComplete="new-password"
+        placeholder="Crie uma palavra-passe"
         hint={`Pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`}
-        error={state.fieldErrors?.password}
-        required
+        error={errors.password?.message}
+        {...register("password")}
       />
-      <FormError>{state.error}</FormError>
-      <SubmitButton>Guardar palavra-passe</SubmitButton>
+      <FormError>{formError}</FormError>
+      <SubmitButton pending={pending}>Guardar palavra-passe</SubmitButton>
     </form>
   );
 }

@@ -13,7 +13,7 @@ import {
   signInSchema,
   signUpSchema,
 } from "@/features/auth/schemas";
-import { auth } from "@/lib/auth";
+import { auth, enabledProviders } from "@/lib/auth";
 
 /** Where someone lands after signing in. */
 const AFTER_SIGN_IN = "/conta";
@@ -23,12 +23,15 @@ export interface FormState {
   error?: string;
   /** The first problem of each field, shown under it. */
   fieldErrors?: Record<string, string>;
-  /** What the person typed, so a failed submit does not empty the form. Never a password. */
-  values?: Record<string, string>;
   /** Set when the action worked and the form should give way to a confirmation. */
   done?: boolean;
 }
 
+/**
+ * The forms validate in the browser with the same schemas, so this only
+ * fails for a request that did not come from them. It is still checked:
+ * the browser is never trusted.
+ */
 function fieldErrorsOf(error: z.ZodError): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const issue of error.issues) {
@@ -38,26 +41,20 @@ function fieldErrorsOf(error: z.ZodError): Record<string, string> {
   return errors;
 }
 
-function text(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-}
-
 /** Turns a failed Better Auth call into a message. Anything unexpected is logged, not shown. */
-function failure(error: unknown, values?: Record<string, string>): FormState {
+function failure(error: unknown): FormState {
   if (error instanceof APIError) {
     const code = typeof error.body?.code === "string" ? error.body.code : undefined;
-    return { error: authErrorMessage(code), values };
+    return { error: authErrorMessage(code) };
   }
   console.error("Authentication action failed", error);
-  return { error: UNKNOWN_ERROR, values };
+  return { error: UNKNOWN_ERROR };
 }
 
-export async function signUp(_previous: FormState, form: FormData): Promise<FormState> {
-  const values = { name: text(form, "name"), email: text(form, "email") };
-  const parsed = signUpSchema.safeParse({ ...values, password: text(form, "password") });
+export async function signUp(input: unknown): Promise<FormState> {
+  const parsed = signUpSchema.safeParse(input);
   if (!parsed.success) {
-    return { fieldErrors: fieldErrorsOf(parsed.error), values };
+    return { fieldErrors: fieldErrorsOf(parsed.error) };
   }
 
   try {
@@ -66,17 +63,16 @@ export async function signUp(_previous: FormState, form: FormData): Promise<Form
       headers: await headers(),
     });
   } catch (error) {
-    return failure(error, values);
+    return failure(error);
   }
   // The same answer whether or not the email already had an account.
-  return { done: true, values: { email: parsed.data.email } };
+  return { done: true };
 }
 
-export async function signIn(_previous: FormState, form: FormData): Promise<FormState> {
-  const values = { email: text(form, "email") };
-  const parsed = signInSchema.safeParse({ ...values, password: text(form, "password") });
+export async function signIn(input: unknown): Promise<FormState> {
+  const parsed = signInSchema.safeParse(input);
   if (!parsed.success) {
-    return { fieldErrors: fieldErrorsOf(parsed.error), values };
+    return { fieldErrors: fieldErrorsOf(parsed.error) };
   }
 
   try {
@@ -85,19 +81,15 @@ export async function signIn(_previous: FormState, form: FormData): Promise<Form
       headers: await headers(),
     });
   } catch (error) {
-    return failure(error, values);
+    return failure(error);
   }
   redirect(AFTER_SIGN_IN);
 }
 
-export async function requestPasswordReset(
-  _previous: FormState,
-  form: FormData,
-): Promise<FormState> {
-  const values = { email: text(form, "email") };
-  const parsed = requestResetSchema.safeParse(values);
+export async function requestPasswordReset(input: unknown): Promise<FormState> {
+  const parsed = requestResetSchema.safeParse(input);
   if (!parsed.success) {
-    return { fieldErrors: fieldErrorsOf(parsed.error), values };
+    return { fieldErrors: fieldErrorsOf(parsed.error) };
   }
 
   try {
@@ -106,17 +98,14 @@ export async function requestPasswordReset(
       headers: await headers(),
     });
   } catch (error) {
-    return failure(error, values);
+    return failure(error);
   }
   // The same answer whether or not the email has an account.
-  return { done: true, values: { email: parsed.data.email } };
+  return { done: true };
 }
 
-export async function resetPassword(_previous: FormState, form: FormData): Promise<FormState> {
-  const parsed = resetPasswordSchema.safeParse({
-    token: text(form, "token"),
-    password: text(form, "password"),
-  });
+export async function resetPassword(input: unknown): Promise<FormState> {
+  const parsed = resetPasswordSchema.safeParse(input);
   if (!parsed.success) {
     const fieldErrors = fieldErrorsOf(parsed.error);
     return fieldErrors.token ? { error: authErrorMessage("INVALID_TOKEN") } : { fieldErrors };
@@ -138,6 +127,10 @@ export async function signInWithProvider(form: FormData): Promise<void> {
   const provider = providerSchema.safeParse(form.get("provider"));
   if (!provider.success) {
     redirect("/entrar?error=PROVIDER_NOT_FOUND");
+  }
+
+  if (!enabledProviders()[provider.data]) {
+    redirect("/entrar?error=PROVIDER_NOT_CONFIGURED");
   }
 
   let url: string | undefined;

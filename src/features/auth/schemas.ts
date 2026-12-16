@@ -40,3 +40,8 @@ export const resetPasswordSchema = z.object({
 
 export const providerSchema = z.enum(["google", "github"]);
 export type Provider = z.infer<typeof providerSchema>;
+
+export type SignUpInput = z.input<typeof signUpSchema>;
+export type SignInInput = z.input<typeof signInSchema>;
+export type RequestResetInput = z.input<typeof requestResetSchema>;
+export type ResetPasswordInput = z.input<typeof resetPasswordSchema>;

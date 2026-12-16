@@ -1,35 +1,35 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
 
-import { type FormState, signIn } from "@/features/auth/actions";
+import { signIn } from "@/features/auth/actions";
 import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
-
-const initial: FormState = {};
+import { signInSchema } from "@/features/auth/schemas";
+import { useActionForm } from "@/features/auth/use-action-form";
 
 export function SignInForm() {
-  const [state, action] = useActionState(signIn, initial);
+  const { register, errors, pending, formError, onSubmit } = useActionForm(signInSchema, signIn, {
+    email: "",
+    password: "",
+  });
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <Field
         label="Email"
-        name="email"
         type="email"
         autoComplete="email"
         inputMode="email"
-        defaultValue={state.values?.email}
-        error={state.fieldErrors?.email}
-        required
+        placeholder="nome@exemplo.com"
+        error={errors.email?.message}
+        {...register("email")}
       />
       <Field
         label="Palavra-passe"
-        name="password"
         type="password"
         autoComplete="current-password"
-        error={state.fieldErrors?.password}
-        required
+        placeholder="A sua palavra-passe"
+        error={errors.password?.message}
         aside={
           <Link
             href="/recuperar-palavra-passe"
@@ -38,9 +38,10 @@ export function SignInForm() {
             Esqueceu-se?
           </Link>
         }
+        {...register("password")}
       />
-      <FormError>{state.error}</FormError>
-      <SubmitButton>Entrar</SubmitButton>
+      <FormError>{formError}</FormError>
+      <SubmitButton pending={pending}>Entrar</SubmitButton>
     </form>
   );
 }

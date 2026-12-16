@@ -1,39 +1,41 @@
 "use client";
 
-import { useActionState } from "react";
-
-import { type FormState, requestPasswordReset } from "@/features/auth/actions";
+import { requestPasswordReset } from "@/features/auth/actions";
 import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
 import { Notice } from "@/features/auth/notice";
-
-const initial: FormState = {};
+import { requestResetSchema } from "@/features/auth/schemas";
+import { useActionForm } from "@/features/auth/use-action-form";
 
 export function RequestResetForm() {
-  const [state, action] = useActionState(requestPasswordReset, initial);
+  const { register, getValues, errors, pending, formError, done, onSubmit } = useActionForm(
+    requestResetSchema,
+    requestPasswordReset,
+    { email: "" },
+  );
 
-  if (state.done) {
+  if (done) {
     return (
       <Notice title="Veja o seu email">
-        Se existir uma conta com <strong className="text-foreground">{state.values?.email}</strong>,
+        Se existir uma conta com{" "}
+        <strong className="text-foreground">{getValues("email").trim().toLowerCase()}</strong>,
         enviámos um link para escolher uma nova palavra-passe. É válido durante 1 hora.
       </Notice>
     );
   }
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <Field
         label="Email"
-        name="email"
         type="email"
         autoComplete="email"
         inputMode="email"
-        defaultValue={state.values?.email}
-        error={state.fieldErrors?.email}
-        required
+        placeholder="nome@exemplo.com"
+        error={errors.email?.message}
+        {...register("email")}
       />
-      <FormError>{state.error}</FormError>
-      <SubmitButton>Enviar link</SubmitButton>
+      <FormError>{formError}</FormError>
+      <SubmitButton pending={pending}>Enviar link</SubmitButton>
     </form>
   );
 }

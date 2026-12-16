@@ -1,57 +1,57 @@
 "use client";
 
-import { useActionState } from "react";
-
-import { type FormState, signUp } from "@/features/auth/actions";
+import { signUp } from "@/features/auth/actions";
 import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
 import { Notice } from "@/features/auth/notice";
-import { MIN_PASSWORD_LENGTH } from "@/features/auth/schemas";
-
-const initial: FormState = {};
+import { MIN_PASSWORD_LENGTH, signUpSchema } from "@/features/auth/schemas";
+import { useActionForm } from "@/features/auth/use-action-form";
 
 export function SignUpForm() {
-  const [state, action] = useActionState(signUp, initial);
+  const { register, getValues, errors, pending, formError, done, onSubmit } = useActionForm(
+    signUpSchema,
+    signUp,
+    { name: "", email: "", password: "" },
+  );
 
-  if (state.done) {
+  if (done) {
     return (
       <Notice title="Confirme o seu email">
-        Enviámos um link para <strong className="text-foreground">{state.values?.email}</strong>.
+        Enviámos um link para{" "}
+        <strong className="text-foreground">{getValues("email").trim().toLowerCase()}</strong>.
         Abra-o para activar a conta. Se não o encontrar, veja na pasta de spam.
       </Notice>
     );
   }
 
   return (
-    <form action={action} noValidate className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
       <Field
         label="Nome"
-        name="name"
         autoComplete="name"
-        defaultValue={state.values?.name}
-        error={state.fieldErrors?.name}
-        required
+        placeholder="O seu nome completo"
+        error={errors.name?.message}
+        {...register("name")}
       />
       <Field
         label="Email"
-        name="email"
         type="email"
         autoComplete="email"
         inputMode="email"
-        defaultValue={state.values?.email}
-        error={state.fieldErrors?.email}
-        required
+        placeholder="nome@exemplo.com"
+        error={errors.email?.message}
+        {...register("email")}
       />
       <Field
         label="Palavra-passe"
-        name="password"
         type="password"
         autoComplete="new-password"
+        placeholder="Crie uma palavra-passe"
         hint={`Pelo menos ${MIN_PASSWORD_LENGTH} caracteres.`}
-        error={state.fieldErrors?.password}
-        required
+        error={errors.password?.message}
+        {...register("password")}
       />
-      <FormError>{state.error}</FormError>
-      <SubmitButton>Criar conta</SubmitButton>
+      <FormError>{formError}</FormError>
+      <SubmitButton pending={pending}>Criar conta</SubmitButton>
     </form>
   );
 }
