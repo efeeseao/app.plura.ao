@@ -7,6 +7,8 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 
 export const metadata: Metadata = {
+  // Relative addresses in page metadata (canonical links, share pictures) start here.
+  metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3100"),
   title: "Plura",
   description: "Ideias que conectam.",
 };

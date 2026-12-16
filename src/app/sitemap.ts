@@ -1,0 +1,33 @@
+import { type MetadataRoute } from "next";
+import { connection } from "next/server";
+
+import { publicAddresses } from "@/features/projects/queries";
+import { categoryGroups } from "@/lib/categories";
+import { env } from "@/lib/env";
+
+/** Every public page: the fixed ones, each category, each published project and each profile. */
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  // Read from the database on each request, never at build time.
+  await connection();
+  const base = env().BETTER_AUTH_URL.replace(/\/$/, "");
+  const { projects, profiles } = await publicAddresses();
+
+  return [
+    ...["", "/projectos", "/projectos/categorias", "/mapa"].map((path) => ({
+      url: `${base}${path}`,
+    })),
+    ...categoryGroups.flatMap((group) =>
+      group.categories.map((category) => ({
+        url: `${base}/projectos/categorias/${category.key}`,
+      })),
+    ),
+    ...projects.map((project) => ({
+      url: `${base}/projectos/${project.slug ?? ""}`,
+      lastModified: project.updatedAt,
+    })),
+    ...profiles.map((profile) => ({
+      url: `${base}/@${profile.username}`,
+      lastModified: profile.updatedAt,
+    })),
+  ];
+}
