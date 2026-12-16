@@ -22,6 +22,9 @@ async function Account({ searchParams }: PageProps<"/conta">) {
     // A failed verification link lands here with `?error=`: carry it to the sign-in page.
     redirect(typeof error === "string" ? `/entrar?error=${encodeURIComponent(error)}` : "/entrar");
   }
+  if (!user.onboarded) {
+    redirect("/boas-vindas");
+  }
 
   return (
     <>
