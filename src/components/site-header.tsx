@@ -24,7 +24,14 @@ async function Account() {
     );
   }
   const profile = await ensureProfile(user);
-  return <UserMenu name={user.name} image={user.image} username={profile.username} />;
+  return (
+    <div className="flex items-center gap-3">
+      <Button asChild>
+        <Link href="/projectos/meus">Publicar</Link>
+      </Button>
+      <UserMenu name={user.name} image={user.image} username={profile.username} />
+    </div>
+  );
 }
 
 /** The bar at the top of every product page: the way home, and the account. */

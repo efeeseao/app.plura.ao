@@ -20,6 +20,8 @@ import { profileOptions } from "@/features/onboarding/questions";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { getPublicProfile, type PublicProfile } from "@/features/profile/queries";
 import { USERNAME_MAX } from "@/features/profile/username";
+import { ProjectCard } from "@/features/projects/project-card";
+import { listPublishedProjectsOf } from "@/features/projects/queries";
 import { provinces } from "@/lib/provinces";
 import { getCurrentUser } from "@/lib/session";
 
@@ -95,6 +97,7 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
     redirect(`/@${profile.username}`);
   }
 
+  const projects = await listPublishedProjectsOf(profile.userId);
   const place = profile.location ? placeOf(profile.location) : null;
   const roles = profileOptions.filter((option) => profile.profiles.includes(option.value));
   const shownLinks = links.flatMap((link) => {
@@ -103,96 +106,113 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
   });
 
   return (
-    <article className="rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9">
-      <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-        <Avatar name={profile.name} image={profile.image} className="size-24 text-4xl" />
-        <div className="min-w-0 flex-1">
-          <h1 className="font-heading text-3xl font-extrabold tracking-tight text-balance break-words">
-            {profile.name}
-          </h1>
-          <p className="mt-0.5 text-muted-foreground">@{profile.username}</p>
-          {profile.headline && <p className="mt-3 text-lg text-pretty">{profile.headline}</p>}
-          {roles.length > 0 && (
-            <ul aria-label="Perfis" className="mt-3 flex flex-wrap gap-2">
-              {roles.map((role) => (
-                <li
-                  key={role.value}
-                  className="rounded-full bg-lime/40 px-3 py-1 text-sm font-medium"
-                >
-                  {role.label}
+    <>
+      <article className="rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9">
+        <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
+          <Avatar name={profile.name} image={profile.image} className="size-24 text-4xl" />
+          <div className="min-w-0 flex-1">
+            <h1 className="font-heading text-3xl font-extrabold tracking-tight text-balance break-words">
+              {profile.name}
+            </h1>
+            <p className="mt-0.5 text-muted-foreground">@{profile.username}</p>
+            {profile.headline && <p className="mt-3 text-lg text-pretty">{profile.headline}</p>}
+            {roles.length > 0 && (
+              <ul aria-label="Perfis" className="mt-3 flex flex-wrap gap-2">
+                {roles.map((role) => (
+                  <li
+                    key={role.value}
+                    className="rounded-full bg-lime/40 px-3 py-1 text-sm font-medium"
+                  >
+                    {role.label}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap gap-2">
+            <Suspense fallback={null}>
+              <OwnerActions userId={profile.userId} />
+            </Suspense>
+            <CopyLinkButton />
+          </div>
+        </div>
+
+        <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
+          {place && (
+            <li className="flex items-center gap-1.5">
+              <HugeiconsIcon icon={Location01Icon} className="size-4.5" />
+              {place}
+            </li>
+          )}
+          <li className="flex items-center gap-1.5">
+            <HugeiconsIcon icon={Calendar03Icon} className="size-4.5" />
+            Na Plura desde {monthYear.format(profile.memberSince)}
+            {profile.memberNumber !== null && ` · Membro #${profile.memberNumber}`}
+          </li>
+        </ul>
+
+        {profile.bio && (
+          <section className="mt-7 border-t pt-6">
+            <h2 className="font-heading text-lg font-semibold">Sobre</h2>
+            <p className="mt-2 max-w-prose leading-7 break-words whitespace-pre-line">
+              {profile.bio}
+            </p>
+          </section>
+        )}
+
+        {profile.badges.length > 0 && (
+          <section className="mt-7 border-t pt-6">
+            <h2 className="font-heading text-lg font-semibold">Distintivos</h2>
+            <ul className="mt-3 flex flex-wrap gap-3">
+              {profile.badges.map((badge) => (
+                <li key={badge}>
+                  <ProfileBadge
+                    badgeKey={badge}
+                    membershipNumber={profile.memberNumber ?? undefined}
+                    className="size-14"
+                  />
                 </li>
               ))}
             </ul>
-          )}
-        </div>
-        <div className="flex shrink-0 flex-wrap gap-2">
-          <Suspense fallback={null}>
-            <OwnerActions userId={profile.userId} />
-          </Suspense>
-          <CopyLinkButton />
-        </div>
-      </div>
-
-      <ul className="mt-6 flex flex-wrap gap-x-6 gap-y-2 text-sm text-muted-foreground">
-        {place && (
-          <li className="flex items-center gap-1.5">
-            <HugeiconsIcon icon={Location01Icon} className="size-4.5" />
-            {place}
-          </li>
+          </section>
         )}
-        <li className="flex items-center gap-1.5">
-          <HugeiconsIcon icon={Calendar03Icon} className="size-4.5" />
-          Na Plura desde {monthYear.format(profile.memberSince)}
-          {profile.memberNumber !== null && ` · Membro #${profile.memberNumber}`}
-        </li>
-      </ul>
 
-      {profile.bio && (
-        <section className="mt-7 border-t pt-6">
-          <h2 className="font-heading text-lg font-semibold">Sobre</h2>
-          <p className="mt-2 max-w-prose leading-7 break-words whitespace-pre-line">
-            {profile.bio}
-          </p>
-        </section>
-      )}
-
-      {profile.badges.length > 0 && (
-        <section className="mt-7 border-t pt-6">
-          <h2 className="font-heading text-lg font-semibold">Distintivos</h2>
-          <ul className="mt-3 flex flex-wrap gap-3">
-            {profile.badges.map((badge) => (
-              <li key={badge}>
-                <ProfileBadge
-                  badgeKey={badge}
-                  membershipNumber={profile.memberNumber ?? undefined}
-                  className="size-14"
+        {shownLinks.length > 0 && (
+          <section className="mt-7 border-t pt-6">
+            <h2 className="font-heading text-lg font-semibold">Ligações</h2>
+            <ul className="mt-3 flex flex-wrap gap-2">
+              {shownLinks.map((link) => (
+                <li key={link.field}>
+                  <Button asChild variant="outline">
+                    {/* Written by the member: no credit to the linked site, no access to this window. */}
+                    <a href={link.href} target="_blank" rel="noopener noreferrer nofollow ugc">
+                      <HugeiconsIcon icon={link.icon} />
+                      {link.label}
+                      <span className="sr-only"> (abre noutro separador)</span>
+                    </a>
+                  </Button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </article>
+      {projects.length > 0 && (
+        <section className="mt-8">
+          <h2 className="font-heading text-xl font-bold tracking-tight">Projectos</h2>
+          <ul className="mt-4 flex flex-col gap-4">
+            {projects.map((project) => (
+              <li key={project.id}>
+                <ProjectCard
+                  project={project}
+                  href={project.slug ? `/projectos/${project.slug}` : undefined}
                 />
               </li>
             ))}
           </ul>
         </section>
       )}
-
-      {shownLinks.length > 0 && (
-        <section className="mt-7 border-t pt-6">
-          <h2 className="font-heading text-lg font-semibold">Ligações</h2>
-          <ul className="mt-3 flex flex-wrap gap-2">
-            {shownLinks.map((link) => (
-              <li key={link.field}>
-                <Button asChild variant="outline">
-                  {/* Written by the member: no credit to the linked site, no access to this window. */}
-                  <a href={link.href} target="_blank" rel="noopener noreferrer nofollow ugc">
-                    <HugeiconsIcon icon={link.icon} />
-                    {link.label}
-                    <span className="sr-only"> (abre noutro separador)</span>
-                  </a>
-                </Button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-    </article>
+    </>
   );
 }
 

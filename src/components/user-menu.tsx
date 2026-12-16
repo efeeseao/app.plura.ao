@@ -1,6 +1,6 @@
 "use client";
 
-import { Logout01Icon, Settings01Icon, UserIcon } from "@hugeicons/core-free-icons";
+import { FolderOpenIcon, Logout01Icon, Settings01Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useTransition } from "react";
@@ -43,6 +43,12 @@ export function UserMenu({ name, image, username }: UserMenuProps) {
           <Link href={`/@${username}`}>
             <HugeiconsIcon icon={UserIcon} />
             Ver o meu perfil
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/projectos/meus">
+            <HugeiconsIcon icon={FolderOpenIcon} />
+            Os meus projectos
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
