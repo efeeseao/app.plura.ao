@@ -52,6 +52,15 @@ describe("parseEnv", () => {
     expect(parseEnv({ ...base, RESEND_API_KEY: "", GOOGLE_CLIENT_ID: "" })).toEqual(base);
   });
 
+  it("takes the proxy's IP header as a lower-case header name", () => {
+    expect(parseEnv({ ...base, CLIENT_IP_HEADER: "x-forwarded-for" }).CLIENT_IP_HEADER).toBe(
+      "x-forwarded-for",
+    );
+    expect(() => parseEnv({ ...base, CLIENT_IP_HEADER: "X Forwarded For" })).toThrow(
+      /CLIENT_IP_HEADER/,
+    );
+  });
+
   it.each([
     [
       { GOOGLE_CLIENT_ID: "id" },

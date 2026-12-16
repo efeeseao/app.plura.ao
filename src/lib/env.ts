@@ -26,6 +26,16 @@ const schema = z
     /** The sender, such as `Plura <ola@example.com>`, on a domain verified in Resend. */
     EMAIL_FROM: optional,
 
+    /**
+     * The request header in which the hosting proxy puts the visitor's
+     * address, such as `x-forwarded-for` on Vercel. Set it only when a proxy
+     * you trust overwrites it: without it, attempts are limited per email only.
+     */
+    CLIENT_IP_HEADER: z
+      .string()
+      .regex(/^[a-z0-9-]+$/, { error: "must be a header name in lower case" })
+      .optional(),
+
     /** Each sign-in provider is offered only when both of its values are set. */
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
