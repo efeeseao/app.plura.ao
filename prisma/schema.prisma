@@ -27,6 +27,8 @@ model User {
   onboarding    Onboarding?
   profile       Profile?
   badges        UserBadge[]
+  projects      Project[]
+  credits       ProjectCredit[]
 
   @@map("user")
 }
@@ -153,4 +155,90 @@ model Profile {
   updatedAt         DateTime  @updatedAt
 
   @@map("profile")
+}
+
+// A project's permanent page. It is born a private draft; "status" says where
+// its submission stands (src/features/projects/options.ts) and is never shown
+// to the public as a sign of maturity.
+model Project {
+  id                  String          @id @default(cuid())
+  // The public address: /projectos/slug. Set when the project is first submitted.
+  slug                String?         @unique
+  // The person responsible for the page. Not the same as a creator credit.
+  ownerId             String
+  owner               User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  status              String          @default("draft")
+  // Why the team asked for changes or rejected it. Shown to the owner only.
+  reviewNote          String?
+  name                String          @default("")
+  tagline             String          @default("")
+  description         String          @default("")
+  mainCategory        String?
+  secondaryCategories String[]
+  stage               String?
+  availability        String?
+  mainUrl             String?
+  storeUrl            String?
+  sourceUrl           String?
+  demoUrl             String?
+  docsUrl             String?
+  otherUrl            String?
+  videoUrl            String?
+  logoUrl             String?
+  // UploadThing keys, to delete the files when they are replaced.
+  logoKey             String?
+  sourceCode          String?
+  monetization        String?
+  customerTypes       String[]
+  // Where the project is based: "ao" or another country code, as declared.
+  baseCountry         String?
+  baseProvince        String?
+  baseLocality        String?
+  angolaTies          String[]
+  // What the project is looking for: feedback, testers, investment...
+  requests            String[]
+  submittedAt         DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime        @default(now())
+  updatedAt           DateTime        @updatedAt
+  images              ProjectImage[]
+  credits             ProjectCredit[]
+
+  @@index([ownerId])
+  @@index([status, publishedAt])
+  @@map("project")
+}
+
+// The gallery. The image at the lowest position is the cover.
+model ProjectImage {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  key       String
+  position  Int
+  createdAt DateTime @default(now())
+
+  @@index([projectId, position])
+  @@map("project_image")
+}
+
+// A creator credit: the owner names someone, and it becomes public only when
+// that person accepts. It gives no right to edit the page.
+model ProjectCredit {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // What the person did, in their words: "Design", "Fundadora".
+  role        String
+  // pending, accepted or declined.
+  status      String    @default("pending")
+  invitedAt   DateTime  @default(now())
+  respondedAt DateTime?
+
+  @@unique([projectId, userId])
+  @@index([userId, status])
+  @@map("project_credit")
 }
