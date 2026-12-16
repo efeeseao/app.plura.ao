@@ -76,6 +76,8 @@ export interface PublicProfile {
   memberNumber: number | null;
   memberSince: Date;
   badges: BadgeKey[];
+  /** Set when the team hid this account: only its owner and the team may see the page. */
+  hidden: { reason: string | null } | null;
 }
 
 /**
@@ -93,6 +95,8 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
           name: true,
           image: true,
           createdAt: true,
+          hiddenAt: true,
+          hiddenReason: true,
           onboarding: {
             select: {
               memberNumber: true,
@@ -120,6 +124,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
 
   return {
     userId: profile.userId,
+    hidden: user.hiddenAt ? { reason: user.hiddenReason } : null,
     username: profile.username,
     name: user.name,
     image: user.image,

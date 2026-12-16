@@ -37,7 +37,8 @@ async function profileFor(params: Promise<{ username: string }>) {
 
 export async function generateMetadata({ params }: PageProps<"/u/[username]">): Promise<Metadata> {
   const profile = await profileFor(params);
-  if (!profile) {
+  // A hidden profile gives nothing away, not even its name.
+  if (!profile || profile.hidden) {
     return { title: "Perfil não encontrado · Plura" };
   }
   const description = profile.headline ?? profile.bio ?? `O perfil de ${profile.name} na Plura.`;
@@ -92,6 +93,13 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
   if (!profile) {
     notFound();
   }
+  if (profile.hidden) {
+    // Hidden by the team: only the person themselves and the team still see it.
+    const viewer = await getCurrentUser();
+    if (viewer?.id !== profile.userId && (viewer?.role ?? "user") === "user") {
+      notFound();
+    }
+  }
   // One address per profile: /@Ana goes to /@ana.
   const { username } = await params;
   if (username !== profile.username) {
@@ -112,7 +120,13 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
 
   return (
     <>
-      <article className="rounded-2xl border bg-card px-5 py-7 shadow-sm sm:px-8 sm:py-9">
+      {profile.hidden && (
+        <p role="status" className="mb-4 rounded-lg border border-coral/60 bg-coral/10 px-4 py-3">
+          <span className="font-semibold">Perfil ocultado pela equipa da Plura.</span> O público não
+          vê esta página.{profile.hidden.reason && <> Motivo: {profile.hidden.reason}</>}
+        </p>
+      )}
+      <article className="rounded-2xl border bg-card px-5 py-7 sm:px-8 sm:py-9">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
           <Avatar name={profile.name} image={profile.image} className="size-24 text-4xl" />
           <div className="min-w-0 flex-1">
@@ -223,7 +237,7 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
           <h2 className="font-heading text-xl font-bold tracking-tight">Comentários recentes</h2>
           <ul className="mt-4 flex flex-col gap-3">
             {comments.map((comment) => (
-              <li key={comment.id} className="rounded-2xl border bg-card px-5 py-4 shadow-sm">
+              <li key={comment.id} className="rounded-2xl border bg-card px-5 py-4">
                 <p className="text-sm text-muted-foreground">
                   Em{" "}
                   <Link
