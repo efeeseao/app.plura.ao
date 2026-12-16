@@ -3,26 +3,20 @@ import { HugeiconsIcon } from "@hugeicons/react";
 
 import { Button } from "@/components/ui/button";
 import { signInWithProvider } from "@/features/auth/actions";
-import { enabledProviders } from "@/lib/auth";
+
+const providers = [
+  { id: "google", name: "Google", icon: GoogleIcon },
+  { id: "github", name: "GitHub", icon: GithubIcon },
+] as const;
 
 /**
- * "Continue with Google / GitHub", for the providers that have credentials.
- * Renders nothing when there are none, and then the divider goes too.
+ * "Continue with Google / GitHub", side by side and always on the form. A provider without
+ * credentials in the environment answers with a message saying so.
  */
 export function ProviderButtons() {
-  const { google, github } = enabledProviders();
-  const providers = [
-    google && { id: "google", name: "Google", icon: GoogleIcon },
-    github && { id: "github", name: "GitHub", icon: GithubIcon },
-  ].filter((provider) => provider !== undefined);
-
-  if (providers.length === 0) {
-    return null;
-  }
-
   return (
     <>
-      <form action={signInWithProvider} className="flex flex-col gap-2">
+      <form action={signInWithProvider} className="grid grid-cols-2 gap-2">
         {providers.map((provider) => (
           <Button
             key={provider.id}
@@ -34,7 +28,8 @@ export function ProviderButtons() {
             className="h-11 w-full"
           >
             <HugeiconsIcon icon={provider.icon} />
-            Continuar com {provider.name}
+            <span className="sr-only">Continuar com </span>
+            {provider.name}
           </Button>
         ))}
       </form>
