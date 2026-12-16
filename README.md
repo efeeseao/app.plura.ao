@@ -123,6 +123,38 @@ public and shown between the two arrows.
   person supports. Votes against are never attributed to anyone in public.
 - The owner sees votes for and against in "Os meus projectos".
 
+## Comments
+
+Anyone signed in can comment on a published project and answer a comment.
+Replies go one level deep.
+
+- A comment is a row in `project_comment`; a reply has a `parentId`. The
+  project's `commentCount` is recounted from the comments people can read.
+- The author can edit a comment (it then shows as edited) and delete it. A
+  comment with replies is emptied and marked deleted, so the replies keep
+  their place; it goes for good when its last reply does.
+- Comments by the project's owner or a credited creator are marked "Criador".
+- A comment can be voted for, once per person and never by its author. The
+  most voted come first; replies stay in the order they were written.
+- Anyone signed in can report a comment, once, with a reason. Until the
+  administration area exists the team works from the terminal:
+
+  ```bash
+  pnpm comment:moderate              # lists the reported comments
+  pnpm comment:moderate <id> hide    # out of the conversation, reversible
+  pnpm comment:moderate <id> show
+  pnpm comment:moderate <id> delete  # for good, with its replies
+  ```
+
+- The owner of a project is emailed about a new comment, and the author of a
+  comment about a reply. Each can be turned off in "Preferências". Nobody is
+  emailed about what they wrote themselves, or twice about the same comment.
+- Comments are plain text: nothing in them is ever treated as markup.
+- Lists show how many comments a project has, and a profile shows its
+  person's recent comments.
+- When an account is deleted its comments go with it, by the same rule as
+  deleting them one by one.
+
 ## Security
 
 `SECURITY.md` describes what protects the app and how to report a problem.
