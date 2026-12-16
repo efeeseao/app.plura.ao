@@ -1,122 +1,240 @@
-import { Alert02Icon, CheckmarkCircle02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
-import { connection } from "next/server";
-import { Suspense } from "react";
+import { type ReactNode, Suspense } from "react";
 
-import { Logo } from "@/components/brand/logo";
+import { Avatar } from "@/components/avatar";
+import { SiteFooter } from "@/components/site-footer";
+import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
-import { db } from "@/lib/db";
+import { WelcomeBanner } from "@/components/welcome-banner";
+import { labelOf, requestOptions } from "@/features/projects/options";
+import { ProjectRow } from "@/features/projects/project-row";
+import {
+  firstMembers,
+  homeProjects,
+  memberCount,
+  projectCounts,
+  type ProjectRowData,
+} from "@/features/projects/queries";
+import { exploreHref } from "@/features/projects/search";
+import { categoryName } from "@/lib/categories";
 
-// Temporary page: it only proves that each piece of the foundation works.
-// The first real flow replaces it.
+function ProjectSection({
+  title,
+  description,
+  projects,
+}: {
+  title: string;
+  description?: string;
+  projects: ProjectRowData[];
+}) {
+  return (
+    <section>
+      <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>
+      {description && <p className="mt-1 text-muted-foreground">{description}</p>}
+      <ul className="mt-3 flex flex-col">
+        {projects.map((project) => (
+          <li key={project.id}>
+            <ProjectRow project={project} />
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
 
-const SWATCHES = [
-  { name: "Midnight Blue", hex: "#17243A", className: "bg-navy" },
-  { name: "Soft Ivory", hex: "#F4F1EA", className: "bg-ivory" },
-  { name: "Electric Lime", hex: "#B9E769", className: "bg-lime" },
-  { name: "Coral", hex: "#FF795F", className: "bg-coral" },
-];
+async function Projects() {
+  const { week, earlier } = await homeProjects();
+  if (week.length === 0 && earlier.length === 0) {
+    return (
+      <section className="rounded-2xl border border-dashed px-5 py-14 text-center">
+        <h2 className="font-heading text-xl font-bold">Ainda não há projectos publicados</h2>
+        <p className="mx-auto mt-1 max-w-md text-muted-foreground">
+          A Plura está a começar. O primeiro projecto pode ser o seu.
+        </p>
+        <Button asChild className="mt-5">
+          <Link href="/projectos/meus">Publicar projecto</Link>
+        </Button>
+      </section>
+    );
+  }
+  return (
+    <>
+      {week.length > 0 && (
+        <ProjectSection
+          title="Publicados esta semana"
+          description="Os projectos que chegaram à Plura nos últimos sete dias."
+          projects={week}
+        />
+      )}
+      {earlier.length > 0 && (
+        <ProjectSection
+          title={week.length > 0 ? "Publicados antes" : "Projectos recentes"}
+          projects={earlier}
+        />
+      )}
+      <p>
+        <Button asChild variant="outline">
+          <Link href="/projectos">Ver todos os projectos</Link>
+        </Button>
+      </p>
+    </>
+  );
+}
+
+function SideSection({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section>
+      <h2 className="font-heading text-lg font-bold tracking-tight">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+const sideLink =
+  "flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50";
+
+async function Sidebar() {
+  const [counts, members, people] = await Promise.all([
+    projectCounts(),
+    memberCount(),
+    firstMembers(5),
+  ]);
+  const top = (map: Map<string, number>, take: number) =>
+    [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, take);
+  const stats = [
+    {
+      label: counts.total === 1 ? "projecto publicado" : "projectos publicados",
+      value: counts.total,
+    },
+    { label: members === 1 ? "membro" : "membros", value: members },
+    {
+      label: counts.provinces.size === 1 ? "província com projectos" : "províncias com projectos",
+      value: counts.provinces.size,
+    },
+    {
+      label: counts.countries.size === 1 ? "país da diáspora" : "países da diáspora",
+      value: counts.countries.size,
+    },
+  ];
+  const requests = top(counts.requests, 6);
+  const categories = top(counts.categories, 8);
+
+  return (
+    <>
+      <SideSection title="A Plura em números">
+        <dl className="mt-3 grid grid-cols-2 gap-2">
+          {stats.map((stat) => (
+            <div key={stat.label} className="rounded-xl border bg-card px-3 py-2.5">
+              {/* The number is read first, as it is seen. */}
+              <dd className="font-heading text-2xl font-extrabold tabular-nums">{stat.value}</dd>
+              <dt className="text-xs leading-4 text-muted-foreground">{stat.label}</dt>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-2 text-sm">
+          <Link href="/mapa" className="font-medium underline underline-offset-4">
+            Ver no mapa
+          </Link>
+        </p>
+      </SideSection>
+
+      {requests.length > 0 && (
+        <SideSection title="O que os projectos procuram">
+          <ul className="-mx-2 mt-2">
+            {requests.map(([key, count]) => (
+              <li key={key}>
+                <Link href={exploreHref({ procura: key })} className={sideLink}>
+                  {labelOf(requestOptions, key) ?? key}
+                  <span className="text-muted-foreground tabular-nums">
+                    {count}
+                    <span className="sr-only"> {count === 1 ? "projecto" : "projectos"}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </SideSection>
+      )}
+
+      {categories.length > 0 && (
+        <SideSection title="Categorias com mais projectos">
+          <ul className="-mx-2 mt-2">
+            {categories.map(([key, count]) => (
+              <li key={key}>
+                <Link href={`/projectos/categorias/${key}`} className={sideLink}>
+                  {categoryName(key) ?? key}
+                  <span className="text-muted-foreground tabular-nums">
+                    {count}
+                    <span className="sr-only"> {count === 1 ? "projecto" : "projectos"}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">
+            <Link href="/projectos/categorias" className="font-medium underline underline-offset-4">
+              Todas as categorias
+            </Link>
+          </p>
+        </SideSection>
+      )}
+
+      {people.length > 0 && (
+        <SideSection title="Primeiros membros">
+          <ol className="-mx-2 mt-2">
+            {people.map((person) => (
+              <li key={person.memberNumber}>
+                <Link href={`/@${person.username}`} className={sideLink}>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <Avatar name={person.name} image={person.image} className="size-8 text-sm" />
+                    <span className="truncate font-medium">{person.name}</span>
+                  </span>
+                  <span className="shrink-0 text-muted-foreground tabular-nums">
+                    <span className="sr-only">membro </span>
+                    n.º {person.memberNumber}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        </SideSection>
+      )}
+
+      <section className="rounded-2xl bg-navy p-5 text-ivory">
+        <h2 className="font-heading text-lg font-bold">Tem um projecto?</h2>
+        <p className="mt-1 text-sm leading-6 text-pretty text-ivory/80">
+          Uma ideia, um protótipo ou um produto com clientes: todos têm lugar. Comece com o nome e
+          uma frase.
+        </p>
+        <Button asChild className="mt-4 bg-lime text-navy hover:bg-lime/90">
+          <Link href="/projectos/meus">Publicar projecto</Link>
+        </Button>
+      </section>
+    </>
+  );
+}
+
+const pulse = "animate-pulse rounded-2xl bg-muted/60";
 
 export default function Home() {
   return (
-    <main className="mx-auto flex min-h-dvh max-w-2xl flex-col gap-10 px-6 py-16">
-      <header className="flex flex-col gap-2">
-        <h1>
-          <Logo className="text-5xl" />
-        </h1>
-        <p className="text-muted-foreground">
-          Fundação do projecto. Ainda sem ecrãs de produto.{" "}
-          <Link href="/brand" className="font-medium text-foreground underline underline-offset-4">
-            Ver o manual da marca
-          </Link>{" "}
-          ·{" "}
-          <Link href="/entrar" className="font-medium text-foreground underline underline-offset-4">
-            Entrar
-          </Link>
-        </p>
-      </header>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-lg font-semibold">Cores</h2>
-        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-          {SWATCHES.map((swatch) => (
-            <li key={swatch.hex} className="flex flex-col gap-2">
-              <div className={`h-16 rounded-lg border ${swatch.className}`} />
-              <div className="text-sm">
-                <p className="font-medium">{swatch.name}</p>
-                <p className="text-muted-foreground">{swatch.hex}</p>
-              </div>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-lg font-semibold">Tipografia</h2>
-        <p className="font-heading text-2xl font-semibold">Manrope para títulos</p>
-        <p>Inter para o texto e a interface.</p>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-lg font-semibold">Componentes</h2>
-        <div className="flex flex-wrap gap-3">
-          <Button>Principal</Button>
-          <Button variant="outline">Contorno</Button>
-          <Button variant="secondary">Secundário</Button>
-          <Button variant="ghost">Discreto</Button>
-        </div>
-      </section>
-
-      <section className="flex flex-col gap-3">
-        <h2 className="font-heading text-lg font-semibold">Base de dados</h2>
-        <Suspense fallback={<p className="text-muted-foreground">A verificar a ligação…</p>}>
-          <DatabaseStatus />
-        </Suspense>
-      </section>
-    </main>
-  );
-}
-
-async function DatabaseStatus() {
-  await connection();
-
-  if (!process.env.DATABASE_URL) {
-    return (
-      <Status ok={false}>
-        Por configurar. Coloque a ligação do Neon em <code>.env</code> (ver{" "}
-        <code>.env.example</code>).
-      </Status>
-    );
-  }
-
-  const connected = await canReachDatabase();
-  return connected ? (
-    <Status ok>Ligada ao PostgreSQL através do Prisma.</Status>
-  ) : (
-    <Status ok={false}>Não foi possível ligar. Confirme o valor de DATABASE_URL.</Status>
-  );
-}
-
-async function canReachDatabase() {
-  try {
-    await db().$queryRaw`SELECT 1`;
-    return true;
-  } catch (error) {
-    console.error("Database check failed", error);
-    return false;
-  }
-}
-
-function Status({ ok, children }: { ok: boolean; children: React.ReactNode }) {
-  return (
-    <p className="flex items-start gap-2">
-      <HugeiconsIcon
-        icon={ok ? CheckmarkCircle02Icon : Alert02Icon}
-        className={`mt-0.5 size-5 shrink-0 ${ok ? "text-foreground" : "text-destructive"}`}
-        aria-hidden
-      />
-      <span>{children}</span>
-    </p>
+    <div className="min-h-dvh">
+      <SiteHeader />
+      <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
+        <main className="flex min-w-0 flex-col gap-10">
+          <h1 className="sr-only">Plura: ideias que conectam</h1>
+          <WelcomeBanner />
+          <Suspense fallback={<div aria-hidden="true" className={`h-[32rem] ${pulse}`} />}>
+            <Projects />
+          </Suspense>
+        </main>
+        <aside aria-label="Sobre a comunidade" className="flex flex-col gap-8">
+          <Suspense fallback={<div aria-hidden="true" className={`h-96 ${pulse}`} />}>
+            <Sidebar />
+          </Suspense>
+        </aside>
+      </div>
+      <SiteFooter />
+    </div>
   );
 }
