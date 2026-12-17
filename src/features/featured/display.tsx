@@ -1,3 +1,5 @@
+import { StarIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 
 import { runningFeatured, runningFeatureOf } from "@/features/featured/queries";
@@ -8,7 +10,8 @@ import { ProjectRow } from "@/features/projects/project-row";
 /** The words that mark a featured space as paid. */
 export function FeaturedTag() {
   return (
-    <span className="text-[0.6875rem] font-semibold tracking-wide text-muted-foreground uppercase">
+    <span className="inline-flex items-center gap-1 rounded-full bg-coral px-2 py-0.5 align-middle text-[0.6875rem] font-bold tracking-wide whitespace-nowrap text-navy uppercase">
+      <HugeiconsIcon icon={StarIcon} className="size-3" strokeWidth={2.5} aria-hidden="true" />
       {FEATURED_LABEL}
     </span>
   );
