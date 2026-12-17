@@ -3,13 +3,21 @@ import { z } from "zod";
 
 import { clientIp, limitReached } from "@/features/auth/limiter";
 import { dayKeyOf, isBot, isInsider, isMetricLink, sourceOf } from "@/features/metrics/rules";
-import { recordClick, recordVisit, type Visitor } from "@/features/metrics/store";
+import {
+  recordClick,
+  recordPromotionHit,
+  recordVisit,
+  type Visitor,
+} from "@/features/metrics/store";
 import { db } from "@/lib/db";
 import { getCurrentUser } from "@/lib/session";
 
 const body = z.object({
-  projectId: z.string().min(1).max(64),
-  kind: z.enum(["visit", "click"]),
+  /** The project, for a visit or a link click. */
+  projectId: z.string().min(1).max(64).optional(),
+  /** The promotion or sponsor, for a view or a click on one. */
+  targetId: z.string().min(1).max(64).optional(),
+  kind: z.enum(["visit", "click", "promo-view", "promo-click"]),
   link: z.string().max(16).optional(),
   from: z.string().max(2000).optional(),
 });
@@ -17,8 +25,8 @@ const body = z.object({
 const done = () => new Response(null, { status: 204 });
 
 /**
- * Counts a visit to a project's page or a click on one of its links. Called
- * by the page itself. It answers the same whatever it decided, so nobody
+ * Counts a visit to a project's page or a click on one of its links, and
+ * views and clicks of promotions and sponsors. Called by the page itself. It answers the same whatever it decided, so nobody
  * learns from it what counts.
  */
 export async function POST(request: Request) {
@@ -43,7 +51,7 @@ export async function POST(request: Request) {
   if (!parsed.success) {
     return done();
   }
-  const { projectId, kind, link, from } = parsed.data;
+  const { projectId, targetId, kind, link, from } = parsed.data;
 
   try {
     const viewer = await getCurrentUser();
@@ -55,6 +63,23 @@ export async function POST(request: Request) {
         ? { ip, userAgent }
         : null;
     if (!visitor || (await limitReached("metric-record"))) {
+      return done();
+    }
+    const now = new Date();
+    if (kind === "promo-view" || kind === "promo-click") {
+      // The team looking at its own publicity is not an audience.
+      if (targetId && viewer?.role !== "admin" && viewer?.role !== "moderator") {
+        await recordPromotionHit({
+          targetId,
+          kind: kind === "promo-view" ? "view" : "click",
+          day: dayKeyOf(now),
+          visitor,
+          now,
+        });
+      }
+      return done();
+    }
+    if (!projectId) {
       return done();
     }
     const project = await db().project.findFirst({
@@ -71,7 +96,7 @@ export async function POST(request: Request) {
     if (isInsider(viewer, { ownerId: project.ownerId, creatorIds })) {
       return done();
     }
-    const day = dayKeyOf(new Date());
+    const day = dayKeyOf(now);
     if (kind === "visit") {
       await recordVisit({ projectId, day, visitor, source: sourceOf(from, host) });
     } else if (isMetricLink(link)) {

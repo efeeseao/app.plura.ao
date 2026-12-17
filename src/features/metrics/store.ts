@@ -63,3 +63,36 @@ export async function recordClick(input: {
     skipDuplicates: true,
   });
 }
+
+/**
+ * Records that someone saw or clicked a promotion or a sponsor that is on
+ * air, once per visitor per day for each. An id that is neither is ignored.
+ */
+export async function recordPromotionHit(input: {
+  targetId: string;
+  kind: "view" | "click";
+  day: string;
+  visitor: Visitor;
+  now: Date;
+}): Promise<void> {
+  const [promotion, sponsor] = await Promise.all([
+    db().promotion.findFirst({
+      where: {
+        id: input.targetId,
+        active: true,
+        startsAt: { lte: input.now },
+        OR: [{ endsAt: null }, { endsAt: { gt: input.now } }],
+      },
+      select: { id: true },
+    }),
+    db().sponsor.findFirst({ where: { id: input.targetId, active: true }, select: { id: true } }),
+  ]);
+  if (!promotion && !sponsor) {
+    return;
+  }
+  const visitor = await visitorKey(input.day, input.visitor);
+  await db().promotionHit.createMany({
+    data: [{ targetId: input.targetId, kind: input.kind, day: input.day, visitor }],
+    skipDuplicates: true,
+  });
+}
