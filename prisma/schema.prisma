@@ -13,37 +13,38 @@ datasource db {
 // follow what it expects, so change them only together with src/lib/auth.ts.
 
 model User {
-  id             String           @id
-  name           String
-  email          String           @unique
-  emailVerified  Boolean          @default(false)
-  image          String?
-  createdAt      DateTime         @default(now())
-  updatedAt      DateTime         @updatedAt
+  id                   String                @id
+  name                 String
+  email                String                @unique
+  emailVerified        Boolean               @default(false)
+  image                String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
   // "user", "moderator" or "admin". Only an administrator changes it.
-  role           String           @default("user")
+  role                 String                @default("user")
   // Marked by the team: this person's projects are published without waiting for review.
-  trusted        Boolean          @default(false)
+  trusted              Boolean               @default(false)
   // Hidden: the public profile is no longer shown. Banned: the account can no
   // longer sign in. The person is always told, with the reason written here.
-  hiddenAt       DateTime?
-  hiddenReason   String?
-  bannedAt       DateTime?
-  banReason      String?
+  hiddenAt             DateTime?
+  hiddenReason         String?
+  bannedAt             DateTime?
+  banReason            String?
   // Set when the person finishes onboarding. Until then they are sent to it.
-  onboardedAt    DateTime?
-  notifications  Notification[]
-  sessions       Session[]
-  accounts       Account[]
-  onboarding     Onboarding?
-  profile        Profile?
-  badges         UserBadge[]
-  projects       Project[]
-  credits        ProjectCredit[]
-  votes          ProjectVote[]
-  comments       ProjectComment[]
-  commentVotes   CommentVote[]
-  commentReports CommentReport[]
+  onboardedAt          DateTime?
+  notifications        Notification[]
+  sessions             Session[]
+  accounts             Account[]
+  onboarding           Onboarding?
+  profile              Profile?
+  badges               UserBadge[]
+  projects             Project[]
+  credits              ProjectCredit[]
+  votes                ProjectVote[]
+  comments             ProjectComment[]
+  commentVotes         CommentVote[]
+  commentReports       CommentReport[]
+  announcementSupports AnnouncementSupport[]
 
   @@map("user")
 }
@@ -232,6 +233,9 @@ model Project {
   comments            ProjectComment[]
   badges              ProjectBadge[]
   revision            ProjectRevision?
+  announcements       Announcement[]
+  // "2023-03": when people could first use it, as declared. Apart from the date it came to Plura.
+  availableSince      String?
   rankings            RankingEntry[]
   submittedAt         DateTime?
   publishedAt         DateTime?
@@ -427,17 +431,20 @@ model RankingWeek {
 // The name and address are kept here so the week still reads right if the
 // project is later renamed, hidden or deleted.
 model RankingEntry {
-  weekKey     String
-  week        RankingWeek @relation(fields: [weekKey], references: [key], onDelete: Cascade)
-  rank        Int
-  projectId   String?
-  project     Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  projectName String
-  projectSlug String?
-  tagline     String?
-  score       Int
-  upvotes     Int
-  downvotes   Int
+  weekKey           String
+  week              RankingWeek @relation(fields: [weekKey], references: [key], onDelete: Cascade)
+  rank              Int
+  projectId         String?
+  project           Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  projectName       String
+  projectSlug       String?
+  tagline           String?
+  // The announcement that put the project in this week, as it was called then.
+  announcementTitle String      @default("")
+  announcementKind  String      @default("")
+  score             Int
+  upvotes           Int
+  downvotes         Int
 
   @@id([weekKey, rank])
   @@index([projectId])
@@ -507,4 +514,52 @@ model ProjectRevision {
 
   @@index([status, sentAt])
   @@map("project_revision")
+}
+
+// An announcement to the community: a project's presentation, first version
+// or important update. Publishing a project does not declare it new; this
+// does, and it is what puts a project in a week's ranking.
+// status: "in-review", "published", "rejected", or "hidden" by the team.
+model Announcement {
+  id           String                @id @default(cuid())
+  projectId    String
+  project      Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // "presentation", "first-version" or "major-update".
+  kind         String
+  title        String
+  body         String
+  status       String                @default("in-review")
+  // Why the team did not accept it, or hid it. Shown to the owner only.
+  reviewNote   String?
+  // The week it competes in: the one it became public in, never the one it
+  // was sent in. Empty until then.
+  weekKey      String?
+  // The valid supports, recounted from announcement_support whenever one changes.
+  supportCount Int                   @default(0)
+  submittedAt  DateTime              @default(now())
+  publishedAt  DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  supports     AnnouncementSupport[]
+
+  // One public announcement per project per week.
+  @@unique([projectId, weekKey])
+  @@index([status, weekKey])
+  @@index([status, publishedAt])
+  @@map("announcement")
+}
+
+// One person's support for one announcement. Apart from the vote on the
+// project: supporting an announcement says nothing about the project's score.
+model AnnouncementSupport {
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  valid          Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  @@id([announcementId, userId])
+  @@index([userId])
+  @@map("announcement_support")
 }
