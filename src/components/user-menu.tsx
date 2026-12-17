@@ -53,12 +53,15 @@ export function UserMenu({ name, image, username, staff = false }: UserMenuProps
             Ver o meu perfil
           </Link>
         </DropdownMenuItem>
-        <DropdownMenuItem asChild>
-          <Link href="/projectos/meus">
-            <HugeiconsIcon icon={FolderOpenIcon} />
-            Os meus projectos
-          </Link>
-        </DropdownMenuItem>
+        {/* The team does not publish, so it has no projects of its own to list. */}
+        {!staff && (
+          <DropdownMenuItem asChild>
+            <Link href="/projectos/meus">
+              <HugeiconsIcon icon={FolderOpenIcon} />
+              Os meus projectos
+            </Link>
+          </DropdownMenuItem>
+        )}
         <DropdownMenuItem asChild>
           <Link href="/definicoes/perfil">
             <HugeiconsIcon icon={Settings01Icon} />
