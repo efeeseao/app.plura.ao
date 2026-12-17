@@ -25,7 +25,8 @@ export type LimitedAction =
   | "announcement-submit"
   | "announcement-support"
   | "metric-record"
-  | "favorite-set";
+  | "favorite-set"
+  | "feature-request";
 
 interface ActionLimits {
   /** Attempts for one email from one address: someone mistyping their own password. */
@@ -84,6 +85,7 @@ export const limits: Record<LimitedAction, ActionLimits> = {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },
   },
+  "feature-request": { email: { window: HOUR, max: 6 }, ip: { window: HOUR, max: 20 } },
   "project-vote": {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },
