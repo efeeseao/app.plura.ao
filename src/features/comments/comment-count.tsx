@@ -1,6 +1,7 @@
 import { Comment01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
+
+import { Link } from "@/components/link";
 
 /** How many comments a project has, beside its votes in a list. It leads to the conversation. */
 export function CommentCount({ slug, count }: { slug: string | null; count: number }) {

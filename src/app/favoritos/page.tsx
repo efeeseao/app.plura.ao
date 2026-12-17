@@ -1,7 +1,7 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { listFavorites } from "@/features/favorites/queries";

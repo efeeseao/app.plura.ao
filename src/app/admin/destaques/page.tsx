@@ -1,7 +1,7 @@
 import { io } from "next/cache";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { createFeature, endFeature, reviewFeature } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { Actions, AdminFallback, AdminHeading, Empty, Fold, Panel, Tag } from "@/features/admin/ui";

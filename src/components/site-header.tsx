@@ -1,8 +1,8 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { Logo } from "@/components/brand/logo";
 import { HeaderSearch } from "@/components/header-search";
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
 import { Bell } from "@/features/notifications/bell";

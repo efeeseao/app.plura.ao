@@ -1,7 +1,7 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { buttonVariants } from "@/components/ui/button";
 import { AuthCard, AuthCardFallback } from "@/features/auth/auth-card";
 import { Notice } from "@/features/auth/notice";

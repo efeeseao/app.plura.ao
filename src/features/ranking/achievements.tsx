@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { Link } from "@/components/link";
 import { ProjectPlaque } from "@/components/project-plaque/project-plaque";
 import { placeLabel } from "@/features/ranking/rules";
 import { type ProjectBadgeAward, projectBadgeCatalog } from "@/lib/project-badges";

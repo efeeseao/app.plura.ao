@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { Link } from "@/components/link";
 import { StatusPage } from "@/components/status-page";
 import { Button } from "@/components/ui/button";
 

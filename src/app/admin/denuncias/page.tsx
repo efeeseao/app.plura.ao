@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { dismissReports, hideProject, setUserHidden } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { openReports } from "@/features/admin/queries";

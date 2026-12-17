@@ -1,7 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { setVoteValidity } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { projectVotes } from "@/features/admin/queries";

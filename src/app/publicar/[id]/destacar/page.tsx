@@ -1,9 +1,9 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { FormButton } from "@/components/form-button";
+import { Link } from "@/components/link";
 import { cancelFeatureRequest } from "@/features/featured/actions";
 import { featuresOf, reachOfTargets } from "@/features/featured/queries";
 import { FeatureRequestForm } from "@/features/featured/request-form";

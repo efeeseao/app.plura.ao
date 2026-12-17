@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { type ReactNode } from "react";
 
+import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
 import { StageBadge } from "@/features/projects/badges";
 import { categoryName } from "@/lib/categories";

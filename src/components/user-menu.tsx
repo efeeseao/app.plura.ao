@@ -9,10 +9,10 @@ import {
   UserIcon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { useTransition } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { Link } from "@/components/link";
 import {
   DropdownMenu,
   DropdownMenuContent,

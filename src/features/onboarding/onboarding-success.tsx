@@ -13,7 +13,6 @@
 import { Add01Icon, Compass01Icon, Tick02Icon, UserIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import confetti from "canvas-confetti";
-import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { BadgeMedal } from "@/components/badge/badge-medal";
@@ -21,6 +20,7 @@ import { BadgeReveal } from "@/components/badge/badge-reveal";
 import { badgeTints } from "@/components/badge/badge-tints";
 import { DOCK_IMPACT_MS, DockReveal } from "@/components/badge/dock-reveal";
 import { getRevealVariant, type RevealVariant } from "@/components/badge/reveal-variants";
+import { Link } from "@/components/link";
 import { buttonVariants } from "@/components/ui/button";
 import { type BadgeKey } from "@/lib/badges";
 import { prefersReducedMotion } from "@/lib/motion";

@@ -1,11 +1,11 @@
 import { Add01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { FlashToast } from "@/components/flash-toast";
 import { FormButton } from "@/components/form-button";
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { weekSummaries } from "@/features/metrics/queries";
 import { countLabel } from "@/features/metrics/rules";

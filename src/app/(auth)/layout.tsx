@@ -1,8 +1,8 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { type ReactNode } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { Link } from "@/components/link";
 
 // Sign-in pages have nothing for a search engine.
 export const metadata: Metadata = { robots: { index: false, follow: false } };

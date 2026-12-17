@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { reviewAnnouncement, setAnnouncementHidden } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminAnnouncements } from "@/features/admin/queries";

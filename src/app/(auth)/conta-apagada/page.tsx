@@ -1,6 +1,6 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { AuthCard } from "@/features/auth/auth-card";
 

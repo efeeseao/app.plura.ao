@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
 import type { AnnouncementView, SupportContext } from "@/features/announcements/queries";
 import { kindLabel } from "@/features/announcements/rules";

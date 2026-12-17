@@ -1,9 +1,9 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { FormButton } from "@/components/form-button";
+import { Link } from "@/components/link";
 import { withdrawAnnouncement } from "@/features/announcements/actions";
 import { AnnounceForm } from "@/features/announcements/announce-form";
 import { KindBadge } from "@/features/announcements/announcement-row";

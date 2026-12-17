@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { StatusPage } from "@/components/status-page";
 import { Button } from "@/components/ui/button";
 import { AdminFallback } from "@/features/admin/ui";

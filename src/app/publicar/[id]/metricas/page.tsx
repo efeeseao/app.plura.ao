@@ -1,8 +1,8 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { favoriteTotals } from "@/features/favorites/queries";
 import { featuresOf, reachOfTargets } from "@/features/featured/queries";
 import { featureState } from "@/features/featured/rules";

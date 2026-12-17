@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { AvatarUploader } from "@/features/profile/avatar-uploader";
 import { ProfileForm } from "@/features/profile/profile-form";
 import { ensureProfile } from "@/features/profile/queries";

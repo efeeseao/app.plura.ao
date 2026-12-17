@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
 
 import { Logo } from "@/components/brand/logo";
+import { Link } from "@/components/link";
 import { StatusPage } from "@/components/status-page";
 import { Button } from "@/components/ui/button";
 

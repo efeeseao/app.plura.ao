@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { reviewProject, reviewRevision } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { reviewQueue, revisionQueue } from "@/features/admin/queries";

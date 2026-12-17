@@ -1,8 +1,8 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { AuthCard, AuthCardFallback } from "@/features/auth/auth-card";
 import { callbackErrorMessage } from "@/features/auth/errors";
 import { FormError } from "@/features/auth/form-parts";

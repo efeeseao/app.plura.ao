@@ -1,7 +1,6 @@
 "use client";
 
-import Link from "next/link";
-
+import { Link } from "@/components/link";
 import { buttonVariants } from "@/components/ui/button";
 import { resetPassword } from "@/features/auth/actions";
 import { Field, SubmitButton } from "@/features/auth/form-parts";

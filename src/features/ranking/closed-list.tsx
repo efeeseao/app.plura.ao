@@ -1,5 +1,4 @@
-import Link from "next/link";
-
+import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
 import { kindLabel, supportsLabel } from "@/features/announcements/rules";
 import type { ClosedEntry } from "@/features/ranking/queries";

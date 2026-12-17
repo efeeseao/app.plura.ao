@@ -9,11 +9,11 @@
 import { ChartBarLineIcon, LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import confetti from "canvas-confetti";
-import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { type CSSProperties, useEffect, useState } from "react";
 
 import { DOCK_IMPACT_MS, DockReveal } from "@/components/badge/dock-reveal";
+import { Link } from "@/components/link";
 import { ProjectPlaque } from "@/components/project-plaque/project-plaque";
 import { plaquePeriodLabel } from "@/components/project-plaque/shared";
 import { buttonVariants } from "@/components/ui/button";

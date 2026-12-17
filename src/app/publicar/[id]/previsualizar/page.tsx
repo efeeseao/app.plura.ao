@@ -1,8 +1,8 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ProjectView } from "@/features/projects/project-view";
