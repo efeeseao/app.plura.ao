@@ -3,6 +3,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { NameBadge } from "@/components/badge/name-badge";
 import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
 import { RemoteImage } from "@/components/remote-image";
@@ -22,6 +23,7 @@ import {
   stageOptions,
 } from "@/features/projects/options";
 import { type OwnProject } from "@/features/projects/queries";
+import { shownBadgeOf } from "@/lib/badges";
 import { categoryName } from "@/lib/categories";
 import { provinces } from "@/lib/provinces";
 
@@ -70,14 +72,22 @@ function Person({
   user,
   detail,
 }: {
-  user: { name: string; image: string | null; profile: { username: string } | null };
+  user: {
+    name: string;
+    image: string | null;
+    profile: { username: string; shownBadge: string | null } | null;
+    badges: { badgeKey: string }[];
+  };
   detail: string;
 }) {
   const body = (
     <>
       <Avatar name={user.name} image={user.image} />
       <span className="min-w-0">
-        <span className="block truncate font-medium">{user.name}</span>
+        <span className="flex items-center gap-1.5 font-medium">
+          <span className="truncate">{user.name}</span>
+          <NameBadge badgeKey={shownBadgeOf(user)} />
+        </span>
         <span className="block truncate text-sm text-muted-foreground">{detail}</span>
       </span>
     </>
