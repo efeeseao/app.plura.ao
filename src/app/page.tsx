@@ -11,6 +11,8 @@ import { supportContext, weekAnnouncements } from "@/features/announcements/quer
 import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
+import { FeaturedSection } from "@/features/featured/display";
+import { ensureFeaturesClosed } from "@/features/featured/store";
 import { labelOf, requestOptions } from "@/features/projects/options";
 import { ProjectRow } from "@/features/projects/project-row";
 import {
@@ -95,7 +97,7 @@ function ProjectSection({
 }
 
 async function Projects() {
-  await ensureWeeksClosed();
+  await Promise.all([ensureWeeksClosed(), ensureFeaturesClosed()]);
   const [{ top, recent }, winners, { week, announcements }] = await Promise.all([
     homeProjects(),
     lastWinners(),
@@ -149,6 +151,9 @@ async function Projects() {
           </Link>
         </p>
       </section>
+      <Suspense fallback={null}>
+        <FeaturedSection />
+      </Suspense>
       {winners && (
         <section>
           <h2 className="font-heading text-2xl font-bold tracking-tight">

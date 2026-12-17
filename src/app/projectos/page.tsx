@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FeaturedSlot } from "@/features/featured/display";
 import { ExploreFilters } from "@/features/projects/explore-filters";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ActiveFilters, countLabel, ProjectList } from "@/features/projects/project-list";
@@ -37,6 +38,9 @@ async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchPa
         </p>
         <ActiveFilters params={params} />
       </div>
+      <Suspense fallback={null}>
+        <FeaturedSlot />
+      </Suspense>
       {projects.length > 0 ? (
         <ProjectList projects={projects} page={page} pages={pages} params={params} promoted />
       ) : (

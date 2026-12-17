@@ -87,6 +87,24 @@ export default function Page() {
           <li>Um patrocinador não escolhe nem revê o que se publica.</li>
         </ul>
       </section>
+      <section id="destaque" className="scroll-mt-24 text-pretty">
+        <h2 className="font-heading text-xl font-bold tracking-tight">Projectos em destaque</h2>
+        <p className="mt-3 text-muted-foreground">
+          Quem publica um projecto pode pagar para que apareça, durante um período, na página
+          inicial, no topo de explorar e da sua categoria. É a única coisa que um criador pode pagar
+          na Plura.
+        </p>
+        <ul className="mt-3 flex list-disc flex-col gap-1.5 pl-5 text-muted-foreground">
+          <li>Um projecto em destaque leva sempre as palavras Em destaque e Patrocinado.</li>
+          <li>O destaque não dá votos, não entra no ranking e não muda a ordem das listas.</li>
+          <li>
+            Só projectos já publicados e dentro das regras da comunidade podem ser destacados.
+          </li>
+          <li>
+            O pedido faz-se em Os meus projectos, e o valor é combinado com a equipa da Plura.
+          </li>
+        </ul>
+      </section>
     </ProjectShell>
   );
 }

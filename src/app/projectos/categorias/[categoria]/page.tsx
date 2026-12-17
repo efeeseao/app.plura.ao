@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
+import { FeaturedSlot } from "@/features/featured/display";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { countLabel, ProjectList } from "@/features/projects/project-list";
 import { searchProjects } from "@/features/projects/queries";
@@ -104,6 +105,9 @@ async function Category({ params, searchParams }: Props) {
           </p>
         )}
       </div>
+      <Suspense fallback={null}>
+        <FeaturedSlot category={categoria} />
+      </Suspense>
       {projects.length > 0 ? (
         <ProjectList
           projects={projects}

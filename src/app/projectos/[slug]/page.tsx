@@ -11,6 +11,7 @@ import { Comments } from "@/features/comments/comments";
 import { listComments } from "@/features/comments/queries";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
+import { FeaturedNote } from "@/features/featured/display";
 import { MetricsBeacon } from "@/features/metrics/beacon";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { statusLabel } from "@/features/projects/options";
@@ -127,6 +128,11 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
                 <Link href={`/publicar/${project.id}/metricas`}>Métricas</Link>
               </Button>
             )}
+            {isOwner && published && (
+              <Button asChild variant="outline">
+                <Link href={`/publicar/${project.id}/destacar`}>Destacar</Link>
+              </Button>
+            )}
             {published && !isOwner && (
               <FavoriteButton
                 variant="button"
@@ -167,6 +173,11 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
                 </p>
               )}
             </section>
+          )}
+          {published && (
+            <Suspense fallback={null}>
+              <FeaturedNote projectId={project.id} />
+            </Suspense>
           )}
           {published && (
             <Suspense fallback={null}>
