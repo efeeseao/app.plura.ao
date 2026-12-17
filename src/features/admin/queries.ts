@@ -1,6 +1,8 @@
 import "server-only";
 
 import { accountAgeAt, sharedOrigins } from "@/features/admin/rules";
+import { linkFields } from "@/features/projects/links";
+import { similarProjects } from "@/features/projects/similar";
 import { reasonLabel, type ReportTarget } from "@/features/reports/rules";
 import { readChanges } from "@/features/revisions/rules";
 import { materialOf } from "@/features/revisions/store";
@@ -31,7 +33,7 @@ export async function adminCounts() {
 
 /** Projects waiting for the team, oldest first. One that is sent again goes to the end. */
 export async function reviewQueue() {
-  return db().project.findMany({
+  const projects = await db().project.findMany({
     where: { status: "in-review" },
     orderBy: { submittedAt: "asc" },
     select: {
@@ -42,6 +44,13 @@ export async function reviewQueue() {
       mainCategory: true,
       submittedAt: true,
       publishedAt: true,
+      ownerId: true,
+      mainUrl: true,
+      storeUrl: true,
+      sourceUrl: true,
+      demoUrl: true,
+      docsUrl: true,
+      otherUrl: true,
       owner: {
         select: {
           name: true,
@@ -52,6 +61,17 @@ export async function reviewQueue() {
       },
     },
   });
+  // Other projects with the same links, so that one sent twice is seen before it is approved.
+  return Promise.all(
+    projects.map(async (project) => ({
+      ...project,
+      similar: await similarProjects(
+        project,
+        linkFields.map((field) => project[field]),
+        "team",
+      ),
+    })),
+  );
 }
 
 const announcementRow = {
@@ -108,18 +128,29 @@ export async function revisionQueue() {
       },
     },
   });
-  return revisions.map((revision) => ({
-    id: revision.id,
-    sentAt: revision.sentAt,
-    changes: readChanges(revision.changes),
-    current: materialOf(revision.project),
-    project: {
-      id: revision.project.id,
-      name: revision.project.name,
-      slug: revision.project.slug,
-      owner: revision.project.owner,
-    },
-  }));
+  return Promise.all(
+    revisions.map(async (revision) => {
+      const changes = readChanges(revision.changes);
+      return {
+        id: revision.id,
+        sentAt: revision.sentAt,
+        changes,
+        current: materialOf(revision.project),
+        // Only the links being proposed: the ones already public were looked at before.
+        similar: await similarProjects(
+          revision.project,
+          linkFields.map((field) => changes[field]),
+          "team",
+        ),
+        project: {
+          id: revision.project.id,
+          name: revision.project.name,
+          slug: revision.project.slug,
+          owner: revision.project.owner,
+        },
+      };
+    }),
+  );
 }
 
 /**
