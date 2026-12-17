@@ -1,16 +1,16 @@
-import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { projectCounts } from "@/features/projects/queries";
 import { categoryGroups } from "@/lib/categories";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Categorias · Plura",
+export const metadata = pageMeta({
+  title: "Categorias",
   description: "Os projectos da Plura por categoria, da tecnologia à agricultura.",
-  alternates: { canonical: "/projectos/categorias" },
-};
+  path: "/projectos/categorias",
+});
 
 async function Groups() {
   const { categories } = await projectCounts();

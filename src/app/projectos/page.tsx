@@ -1,7 +1,6 @@
-import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { FeaturedSlot } from "@/features/featured/display";
 import { ExploreFilters } from "@/features/projects/explore-filters";
@@ -10,13 +9,14 @@ import { ActiveFilters, countLabel, ProjectList } from "@/features/projects/proj
 import { searchProjects } from "@/features/projects/queries";
 import { exploreHref, filterNames, parseExploreParams } from "@/features/projects/search";
 import { countryOptions } from "@/lib/countries";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Explorar projectos · Plura",
+export const metadata = pageMeta({
+  title: "Explorar projectos",
   description:
     "Produtos digitais feitos em Angola e pela diáspora. Pesquise por nome, categoria, fase, província ou pelo que cada projecto procura.",
-  alternates: { canonical: "/projectos" },
-};
+  path: "/projectos",
+});
 
 async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchParams">) {
   const params = parseExploreParams(await searchParams);

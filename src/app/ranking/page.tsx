@@ -1,20 +1,20 @@
-import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { supportContext, weekAnnouncements } from "@/features/announcements/queries";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { closedWeeks, ensureWeeksClosed } from "@/features/ranking/queries";
 import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/features/ranking/week";
 import { WEEKLY_BADGE_MIN_UPVOTES } from "@/lib/project-badges";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Ranking semanal · Plura",
+export const metadata = pageMeta({
+  title: "Ranking semanal",
   description:
     "Os projectos que anunciaram esta semana na Plura, pela ordem dos apoios da comunidade, e as semanas anteriores.",
-  alternates: { canonical: "/ranking" },
-};
+  path: "/ranking",
+});
 
 async function Past() {
   const weeks = await closedWeeks();

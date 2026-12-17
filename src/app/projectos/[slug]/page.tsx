@@ -1,9 +1,10 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { announcementsOf, supportContext } from "@/features/announcements/queries";
@@ -30,7 +31,9 @@ import { badgesOf } from "@/features/ranking/queries";
 import { ReportButton } from "@/features/reports/report-button";
 import { supportersOf, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
+import { hiddenFromSearch, pageMeta } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
+import { projectGraph } from "@/lib/structured-data";
 
 export async function generateMetadata({
   params,
@@ -39,19 +42,36 @@ export async function generateMetadata({
   // Only published projects have a title to show the world.
   const project = looksLikeSlug(slug) ? await getPublishedSummary(slug) : null;
   if (!project) {
-    return { title: "Projecto · Plura", robots: { index: false, follow: false } };
+    return { title: "Projecto · Plura", ...hiddenFromSearch };
   }
-  const cover = project.images[0]?.url;
-  return {
-    title: `${project.name} · Plura`,
+  return pageMeta({
+    title: project.name,
     description: project.tagline,
-    alternates: { canonical: `/projectos/${slug}` },
-    openGraph: {
-      title: project.name,
-      description: project.tagline,
-      ...(cover && { images: [cover] }),
-    },
-  };
+    path: `/projectos/${slug}`,
+    // Its own cover when it has one, the drawn card otherwise.
+    image: project.images[0]?.url ?? `/og/projecto/${slug}`,
+    type: "article",
+  });
+}
+
+/** What the project is, for search engines and assistants. Published projects only. */
+async function ProjectData({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const project = looksLikeSlug(slug) ? await getPublishedSummary(slug) : null;
+  if (!project?.slug) {
+    return null;
+  }
+  const username = project.owner.hiddenAt ? undefined : project.owner.profile?.username;
+  return (
+    <JsonLd
+      data={projectGraph({
+        ...project,
+        slug: project.slug,
+        cover: project.images[0]?.url ?? null,
+        owner: username ? { name: project.owner.name, username } : null,
+      })}
+    />
+  );
 }
 
 async function Project({ params }: { params: Promise<{ slug: string }> }) {
@@ -67,23 +87,25 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
   }
   const isOwner = project.ownerId === viewer?.id;
   const published = project.status === "published";
-  const [related, supporters, context] = published
-    ? await Promise.all([
-        relatedProjects(project),
-        supportersOf(project.id),
-        voteContext([project.id]),
-      ])
-    : [[], [], null];
   const creatorIds = [
     project.ownerId,
     ...project.credits.filter((credit) => credit.status === "accepted").map((c) => c.userId),
   ];
   const isCreator = viewer !== null && creatorIds.includes(viewer.id);
-  const awards = published ? await badgesOf(project) : [];
-  const saved = published ? (await savedAmong([project.id])).has(project.id) : false;
-  const announcements = published ? await announcementsOf(project.id) : [];
+  // Asked for together: each is a trip to the database, and none waits on another.
+  const [related, supporters, context, awards, savedIds, announcements, comments] = published
+    ? await Promise.all([
+        relatedProjects(project),
+        supportersOf(project.id),
+        voteContext([project.id]),
+        badgesOf(project),
+        savedAmong([project.id]),
+        announcementsOf(project.id),
+        listComments(project.id, viewer?.id ?? null, creatorIds),
+      ])
+    : [[], [], null, [], new Set<string>(), [], []];
+  const saved = savedIds.has(project.id);
   const supports = await supportContext(announcements.map((announcement) => announcement.id));
-  const comments = published ? await listComments(project.id, viewer?.id ?? null, creatorIds) : [];
 
   return (
     <Columns
@@ -248,6 +270,9 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
 export default function Page({ params }: PageProps<"/projectos/[slug]">) {
   return (
     <ProjectShell>
+      <Suspense fallback={null}>
+        <ProjectData params={params} />
+      </Suspense>
       <Suspense fallback={<ProjectFallback />}>
         <Project params={params} />
       </Suspense>

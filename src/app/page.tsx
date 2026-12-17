@@ -1,9 +1,10 @@
 import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { HeadingSkeleton, Loading, RowsSkeleton } from "@/components/skeleton";
@@ -15,7 +16,7 @@ import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
 import { FeaturedSection } from "@/features/featured/display";
-import { featuredAmong } from "@/features/featured/queries";
+import { featuredAmong, runningFeatured } from "@/features/featured/queries";
 import { ensureFeaturesClosed } from "@/features/featured/store";
 import { labelOf, requestOptions } from "@/features/projects/options";
 import { ProjectRow } from "@/features/projects/project-row";
@@ -34,6 +35,8 @@ import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/featu
 import { type VoteContext, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
+import { pageMeta, site } from "@/lib/seo";
+import { siteGraph } from "@/lib/structured-data";
 
 function ProjectSection({
   title,
@@ -109,10 +112,11 @@ function ProjectSection({
 
 async function Projects() {
   await Promise.all([ensureWeeksClosed(), ensureFeaturesClosed()]);
-  const [{ top, recent }, winners, { week, announcements }] = await Promise.all([
+  const [{ top, recent }, winners, { week, announcements }, featuredNow] = await Promise.all([
     homeProjects(),
     lastWinners(),
     weekAnnouncements(10),
+    runningFeatured({ take: 3 }),
   ]);
   if (top.length === 0 && recent.length === 0 && !winners) {
     return (
@@ -155,9 +159,7 @@ async function Projects() {
           </ol>
         )}
       </section>
-      <Suspense fallback={null}>
-        <FeaturedSection />
-      </Suspense>
+      <FeaturedSection items={featuredNow} />
       {winners && (
         <section>
           <h2 className="font-heading text-2xl font-bold tracking-tight">
@@ -338,12 +340,21 @@ async function Sidebar() {
 
 const pulse = "animate-pulse rounded-2xl bg-muted/60";
 
+export const metadata = pageMeta({
+  title: site.title,
+  description: site.description,
+  path: "/",
+  absoluteTitle: true,
+});
+
 export default function Home() {
   return (
     <div className="min-h-dvh">
+      <JsonLd data={siteGraph()} />
       <SiteHeader />
       <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        <main className="flex min-w-0 flex-col gap-10">
+        {/* A screen of height from the start, so the column and the footer below do not jump when the lists arrive. */}
+        <main className="flex min-h-dvh min-w-0 flex-col gap-10">
           <h1 className="sr-only">Plura: ideias que conectam</h1>
           <WelcomeBanner />
           <Suspense fallback={null}>

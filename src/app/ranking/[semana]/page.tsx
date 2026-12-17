@@ -1,8 +1,8 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ClosedList } from "@/features/ranking/closed-list";
 import { closedRanking, ensureWeeksClosed } from "@/features/ranking/queries";
@@ -15,6 +15,7 @@ import {
   weekOf,
   weekTitle,
 } from "@/features/ranking/week";
+import { hiddenFromSearch, pageMeta } from "@/lib/seo";
 
 export async function generateMetadata({
   params,
@@ -22,13 +23,13 @@ export async function generateMetadata({
   const { semana } = await params;
   const week = weekFromKey(semana);
   if (!week) {
-    return { title: "Semana não encontrada · Plura" };
+    return { title: "Semana não encontrada · Plura", ...hiddenFromSearch };
   }
-  return {
-    title: `Ranking da ${weekTitle(week).toLowerCase()} · Plura`,
+  return pageMeta({
+    title: `Ranking da ${weekTitle(week).toLowerCase()}`,
     description: `Os anúncios mais apoiados na Plura de ${weekDates(week)}.`,
-    alternates: { canonical: `/ranking/${week.key}` },
-  };
+    path: `/ranking/${week.key}`,
+  });
 }
 
 const dateTime = new Intl.DateTimeFormat("pt-PT", {

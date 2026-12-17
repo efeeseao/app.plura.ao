@@ -8,12 +8,13 @@ import {
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { ProfileBadge } from "@/components/badge/profile-badge";
+import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/link";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { recentCommentsOf } from "@/features/comments/queries";
@@ -25,7 +26,9 @@ import { ProjectList } from "@/features/projects/project-list";
 import { listPublishedProjectsOf, listSupportedProjects } from "@/features/projects/queries";
 import { ReportButton } from "@/features/reports/report-button";
 import { provinces } from "@/lib/provinces";
+import { hiddenFromSearch, pageMeta } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
+import { profileGraph } from "@/lib/structured-data";
 
 /** The profile behind an address, or nothing when the address cannot be a username. */
 async function profileFor(params: Promise<{ username: string }>) {
@@ -40,15 +43,31 @@ export async function generateMetadata({ params }: PageProps<"/u/[username]">): 
   const profile = await profileFor(params);
   // A hidden profile gives nothing away, not even its name.
   if (!profile || profile.hidden) {
-    return { title: "Perfil não encontrado · Plura" };
+    return { title: "Perfil não encontrado · Plura", ...hiddenFromSearch };
   }
-  const description = profile.headline ?? profile.bio ?? `O perfil de ${profile.name} na Plura.`;
-  return {
-    title: `${profile.name} (@${profile.username}) · Plura`,
-    description,
-    alternates: { canonical: `/@${profile.username}` },
-    openGraph: { type: "profile", title: profile.name, description, username: profile.username },
-  };
+  return pageMeta({
+    title: `${profile.name} (@${profile.username})`,
+    description: profile.headline ?? profile.bio ?? `O perfil de ${profile.name} na Plura.`,
+    path: `/@${profile.username}`,
+    image: `/og/perfil/${profile.username}`,
+    type: "profile",
+  });
+}
+
+/** Who the profile is about, for search engines and assistants. Never for a hidden one. */
+async function ProfileData({ params }: { params: Promise<{ username: string }> }) {
+  const profile = await profileFor(params);
+  if (!profile || profile.hidden) {
+    return null;
+  }
+  return (
+    <JsonLd
+      data={profileGraph({
+        ...profile,
+        links: [profile.websiteUrl, profile.githubUrl, profile.linkedinUrl],
+      })}
+    />
+  );
 }
 
 const monthYear = new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric" });
@@ -136,7 +155,12 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
       )}
       <article className="rounded-2xl border bg-card px-5 py-7 sm:px-8 sm:py-9">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <Avatar name={profile.name} image={profile.image} className="size-24 text-4xl" />
+          <Avatar
+            name={profile.name}
+            image={profile.image}
+            size={96}
+            className="size-24 text-4xl"
+          />
           <div className="min-w-0 flex-1">
             <h1 className="font-heading text-3xl font-extrabold tracking-tight text-balance break-words">
               {profile.name}
@@ -279,6 +303,9 @@ export default function Page({ params }: PageProps<"/u/[username]">) {
           }
         >
           <Profile params={params} />
+        </Suspense>
+        <Suspense fallback={null}>
+          <ProfileData params={params} />
         </Suspense>
       </main>
     </div>

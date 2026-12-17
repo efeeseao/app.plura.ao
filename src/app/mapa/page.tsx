@@ -1,17 +1,17 @@
-import { type Metadata } from "next";
 import { Suspense } from "react";
 
 import { SiteHeader } from "@/components/site-header";
 import { MapExplorer } from "@/features/map/map-explorer";
 import { listMapProjects } from "@/features/projects/queries";
 import { countryOptions } from "@/lib/countries";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Mapa dos projectos · Plura",
+export const metadata = pageMeta({
+  title: "Mapa dos projectos",
   description:
     "Onde nascem os projectos digitais angolanos: província a província em Angola, e na diáspora pelo mundo.",
-  alternates: { canonical: "/mapa" },
-};
+  path: "/mapa",
+});
 
 async function Explorer() {
   const projects = await listMapProjects();

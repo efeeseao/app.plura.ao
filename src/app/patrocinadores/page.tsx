@@ -1,16 +1,17 @@
-import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { SponsorMark } from "@/features/promotions/display";
 import { allSponsors } from "@/features/promotions/queries";
 import { categoryName } from "@/lib/categories";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Patrocinadores · Plura",
+export const metadata = pageMeta({
+  title: "Patrocinadores",
   description: "Quem apoia a Plura, e as regras do conteúdo pago na plataforma.",
-};
+  path: "/patrocinadores",
+});
 
 async function Sponsors() {
   const sponsors = await allSponsors();

@@ -53,6 +53,13 @@ const schema = z
      */
     MAINTENANCE_MODE: z.enum(["on", "off"]).optional(),
 
+    /**
+     * The codes Google Search Console and Bing Webmaster Tools give to prove
+     * the site is yours. Each adds a tag to every page.
+     */
+    GOOGLE_SITE_VERIFICATION: optional,
+    BING_SITE_VERIFICATION: optional,
+
     /** Each sign-in provider is offered only when both of its values are set. */
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,

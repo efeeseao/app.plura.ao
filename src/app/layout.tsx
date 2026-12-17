@@ -7,6 +7,7 @@ import { OfflineNotice } from "@/components/offline-notice";
 import { Toaster } from "@/components/ui/sonner";
 import { OriginTracker, PromotionTracker } from "@/features/metrics/beacon";
 import { themeScript } from "@/features/theme/theme";
+import { site } from "@/lib/seo";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
@@ -14,8 +15,25 @@ const manrope = Manrope({ subsets: ["latin"], variable: "--font-manrope" });
 export const metadata: Metadata = {
   // Relative addresses in page metadata (canonical links, share pictures) start here.
   metadataBase: new URL(process.env.BETTER_AUTH_URL ?? "http://localhost:3100"),
-  title: "Plura",
-  description: "Ideias que conectam.",
+  title: site.title,
+  description: site.description,
+  applicationName: site.name,
+  openGraph: {
+    type: "website",
+    siteName: site.name,
+    locale: site.locale,
+    title: site.title,
+    description: site.description,
+    images: [{ url: "/og", width: 1200, height: 630, alt: site.name }],
+  },
+  twitter: { card: "summary_large_image" },
+  // Set these to prove to a search engine that the site is yours.
+  verification: {
+    google: process.env.GOOGLE_SITE_VERIFICATION,
+    other: process.env.BING_SITE_VERIFICATION
+      ? { "msvalidate.01": process.env.BING_SITE_VERIFICATION }
+      : undefined,
+  },
 };
 
 /** The colour of the browser's own bars, for each theme of the device. */

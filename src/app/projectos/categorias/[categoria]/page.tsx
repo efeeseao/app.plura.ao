@@ -1,8 +1,9 @@
 import { type Metadata } from "next";
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { FeaturedSlot } from "@/features/featured/display";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
@@ -11,6 +12,8 @@ import { searchProjects } from "@/features/projects/queries";
 import { exploreHref, parseExploreParams } from "@/features/projects/search";
 import { CategorySponsors } from "@/features/promotions/display";
 import { categoryGroups, categoryName } from "@/lib/categories";
+import { hiddenFromSearch, pageMeta } from "@/lib/seo";
+import { breadcrumbs } from "@/lib/structured-data";
 
 type Props = PageProps<"/projectos/categorias/[categoria]">;
 
@@ -18,13 +21,30 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { categoria } = await params;
   const name = categoryName(categoria);
   if (!name) {
-    return { title: "Categoria · Plura", robots: { index: false, follow: false } };
+    return { title: "Categoria · Plura", ...hiddenFromSearch };
   }
-  return {
-    title: `${name} · Plura`,
-    description: `Projectos de ${name} feitos em Angola e pela diáspora.`,
-    alternates: { canonical: `/projectos/categorias/${categoria}` },
-  };
+  return pageMeta({
+    title: `Projectos de ${name}`,
+    description: `Projectos de ${name} feitos em Angola e pela diáspora angolana, com os votos da comunidade.`,
+    path: `/projectos/categorias/${categoria}`,
+  });
+}
+
+/** The way from the home page to this category, for search engines. */
+async function CategoryData({ params }: Pick<Props, "params">) {
+  const { categoria } = await params;
+  const name = categoryName(categoria);
+  if (!name) {
+    return null;
+  }
+  return (
+    <JsonLd
+      data={breadcrumbs([
+        { name: "Categorias", path: "/projectos/categorias" },
+        { name, path: `/projectos/categorias/${categoria}` },
+      ])}
+    />
+  );
 }
 
 async function Category({ params, searchParams }: Props) {
@@ -137,6 +157,9 @@ async function Category({ params, searchParams }: Props) {
 export default function Page(props: Props) {
   return (
     <ProjectShell>
+      <Suspense fallback={null}>
+        <CategoryData params={props.params} />
+      </Suspense>
       <Suspense fallback={<ProjectFallback />}>
         <Category {...props} />
       </Suspense>

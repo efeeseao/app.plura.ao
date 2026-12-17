@@ -1,18 +1,18 @@
-import { type Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { recentAnnouncements, supportContext } from "@/features/announcements/queries";
 import { announcementKinds } from "@/features/announcements/rules";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { pageMeta } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Anúncios · Plura",
+export const metadata = pageMeta({
+  title: "Anúncios",
   description:
     "O que os projectos da Plura anunciaram: apresentações, primeiras versões e actualizações importantes.",
-  alternates: { canonical: "/anuncios" },
-};
+  path: "/anuncios",
+});
 
 async function Feed() {
   const announcements = await recentAnnouncements();
