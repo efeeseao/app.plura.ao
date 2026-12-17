@@ -32,6 +32,7 @@ async function Content() {
     { href: "/admin/comentarios", value: counts.reports, label: "comentários denunciados" },
     ...(user.role === "admin"
       ? [
+          { href: "/admin/destaques", value: counts.features, label: "pedidos de destaque" },
           { href: "/admin/projectos", value: counts.hiddenProjects, label: "projectos ocultados" },
           { href: "/admin/utilizadores", value: counts.members, label: "contas" },
         ]

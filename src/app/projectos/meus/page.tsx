@@ -134,6 +134,13 @@ function OwnProject({ project, week }: { project: ProjectCardData; week?: WeekNu
             </Link>
           </Button>
         )}
+        {published && (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/publicar/${project.id}/destacar`}>
+              Destacar<span className="sr-only"> {name}</span>
+            </Link>
+          </Button>
+        )}
         <Button asChild variant="ghost" size="sm">
           <Link
             href={
