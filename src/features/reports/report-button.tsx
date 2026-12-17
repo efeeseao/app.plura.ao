@@ -4,6 +4,7 @@ import { Flag02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { useId, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import {
@@ -38,7 +39,6 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
   const [reason, setReason] = useState("");
   const [note, setNote] = useState("");
   const [error, setError] = useState<string>();
-  const [sent, setSent] = useState(false);
   const [pending, startTransition] = useTransition();
 
   return (
@@ -61,25 +61,10 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
         <DialogHeader>
           <DialogTitle>Denunciar {subject[targetType]}</DialogTitle>
           <DialogDescription>
-            {sent
-              ? "Obrigado por avisar."
-              : "Diga à equipa da Plura o que está errado. Quem é denunciado não sabe quem denunciou."}
+            Diga à equipa da Plura o que está errado. Quem é denunciado não sabe quem denunciou.
           </DialogDescription>
         </DialogHeader>
-        {sent ? (
-          <>
-            <p role="status" className="text-sm font-medium">
-              Denúncia enviada. A equipa da Plura vai ver {subject[targetType]}.
-            </p>
-            <DialogFooter>
-              <DialogClose asChild>
-                <Button type="button" variant="outline">
-                  Fechar
-                </Button>
-              </DialogClose>
-            </DialogFooter>
-          </>
-        ) : !signedIn ? (
+        {!signedIn ? (
           <p className="text-sm">
             <Link href={signInHref} className="font-medium underline underline-offset-4">
               Entre na sua conta
@@ -95,8 +80,14 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
               startTransition(async () => {
                 const result = await sendReport({ targetType, targetId, reason, note });
                 if (result.ok) {
-                  setSent(true);
+                  toast.success(
+                    `Denúncia enviada. A equipa da Plura vai ver ${subject[targetType]}.`,
+                  );
+                  setOpen(false);
+                  setReason("");
+                  setNote("");
                 } else {
+                  // Shown here and not as a toast: an open dialog hides the rest of the page from screen readers.
                   setError(result.error);
                 }
               });
@@ -148,7 +139,7 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
                   Cancelar
                 </Button>
               </DialogClose>
-              <Button type="submit" disabled={pending}>
+              <Button type="submit" pending={pending}>
                 Enviar denúncia
               </Button>
             </DialogFooter>

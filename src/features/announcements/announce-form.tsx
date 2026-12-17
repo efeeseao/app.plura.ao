@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -17,32 +18,29 @@ export function AnnounceForm({ projectId }: { projectId: string }) {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [error, setError] = useState<string>();
-  const [outcome, setOutcome] = useState<"pending" | "published">();
   const [pending, startTransition] = useTransition();
-
-  if (outcome) {
-    return (
-      <p role="status" className="rounded-lg border border-lime bg-lime/15 px-4 py-3 font-medium">
-        {outcome === "published"
-          ? "Anúncio publicado. Já está no ranking desta semana."
-          : "Anúncio enviado. A equipa da Plura revê-o e entra no ranking da semana em que for aprovado."}
-      </p>
-    );
-  }
 
   return (
     <form
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
-        setError(undefined);
         setErrors({});
         startTransition(async () => {
           const state = await submitAnnouncement({ projectId, kind, title, body });
           setErrors(state.fieldErrors ?? {});
-          setError(state.error);
-          setOutcome(state.outcome);
+          if (state.error) {
+            toast.error(state.error);
+          } else if (state.outcome) {
+            toast.success(
+              state.outcome === "published"
+                ? "Anúncio publicado. Já está no ranking desta semana."
+                : "Anúncio enviado. A equipa da Plura revê-o e entra no ranking da semana em que for aprovado.",
+            );
+            setKind("");
+            setTitle("");
+            setBody("");
+          }
         });
       }}
     >
@@ -118,13 +116,8 @@ export function AnnounceForm({ projectId }: { projectId: string }) {
           </p>
         )}
       </div>
-      {error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {error}
-        </p>
-      )}
       <div>
-        <Button type="submit" size="lg" className="h-11" disabled={pending}>
+        <Button type="submit" size="lg" className="h-11" pending={pending}>
           Enviar anúncio
         </Button>
       </div>

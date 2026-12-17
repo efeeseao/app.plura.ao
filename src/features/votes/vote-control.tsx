@@ -4,6 +4,7 @@ import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { castVote } from "@/features/votes/actions";
 import {
@@ -49,13 +50,11 @@ export function VoteControl({
     setSeen({ score, vote });
     setState({ score, vote });
   }
-  const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
   const click = (clicked: VoteValue) => {
     const before = state;
     const next = nextVote(before.vote, clicked);
-    setError(undefined);
     setState({ vote: next, score: scoreAfter(before.score, before.vote, next) });
     startTransition(async () => {
       const result = await castVote({ projectId, value: next });
@@ -66,7 +65,7 @@ export function VoteControl({
         router.push(result.goTo);
       } else {
         setState(before);
-        setError(result.error);
+        toast.error(result.error);
       }
     });
   };
@@ -128,12 +127,6 @@ export function VoteControl({
         </span>
         {arrow(-1)}
       </div>
-      <p
-        role="alert"
-        className={cn("text-xs text-destructive empty:hidden", bar ? "" : "max-w-28 text-center")}
-      >
-        {error}
-      </p>
     </div>
   );
 }

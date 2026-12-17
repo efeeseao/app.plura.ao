@@ -4,6 +4,7 @@ import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { type ReactNode, useId, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
@@ -67,7 +68,7 @@ function CommentForm({
             setBody("");
             onDone?.();
           } else {
-            setError(result.error);
+            toast.error(result.error);
           }
         });
       }}
@@ -91,8 +92,8 @@ function CommentForm({
         }}
       />
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={pending}>
-          {pending ? "A enviar…" : submitLabel}
+        <Button type="submit" pending={pending}>
+          {submitLabel}
         </Button>
         {onCancel && (
           <Button type="button" variant="ghost" onClick={onCancel}>
@@ -121,7 +122,6 @@ function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boo
     setSeen({ score: comment.score, voted: comment.voted });
     setState({ score: comment.score, voted: comment.voted });
   }
-  const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const label = state.voted ? "Retirar o voto neste comentário" : "Votar a favor deste comentário";
 
@@ -144,65 +144,44 @@ function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boo
     );
   }
   return (
-    <>
-      <button
-        type="button"
-        disabled={comment.mine || pending}
-        aria-pressed={state.voted}
-        aria-label={`${label} (${state.score})`}
-        title={comment.mine ? "Não pode votar no seu comentário" : label}
-        className={cn(
-          "flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
-          state.voted
-            ? "border-lime bg-lime text-navy"
-            : "bg-background text-muted-foreground enabled:hover:border-foreground/40 enabled:hover:text-foreground",
-          comment.mine && "opacity-60",
-        )}
-        onClick={() => {
-          const before = state;
-          setError(undefined);
-          setState({ voted: !before.voted, score: before.score + (before.voted ? -1 : 1) });
-          startTransition(async () => {
-            const result = await voteComment({ commentId: comment.id });
-            if (result.ok) {
-              setState({ score: result.score, voted: result.voted });
-            } else {
-              setState(before);
-              setError(result.error);
-            }
-          });
-        }}
-      >
-        <HugeiconsIcon
-          icon={ArrowUp01Icon}
-          strokeWidth={2.5}
-          className="size-4"
-          aria-hidden="true"
-        />
-        {state.score}
-      </button>
-      {error && (
-        <span role="alert" className="text-sm text-destructive">
-          {error}
-        </span>
+    <button
+      type="button"
+      disabled={comment.mine || pending}
+      aria-pressed={state.voted}
+      aria-label={`${label} (${state.score})`}
+      title={comment.mine ? "Não pode votar no seu comentário" : label}
+      className={cn(
+        "flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
+        state.voted
+          ? "border-lime bg-lime text-navy"
+          : "bg-background text-muted-foreground enabled:hover:border-foreground/40 enabled:hover:text-foreground",
+        comment.mine && "opacity-60",
       )}
-    </>
+      onClick={() => {
+        const before = state;
+        setState({ voted: !before.voted, score: before.score + (before.voted ? -1 : 1) });
+        startTransition(async () => {
+          const result = await voteComment({ commentId: comment.id });
+          if (result.ok) {
+            setState({ score: result.score, voted: result.voted });
+          } else {
+            setState(before);
+            toast.error(result.error);
+          }
+        });
+      }}
+    >
+      <HugeiconsIcon icon={ArrowUp01Icon} strokeWidth={2.5} className="size-4" aria-hidden="true" />
+      {state.score}
+    </button>
   );
 }
 
 function Report({ commentId, onClose }: { commentId: string; onClose: () => void }) {
   const id = useId();
   const [reason, setReason] = useState("");
-  const [message, setMessage] = useState<{ ok: boolean; text: string }>();
   const [pending, startTransition] = useTransition();
 
-  if (message?.ok) {
-    return (
-      <p role="status" className="mt-2 text-sm font-medium">
-        {message.text}
-      </p>
-    );
-  }
   return (
     <form
       className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border bg-background p-3"
@@ -210,11 +189,12 @@ function Report({ commentId, onClose }: { commentId: string; onClose: () => void
         event.preventDefault();
         startTransition(async () => {
           const result = await reportComment({ commentId, reason });
-          setMessage(
-            result.ok
-              ? { ok: true, text: "Denúncia enviada. A equipa da Plura vai ver este comentário." }
-              : { ok: false, text: result.error },
-          );
+          if (result.ok) {
+            toast.success("Denúncia enviada. A equipa da Plura vai ver este comentário.");
+            onClose();
+          } else {
+            toast.error(result.error);
+          }
         });
       }}
     >
@@ -237,17 +217,12 @@ function Report({ commentId, onClose }: { commentId: string; onClose: () => void
           </option>
         ))}
       </select>
-      <Button type="submit" size="sm" disabled={pending}>
+      <Button type="submit" size="sm" pending={pending}>
         Enviar denúncia
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={onClose}>
         Cancelar
       </Button>
-      {message && (
-        <p role="alert" className="w-full text-sm font-medium text-destructive">
-          {message.text}
-        </p>
-      )}
     </form>
   );
 }
@@ -263,7 +238,6 @@ interface CommentProps {
 
 function Comment({ comment, projectId, signedIn, canReply, children }: CommentProps) {
   const [mode, setMode] = useState<"read" | "reply" | "edit" | "delete" | "report">("read");
-  const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
   const read = () => {
     setMode("read");
@@ -357,7 +331,6 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
                     type="button"
                     className={textButton}
                     onClick={() => {
-                      setError(undefined);
                       setMode("delete");
                     }}
                   >
@@ -387,12 +360,12 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
                 type="button"
                 size="sm"
                 variant="destructive"
-                disabled={pending}
+                pending={pending}
                 onClick={() => {
                   startTransition(async () => {
                     const result = await deleteComment({ commentId: comment.id });
                     if (!result.ok) {
-                      setError(result.error);
+                      toast.error(result.error);
                     }
                   });
                 }}
@@ -402,11 +375,6 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
               <Button type="button" size="sm" variant="ghost" onClick={read}>
                 Não
               </Button>
-              {error && (
-                <p role="alert" className="w-full font-medium text-destructive">
-                  {error}
-                </p>
-              )}
             </div>
           )}
           {mode === "report" && <Report commentId={comment.id} onClose={read} />}

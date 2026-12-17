@@ -30,7 +30,7 @@ export function NotificationList({ unread, items }: NotificationListProps) {
         {unread > 0 && (
           <Button
             variant="outline"
-            disabled={pending}
+            pending={pending}
             onClick={() => {
               startTransition(async () => {
                 await markAllRead();

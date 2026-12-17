@@ -4,6 +4,7 @@ import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { supportAnnouncement } from "@/features/announcements/actions";
 import { supportsLabel } from "@/features/announcements/rules";
@@ -34,7 +35,6 @@ export function SupportButton({
 }: SupportButtonProps) {
   const router = useRouter();
   const [state, setState] = useState({ count, supported });
-  const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
   const number = (
@@ -82,7 +82,6 @@ export function SupportButton({
         onClick={() => {
           const next = !state.supported;
           const before = state;
-          setError(undefined);
           // Shown at once; put back if the server refuses.
           setState({ supported: next, count: state.count + (next ? 1 : -1) });
           startTransition(async () => {
@@ -94,7 +93,7 @@ export function SupportButton({
               router.push(result.goTo);
             } else {
               setState(before);
-              setError(result.error);
+              toast.error(result.error);
             }
           });
         }}
@@ -107,9 +106,6 @@ export function SupportButton({
         />
         <span className={state.supported ? "text-navy" : "text-foreground"}>{number}</span>
       </button>
-      <p role="alert" className="max-w-28 text-center text-xs text-destructive empty:hidden">
-        {error}
-      </p>
     </div>
   );
 }

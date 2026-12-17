@@ -4,6 +4,7 @@ import { Bookmark02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { setFavorite } from "@/features/favorites/actions";
@@ -32,12 +33,10 @@ export function FavoriteButton({
     setGiven(saved);
     setIsSaved(saved);
   }
-  const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
   const toggle = () => {
     const next = !isSaved;
-    setError(undefined);
     setIsSaved(next);
     startTransition(async () => {
       const result = await setFavorite({ projectId, saved: next });
@@ -49,7 +48,7 @@ export function FavoriteButton({
       if ("goTo" in result) {
         router.push(result.goTo);
       } else {
-        setError(result.error);
+        toast.error(result.error);
       }
     });
   };
@@ -59,23 +58,18 @@ export function FavoriteButton({
 
   if (variant === "button") {
     return (
-      <>
-        <Button
-          type="button"
-          variant="outline"
-          aria-pressed={isSaved}
-          aria-label={label}
-          disabled={pending}
-          className={cn(isSaved && "border-foreground/40 bg-lime/30 hover:bg-lime/40")}
-          onClick={toggle}
-        >
-          <HugeiconsIcon icon={Bookmark02Icon} />
-          {isSaved ? "Guardado" : "Guardar"}
-        </Button>
-        <p role="alert" className="w-full text-sm font-medium text-destructive empty:hidden">
-          {error}
-        </p>
-      </>
+      <Button
+        type="button"
+        variant="outline"
+        aria-pressed={isSaved}
+        aria-label={label}
+        disabled={pending}
+        className={cn(isSaved && "border-foreground/40 bg-lime/30 hover:bg-lime/40")}
+        onClick={toggle}
+      >
+        <HugeiconsIcon icon={Bookmark02Icon} />
+        {isSaved ? "Guardado" : "Guardar"}
+      </Button>
     );
   }
   return (
@@ -83,12 +77,11 @@ export function FavoriteButton({
       type="button"
       aria-pressed={isSaved}
       aria-label={label}
-      title={error ?? (isSaved ? "Nos seus favoritos" : "Guardar nos favoritos")}
+      title={isSaved ? "Nos seus favoritos" : "Guardar nos favoritos"}
       disabled={pending}
       className={cn(
         "relative z-10 hidden h-[5.125rem] w-12 shrink-0 items-center justify-center rounded-xl border bg-background text-muted-foreground outline-none hover:border-foreground/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex",
         isSaved && "border-foreground/40 bg-lime/30 text-foreground",
-        error && "border-destructive",
       )}
       onClick={toggle}
     >

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
+import { FormButton } from "@/components/form-button";
 import { withdrawAnnouncement } from "@/features/announcements/actions";
 import { AnnounceForm } from "@/features/announcements/announce-form";
 import { KindBadge } from "@/features/announcements/announcement-row";
@@ -116,10 +116,10 @@ async function Announce({ params }: { params: Promise<{ id: string }> }) {
                   {(announcement.status === "in-review" || announcement.status === "rejected") && (
                     <form action={withdrawAnnouncement} className="mt-3">
                       <input type="hidden" name="id" value={announcement.id} />
-                      <Button type="submit" variant="outline" size="sm">
+                      <FormButton variant="outline" size="sm">
                         {announcement.status === "in-review" ? "Cancelar o envio" : "Apagar"}
                         <span className="sr-only"> de {announcement.title}</span>
-                      </Button>
+                      </FormButton>
                     </form>
                   )}
                 </li>
