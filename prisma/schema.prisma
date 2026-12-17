@@ -166,6 +166,9 @@ model Profile {
   linkedinUrl       String?
   // Whether the public profile says which province or country the person lives in.
   showLocation      Boolean   @default(true)
+  // Which badge goes beside the person's name: one of theirs, "none", or
+  // empty for the highest one they hold (src/lib/badges.ts).
+  shownBadge        String?
   // The UploadThing key of the uploaded photo, to delete it when it is replaced.
   avatarKey         String?
   // Emails about comments: on the person's projects, and replies to what they wrote.
