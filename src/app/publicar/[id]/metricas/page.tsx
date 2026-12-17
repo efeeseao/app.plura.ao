@@ -4,10 +4,13 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { favoriteTotals } from "@/features/favorites/queries";
+import { featuresOf, reachOfTargets } from "@/features/featured/queries";
+import { featureState } from "@/features/featured/rules";
 import { projectMetrics, type Totals } from "@/features/metrics/queries";
 import { linkOfField, sourceLabel } from "@/features/metrics/rules";
 import { VisitsChart } from "@/features/metrics/visits-chart";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { clickRate } from "@/features/promotions/rules";
 import { db } from "@/lib/db";
 import { requireOnboardedUser } from "@/lib/session";
 
@@ -17,6 +20,13 @@ export const metadata: Metadata = {
 };
 
 const number = (value: number) => value.toLocaleString("pt-PT");
+
+const featureDay = new Intl.DateTimeFormat("pt-PT", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Africa/Luanda",
+});
 
 function Tile({ label, totals }: { label: string; totals: Totals }) {
   return (
@@ -55,10 +65,17 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
   if (!project) {
     notFound();
   }
-  const [metrics, favorites] = await Promise.all([
+  const [metrics, favorites, features] = await Promise.all([
     projectMetrics(project.id),
     favoriteTotals(project.id),
+    featuresOf(project.id),
   ]);
+  const now = new Date();
+  // Only the periods that ran: a request or a schedule has nothing to count yet.
+  const featured = features.filter((feature) =>
+    ["running", "ended"].includes(featureState(feature, now)),
+  );
+  const reach = await reachOfTargets(featured.map((feature) => feature.id));
   const shown = new Set(
     Object.entries(linkOfField)
       .filter(([field]) => Boolean(project[field as keyof typeof linkOfField]))
@@ -167,6 +184,57 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
           </ol>
         )}
       </section>
+
+      {featured.length > 0 && (
+        <section
+          className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7"
+          data-feature-metrics
+        >
+          <h2 className="font-heading text-xl font-bold tracking-tight">Destaque</h2>
+          <p className="mt-1 text-sm text-pretty text-muted-foreground">
+            Quantas pessoas tiveram o projecto à frente nos espaços de destaque e quantas clicaram
+            para o abrir.
+          </p>
+          <table className="mt-4 w-full text-left text-sm tabular-nums">
+            <thead>
+              <tr className="border-b text-muted-foreground">
+                <th scope="col" className="py-2 font-medium">
+                  Período
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Pessoas que viram
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Cliques
+                </th>
+                <th scope="col" className="py-2 text-right font-medium">
+                  Taxa de cliques
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {featured.map((feature) => {
+                const numbers = reach.get(feature.id) ?? { views: 0, clicks: 0 };
+                return (
+                  <tr key={feature.id} className="border-b last:border-b-0">
+                    <th scope="row" className="py-2 pr-3 font-medium">
+                      {featureDay.format(feature.startsAt ?? feature.requestedAt)} a{" "}
+                      {featureDay.format(
+                        new Date((feature.endsAt ?? feature.requestedAt).getTime() - 1),
+                      )}
+                    </th>
+                    <td className="py-2 text-right">{numbers.views.toLocaleString("pt-PT")}</td>
+                    <td className="py-2 text-right">{numbers.clicks.toLocaleString("pt-PT")}</td>
+                    <td className="py-2 text-right">
+                      {clickRate(numbers.views, numbers.clicks) || "sem dados"}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
 
       <section className="text-sm text-pretty text-muted-foreground">
         <h2 className="font-heading text-base font-semibold text-foreground">Como contamos</h2>

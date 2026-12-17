@@ -75,6 +75,7 @@ export async function POST(request: Request) {
           day: dayKeyOf(now),
           visitor,
           now,
+          viewerId: viewer?.id,
         });
       }
       return done();

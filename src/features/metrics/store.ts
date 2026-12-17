@@ -65,8 +65,8 @@ export async function recordClick(input: {
 }
 
 /**
- * Records that someone saw or clicked a promotion or a sponsor that is on
- * air, once per visitor per day for each. An id that is neither is ignored.
+ * Records that someone saw or clicked a promotion, a sponsor or a featured
+ * project that is on air, once per visitor per day for each. An id that is neither is ignored.
  */
 export async function recordPromotionHit(input: {
   targetId: string;
@@ -74,6 +74,8 @@ export async function recordPromotionHit(input: {
   day: string;
   visitor: Visitor;
   now: Date;
+  /** The account looking, when there is one. */
+  viewerId?: string;
 }): Promise<void> {
   const [promotion, sponsor] = await Promise.all([
     db().promotion.findFirst({
@@ -87,7 +89,22 @@ export async function recordPromotionHit(input: {
     }),
     db().sponsor.findFirst({ where: { id: input.targetId, active: true }, select: { id: true } }),
   ]);
-  if (!promotion && !sponsor) {
+  let known = Boolean(promotion ?? sponsor);
+  if (!known) {
+    const feature = await db().feature.findFirst({
+      where: {
+        id: input.targetId,
+        status: "approved",
+        startsAt: { lte: input.now },
+        endsAt: { gt: input.now },
+        project: { status: "published" },
+      },
+      select: { project: { select: { ownerId: true } } },
+    });
+    // The owner looking at their own featured project is not an audience.
+    known = feature !== null && feature.project.ownerId !== input.viewerId;
+  }
+  if (!known) {
     return;
   }
   const visitor = await visitorKey(input.day, input.visitor);
