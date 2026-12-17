@@ -188,6 +188,9 @@ model Project {
   status              String           @default("draft")
   // Why the team asked for changes or rejected it. Shown to the owner only.
   reviewNote          String?
+  // True when the project went out of sight because its owner's account was
+  // hidden, not by a decision about the project: it comes back with the account.
+  hiddenWithOwner     Boolean          @default(false)
   name                String           @default("")
   tagline             String           @default("")
   description         String           @default("")
@@ -300,24 +303,26 @@ model ProjectVote {
 // leaves the conversation standing: a comment with replies is emptied and
 // marked deleted, never removed from under them.
 model ProjectComment {
-  id        String           @id @default(cuid())
-  projectId String
-  project   Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  authorId  String?
-  author    User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
-  parentId  String?
-  parent    ProjectComment?  @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
-  replies   ProjectComment[] @relation("replies")
-  body      String
+  id               String           @id @default(cuid())
+  projectId        String
+  project          Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId         String?
+  author           User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  parentId         String?
+  parent           ProjectComment?  @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies          ProjectComment[] @relation("replies")
+  body             String
   // "visible", or "hidden" when the team took it out of the conversation.
-  status    String           @default("visible")
+  status           String           @default("visible")
+  // True when the comment went out of sight with its author's account.
+  hiddenWithAuthor Boolean          @default(false)
   // Votes in favour, recounted from comment_vote.
-  score     Int              @default(0)
-  editedAt  DateTime?
-  deletedAt DateTime?
-  createdAt DateTime         @default(now())
-  votes     CommentVote[]
-  reports   CommentReport[]
+  score            Int              @default(0)
+  editedAt         DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime         @default(now())
+  votes            CommentVote[]
+  reports          CommentReport[]
 
   @@index([projectId, parentId, createdAt])
   @@index([authorId, createdAt])
@@ -443,14 +448,16 @@ model RankingEntry {
 // The period is a week ("2026-W51"), a month ("2026-12") or empty for a badge
 // earned once.
 model ProjectBadge {
-  id        String   @id @default(cuid())
-  projectId String
-  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  badgeKey  String
-  period    String   @default("")
+  id           String    @id @default(cuid())
+  projectId    String
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  badgeKey     String
+  period       String    @default("")
   // The closing place for a weekly badge; the order of arrival for the pioneer.
-  rank      Int?
-  awardedAt DateTime @default(now())
+  rank         Int?
+  awardedAt    DateTime  @default(now())
+  // When the owner saw the celebration. Empty until then, so it shows once.
+  celebratedAt DateTime?
 
   @@unique([projectId, badgeKey, period])
   // No two projects share a place in a week, or a pioneer number.
