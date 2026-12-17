@@ -237,6 +237,7 @@ model Project {
   announcements       Announcement[]
   visits              ProjectVisit[]
   favorites           Favorite[]
+  features            Feature[]
   clicks              ProjectClick[]
   // "2023-03": when people could first use it, as declared. Apart from the date it came to Plura.
   availableSince      String?
@@ -684,4 +685,33 @@ model PromotionHit {
   @@id([targetId, kind, day, visitor])
   @@index([targetId, day])
   @@map("promotion_hit")
+}
+
+// A project shown in the featured spaces for a period: paid presence, always
+// labelled, never part of a ranking. The owner asks, the payment is settled
+// with the team outside the site, and the team approves with the dates.
+// status: "requested", "approved", "rejected" or "cancelled" by the owner.
+// An approved one is scheduled, running or ended according to its dates.
+model Feature {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status      String    @default("requested")
+  // How long the owner asked for, in days.
+  days        Int
+  // What the owner told the team with the request.
+  note        String    @default("")
+  reviewNote  String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  requestedAt DateTime  @default(now())
+  decidedAt   DateTime?
+  // When the owner was told that the period ended. Empty while it is owed.
+  endNoticeAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([projectId])
+  @@index([status, endsAt])
+  @@map("feature")
 }
