@@ -6,6 +6,16 @@ import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogClose,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendReport } from "@/features/reports/actions";
@@ -21,10 +31,7 @@ interface ReportButtonProps {
 
 const subject = { project: "este projecto", profile: "este perfil" } as const;
 
-/**
- * Tells the team a project or a profile breaks the rules. The form opens under
- * the button, on a line of its own.
- */
+/** Tells the team a project or a profile breaks the rules. The form opens in a dialog. */
 export function ReportButton({ targetType, targetId, signedIn, signInHref }: ReportButtonProps) {
   const id = useId();
   const [open, setOpen] = useState(false);
@@ -35,26 +42,45 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
   const [pending, startTransition] = useTransition();
 
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        aria-expanded={open}
-        aria-controls={`${id}-panel`}
-        onClick={() => {
-          setOpen(!open);
-        }}
-      >
-        <HugeiconsIcon icon={Flag02Icon} />
-        Denunciar
-      </Button>
-      <div id={`${id}-panel`} hidden={!open} className="w-full">
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) {
+          setError(undefined);
+        }
+      }}
+    >
+      <DialogTrigger asChild>
+        <Button type="button" variant="ghost">
+          <HugeiconsIcon icon={Flag02Icon} />
+          Denunciar
+        </Button>
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Denunciar {subject[targetType]}</DialogTitle>
+          <DialogDescription>
+            {sent
+              ? "Obrigado por avisar."
+              : "Diga à equipa da Plura o que está errado. Quem é denunciado não sabe quem denunciou."}
+          </DialogDescription>
+        </DialogHeader>
         {sent ? (
-          <p role="status" className="rounded-lg border bg-background p-3 text-sm font-medium">
-            Denúncia enviada. A equipa da Plura vai ver {subject[targetType]}.
-          </p>
+          <>
+            <p role="status" className="text-sm font-medium">
+              Denúncia enviada. A equipa da Plura vai ver {subject[targetType]}.
+            </p>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  Fechar
+                </Button>
+              </DialogClose>
+            </DialogFooter>
+          </>
         ) : !signedIn ? (
-          <p className="rounded-lg border bg-background p-3 text-sm">
+          <p className="text-sm">
             <Link href={signInHref} className="font-medium underline underline-offset-4">
               Entre na sua conta
             </Link>{" "}
@@ -62,7 +88,7 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
           </p>
         ) : (
           <form
-            className="flex flex-col gap-3 rounded-lg border bg-background p-3"
+            className="flex flex-col gap-4"
             onSubmit={(event) => {
               event.preventDefault();
               setError(undefined);
@@ -116,24 +142,19 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
                 {error}
               </p>
             )}
-            <div className="flex flex-wrap gap-2">
-              <Button type="submit" size="sm" disabled={pending}>
+            <DialogFooter>
+              <DialogClose asChild>
+                <Button type="button" variant="outline">
+                  Cancelar
+                </Button>
+              </DialogClose>
+              <Button type="submit" disabled={pending}>
                 Enviar denúncia
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  setOpen(false);
-                }}
-              >
-                Cancelar
-              </Button>
-            </div>
+            </DialogFooter>
           </form>
         )}
-      </div>
-    </>
+      </DialogContent>
+    </Dialog>
   );
 }
