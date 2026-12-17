@@ -62,6 +62,10 @@ export const ANSWER_BOTS = [
 
 /** Search engines and assistants that answer with a link may read the public pages. Training crawlers may not. */
 export default function robots(): MetadataRoute.Robots {
+  // A preview deployment is a copy of the site at another address: not for any index.
+  if (process.env.VERCEL_ENV && process.env.VERCEL_ENV !== "production") {
+    return { rules: { userAgent: "*", disallow: "/" } };
+  }
   return {
     rules: [
       { userAgent: "*", allow: "/", disallow: PRIVATE },

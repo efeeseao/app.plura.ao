@@ -22,7 +22,9 @@
     "db:migrate": "prisma migrate dev",
     "db:studio": "prisma studio",
     "audit": "pnpm audit",
-    "db:seed": "node --env-file=.env prisma/seed.mjs"
+    "db:seed": "node --env-file=.env prisma/seed.mjs",
+    "preflight": "node --env-file-if-exists=.env scripts/preflight.mjs",
+    "vercel-build": "node scripts/vercel-build.mjs"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.21",
