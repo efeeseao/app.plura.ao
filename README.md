@@ -141,6 +141,40 @@ Replies go one level deep.
 - When an account is deleted its comments go with it, by the same rule as
   deleting them one by one.
 
+## Weekly ranking
+
+Each week has a ranking of the projects published in it. `/ranking` shows
+the week in progress and `/ranking/2026-W51` a closed one.
+
+- A week runs from Monday 00:00 to Sunday 23:59 in Luanda time, and is named
+  by its ISO week. The time zone is shown wherever the ranking is.
+- The order is the balance of valid votes. Between equals, the project with
+  more votes in favour comes first, then the one published first.
+- Closing a week writes its first 20 places to `ranking_week` and
+  `ranking_entry`, with the name and the totals each project had when the
+  week ended. Votes cast after the end do not count. From then on the week
+  is a record: later votes, renames, hiding or deleting change nothing in it.
+- The week closes by itself on the first visit after it ends, exactly once.
+  To close it on time, set `CRON_SECRET` and have a scheduler call
+  `/api/cron/ranking` with `Authorization: Bearer <secret>` just after
+  Monday 00:00 in Luanda (Sunday 23:00 UTC). Without the secret that address
+  answers "not found". Each close is written to the audit log.
+
+### Project badges
+
+Badges belong to the project and are shown on its page, under "Conquistas".
+
+- **1st, top 3 and top 10 of the week**: given at the close, to projects with
+  at least 5 votes in favour.
+- **10, 50, 100 and 500 supports**: given with the vote that reaches the
+  mark, and kept even if votes are taken back later.
+- **Pioneer**: the first 100 projects published, numbered in order. A number
+  is never given twice.
+- **Team's choice** and **project of the month**: given and taken back by an
+  administrator in the administration area. One project per month.
+
+The owner is notified of every badge.
+
 ## Notifications
 
 A bell in the header shows what a person has not read yet, with the latest
