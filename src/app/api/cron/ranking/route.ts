@@ -1,5 +1,6 @@
 import { timingSafeEqual } from "node:crypto";
 
+import { closeEndedFeatures } from "@/features/featured/store";
 import { closeDueWeeks } from "@/features/ranking/store";
 import { env } from "@/lib/env";
 
@@ -22,7 +23,12 @@ export async function GET(request: Request): Promise<Response> {
   }
   try {
     const closed = await closeDueWeeks();
-    return Response.json({ closed });
+    // The same daily call tells the owners whose featured period ended.
+    const features = await closeEndedFeatures().catch((error: unknown) => {
+      console.error("Could not close the ended features", error);
+      return 0;
+    });
+    return Response.json({ closed, features });
   } catch (error) {
     console.error("Could not close the ranking week", error);
     return Response.json({ error: "close failed" }, { status: 500 });

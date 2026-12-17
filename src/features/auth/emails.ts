@@ -122,6 +122,38 @@ export function teamNoticeEmail(
   };
 }
 
+/** Sent when a project's featured period ends on its last day, with what it reached. */
+export function featureEndedEmail(
+  user: { email: string; name?: string },
+  feature: { project: string; views: number; clicks: number; url: string },
+): Email {
+  return {
+    to: user.email,
+    subject: `O destaque do projecto ${feature.project} terminou`,
+    text: [
+      greeting(user.name),
+      `O período de destaque do projecto ${feature.project} chegou ao fim. O projecto continua publicado como antes.`,
+      `Durante o destaque, ${featureReach(feature)}.`,
+      `Pode ver os números e pedir um novo período aqui:\n${feature.url}`,
+      SIGNATURE,
+    ].join("\n\n"),
+  };
+}
+
+/** "12 pessoas viram o projecto nos espaços de destaque e 3 clicaram para o abrir". */
+export function featureReach(feature: { views: number; clicks: number }): string {
+  const count = (value: number) => value.toLocaleString("pt-PT");
+  const saw =
+    feature.views === 1
+      ? "1 pessoa viu o projecto nos espaços de destaque"
+      : `${count(feature.views)} pessoas viram o projecto nos espaços de destaque`;
+  const clicked =
+    feature.clicks === 1
+      ? "1 clicou para o abrir"
+      : `${count(feature.clicks)} clicaram para o abrir`;
+  return `${saw} e ${clicked}`;
+}
+
 /** Sent instead of a verification when someone signs up with an email that already has an account. */
 export function existingAccountEmail(
   user: { email: string; name?: string },
