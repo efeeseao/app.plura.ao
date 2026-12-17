@@ -432,6 +432,53 @@ Every such page uses `StatusPage`, so they look and read alike.
 - **Loading**: the fallbacks are skeletons from `src/components/skeleton.tsx`,
   shaped like what is coming and announced once to screen readers.
 
+## Search engines and assistants
+
+- **Metadata**: every public page builds its title, description, canonical
+  address and share card with `pageMeta` (`src/lib/seo.ts`). Pages that are
+  nobody's to find spread `hiddenFromSearch`.
+- **Structured data**: `src/lib/structured-data.ts` describes the site, a
+  project, a profile, a category trail and the questions of `/sobre` in
+  schema.org terms. Only what the page itself shows goes in.
+- **Share cards**: `/og`, `/og/projecto/[slug]` and `/og/perfil/[username]`
+  draw a 1200 by 630 picture. A project with a cover uses its cover.
+- **robots.txt**: public pages are open to search engines and to assistants
+  that answer with a link (`ANSWER_BOTS`). Crawlers that collect pages to
+  train models (`TRAINING_BOTS`) are refused. Both lists are in
+  `src/app/robots.ts`.
+- **llms.txt**: `/llms.txt` is a plain guide to the site with the published
+  projects, for assistants that read pages to answer people.
+- **Crawlers that run no script** get the title and description in `<head>`
+  from the first byte: see `htmlLimitedBots` in `next.config.ts`.
+- **Ownership**: set `GOOGLE_SITE_VERIFICATION` and `BING_SITE_VERIFICATION`
+  to prove the site is yours to each search engine, then submit
+  `/sitemap.xml` there.
+
+Addresses in all of the above start at `BETTER_AUTH_URL`, which must be the
+public address of the site in production.
+
+## Speed
+
+The site is meant to be usable on a 2G connection. What keeps it so:
+
+- **Pictures** go through `RemoteImage`, which sends them at the size they
+  are shown, in AVIF or WebP, from the hosts in `src/lib/image-hosts.ts`.
+  Do not use a bare `<img>` for anything uploaded.
+- **Links** come from `@/components/link`, not `next/link`. On 2G, or with
+  data saving on, it does not fetch pages ahead of the click.
+- **Scripts**: what a button needs in the browser lives apart from the
+  validation of its form (`score.ts`, `labels.ts`, `limits.ts`,
+  `reasons.ts` beside each `rules.ts`), so a page with a vote button does
+  not download zod. A client component should not import a `rules.ts` or a
+  `schema.ts` unless it is a form.
+- **Rare things load when needed**: the badge celebration, with its
+  confetti, is fetched only when there is one to show.
+- **Database trips** of a page are asked for together (`Promise.all`), not
+  one after the other. Each is a round trip, so host the application in the
+  same region as the database.
+- **Layout**: a page reserves a screen of height while it loads, so nothing
+  jumps when the content arrives.
+
 ## Themes
 
 The site follows the device's theme until the person chooses light or dark
