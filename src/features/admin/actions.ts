@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import { record } from "@/features/admin/audit";
 import { reasonSchema, roleLabel, roleSchema, sanctionRefusal } from "@/features/admin/rules";
+import { contentSummary, hideContentOf, showContentOf } from "@/features/admin/sanctions";
 import { REVIEW_KEY } from "@/features/admin/settings";
 import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
@@ -196,7 +197,7 @@ export async function hideProject(_: AdminState, form: FormData): Promise<AdminS
       // Votes, comments and dates stay as they are: hiding rewrites no ranking.
       await tx.project.update({
         where: { id },
-        data: { status: "hidden", reviewNote: given.reason },
+        data: { status: "hidden", reviewNote: given.reason, hiddenWithOwner: false },
       });
       await closeReports(tx, "project", id);
       await record(tx, actor, {
@@ -238,13 +239,20 @@ export async function restoreProject(_: AdminState, form: FormData): Promise<Adm
         select: {
           name: true,
           slug: true,
-          owner: { select: { id: true, email: true, name: true } },
+          owner: { select: { id: true, email: true, name: true, hiddenAt: true } },
         },
       });
       if (!found) {
         return null;
       }
-      await tx.project.update({ where: { id }, data: { status: "published", reviewNote: null } });
+      // A hidden account has nothing in public: the account comes back first.
+      if (found.owner.hiddenAt) {
+        return "owner-hidden" as const;
+      }
+      await tx.project.update({
+        where: { id },
+        data: { status: "published", reviewNote: null, hiddenWithOwner: false },
+      });
       await record(tx, actor, {
         action: "project.restored",
         targetType: "project",
@@ -255,6 +263,11 @@ export async function restoreProject(_: AdminState, form: FormData): Promise<Adm
     }, patientTransaction);
     if (!project) {
       return { error: "Este projecto não está ocultado." };
+    }
+    if (project === "owner-hidden") {
+      return {
+        error: "A conta responsável por este projecto está oculta. Reponha primeiro a conta.",
+      };
     }
     await tell(project.owner, {
       subject: `O projecto ${project.name} voltou a estar público`,
@@ -468,7 +481,8 @@ export async function moderateComment(_: AdminState, form: FormData): Promise<Ad
       } else if (decision !== "dismiss") {
         await tx.projectComment.update({
           where: { id },
-          data: { status: decision === "hide" ? "hidden" : "visible" },
+          // A decision about the comment itself replaces the mark left by hiding the account.
+          data: { status: decision === "hide" ? "hidden" : "visible", hiddenWithAuthor: false },
         });
       }
       await recountComments(tx, found.projectId);
@@ -569,14 +583,16 @@ export async function setUserHidden(_: AdminState, form: FormData): Promise<Admi
       if (hide) {
         await closeReports(tx, "profile", id);
       }
+      const content = hide ? await hideContentOf(tx, id) : await showContentOf(tx, id);
       await record(tx, actor, {
         action: hide ? "user.hidden" : "user.unhidden",
         targetType: "user",
         targetId: id,
-        targetLabel: person.name,
+        // How much went with the account, or came back with it, stays on the record.
+        targetLabel: `${person.name} (${contentSummary(content)})`,
         reason: given.reason,
       });
-      return { person };
+      return { person, content };
     }, patientTransaction);
     if ("error" in result) {
       return { error: result.error };
@@ -588,16 +604,20 @@ export async function setUserHidden(_: AdminState, form: FormData): Promise<Admi
             path: "/conta",
             subject: "O seu perfil na Plura foi ocultado",
             message:
-              "A equipa da Plura ocultou o seu perfil. O público deixou de o ver; você continua a poder entrar e a ver o seu conteúdo.",
+              "A equipa da Plura ocultou a sua conta. O público deixou de ver o seu perfil, os seus projectos e os seus comentários. Você continua a poder entrar e a ver o seu conteúdo, mas não pode publicar nem comentar enquanto a conta estiver oculta.",
             reason: given.reason,
           }
         : {
             path: "/conta",
             subject: "O seu perfil na Plura voltou a estar público",
-            message: "A equipa da Plura repôs o seu perfil. Está outra vez público.",
+            message:
+              "A equipa da Plura repôs a sua conta. O seu perfil, os seus projectos e os seus comentários estão outra vez públicos.",
           },
     );
-    return { done: hide ? "Conta ocultada." : "Conta reposta." };
+    const summary = contentSummary(result.content);
+    return {
+      done: hide ? `Conta ocultada, com ${summary}.` : `Conta reposta, com ${summary}.`,
+    };
   });
 }
 
@@ -639,6 +659,8 @@ export async function banUser(_: AdminState, form: FormData): Promise<AdminState
       // Every device is signed out at once.
       await tx.session.deleteMany({ where: { userId: id } });
       await closeReports(tx, "profile", id);
+      // An account hidden before has nothing left in public; this covers the rest.
+      await hideContentOf(tx, id);
       await record(tx, actor, {
         action: "user.banned",
         targetType: "user",

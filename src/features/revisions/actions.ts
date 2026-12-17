@@ -3,6 +3,7 @@
 import { refresh } from "next/cache";
 
 import { needsReview } from "@/features/admin/rules";
+import { accountIsHidden, HIDDEN_ACCOUNT_REFUSAL } from "@/features/admin/sanctions";
 import { reviewIsOn } from "@/features/admin/settings";
 import { UNKNOWN_ERROR } from "@/features/auth/errors";
 import { limitReached } from "@/features/auth/limiter";
@@ -75,6 +76,9 @@ export async function submitRevision(projectId: string): Promise<RevisionState> 
   const limited = await limitReached("revision-submit", user.email);
   if (limited) {
     return { error: limited };
+  }
+  if (await accountIsHidden(user.id)) {
+    return { error: HIDDEN_ACCOUNT_REFUSAL };
   }
 
   try {

@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { type z } from "zod";
 
 import { needsReview } from "@/features/admin/rules";
+import { accountIsHidden, HIDDEN_ACCOUNT_REFUSAL } from "@/features/admin/sanctions";
 import { reviewIsOn } from "@/features/admin/settings";
 import { type FormState } from "@/features/auth/actions";
 import { creditInviteEmail } from "@/features/auth/emails";
@@ -203,6 +204,9 @@ export async function submitProject(id: string): Promise<SubmitState> {
   const limited = await limitReached("project-submit", user.email);
   if (limited) {
     return { error: limited };
+  }
+  if (await accountIsHidden(user.id)) {
+    return { error: HIDDEN_ACCOUNT_REFUSAL };
   }
 
   const [reviewOn, owner] = await Promise.all([

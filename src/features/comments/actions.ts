@@ -2,6 +2,7 @@
 
 import { refresh } from "next/cache";
 
+import { accountIsHidden, HIDDEN_ACCOUNT_REFUSAL } from "@/features/admin/sanctions";
 import { commentEmail } from "@/features/auth/emails";
 import { limitReached } from "@/features/auth/limiter";
 import {
@@ -114,6 +115,9 @@ export async function addComment(input: unknown): Promise<CommentResult> {
   const limited = await limitReached("comment-create", user.email);
   if (limited) {
     return { ok: false, error: limited };
+  }
+  if (await accountIsHidden(user.id)) {
+    return { ok: false, error: HIDDEN_ACCOUNT_REFUSAL };
   }
 
   try {
