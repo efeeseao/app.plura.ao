@@ -7,6 +7,7 @@ import { statusLabel } from "@/features/projects/options";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ProjectEditor } from "@/features/projects/project-editor";
 import { getOwnProject, toValues } from "@/features/projects/queries";
+import { getRevision } from "@/features/revisions/queries";
 import { countryOptions } from "@/lib/countries";
 import { env } from "@/lib/env";
 import { requireOnboardedUser } from "@/lib/session";
@@ -23,6 +24,8 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
   if (!project) {
     notFound();
   }
+  // On a published project the form shows what the owner proposes, not only what is public.
+  const revision = project.status === "published" ? await getRevision(project.id) : null;
 
   return (
     <>
@@ -45,7 +48,8 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
       <ProjectEditor
         projectId={project.id}
         status={project.status}
-        defaults={toValues(project)}
+        defaults={toValues({ ...project, ...revision?.changes })}
+        proposal={revision && { status: revision.status, note: revision.note }}
         logoUrl={project.logoUrl}
         images={project.images.map((image) => ({ id: image.id, url: image.url }))}
         credits={project.credits.map((credit) => ({

@@ -67,6 +67,13 @@ function Action({
   );
 }
 
+/** Where the changes proposed to a published project stand. */
+const revisionHelp: Record<string, string> = {
+  draft: "Tem alterações por enviar para revisão.",
+  pending: "As alterações que propôs estão em revisão.",
+  rejected: "A equipa devolveu as alterações que propôs. Abra o projecto para ver porquê.",
+};
+
 function OwnProject({ project }: { project: ProjectCardData }) {
   const name = project.name || "Projecto sem nome";
   const published = project.status === "published";
@@ -80,6 +87,11 @@ function OwnProject({ project }: { project: ProjectCardData }) {
       {published && (
         <p className="mt-2 text-sm text-muted-foreground">
           Votos: {project.upvotes} a favor, {project.downvotes} contra (saldo {project.score}).
+        </p>
+      )}
+      {published && project.revision && (
+        <p className="mt-2 text-sm font-medium" data-revision={project.revision.status}>
+          {revisionHelp[project.revision.status] ?? ""}
         </p>
       )}
       {project.reviewNote && (

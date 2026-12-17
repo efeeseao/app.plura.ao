@@ -42,6 +42,7 @@ import {
   type ProjectValues,
   TAGLINE_MAX,
 } from "@/features/projects/schema";
+import { cancelRevision, discardRevision, submitRevision } from "@/features/revisions/actions";
 import { categoryGroups } from "@/lib/categories";
 import { type CountryOption } from "@/lib/countries";
 import { provinces } from "@/lib/provinces";
@@ -88,6 +89,8 @@ export interface ProjectEditorProps {
   projectId: string;
   status: string;
   defaults: ProjectValues;
+  /** On a published project: the changes waiting to be sent or decided, if any. */
+  proposal: { status: string; note: string | null } | null;
   logoUrl: string | null;
   images: { id: string; url: string }[];
   credits: CreditRow[];
@@ -99,6 +102,7 @@ export function ProjectEditor({
   projectId,
   status,
   defaults,
+  proposal: initialProposal,
   logoUrl,
   images,
   credits,
@@ -120,11 +124,13 @@ export function ProjectEditor({
   const descriptionId = useId();
   const taglineId = useId();
 
-  // In review nothing can change; once published, the fields that define the
-  // page need the team's review and stay as they are.
+  // In review nothing can change. Once published, changes to the fields that
+  // define the page are kept as a proposal, and locked while the team has it.
   const locked = status === "in-review";
   const published = status === "published";
-  const material = locked || published;
+  const [proposal, setProposal] = useState(initialProposal?.status ?? null);
+  const [proposalNotice, setProposalNotice] = useState<string>();
+  const material = locked || proposal === "pending";
 
   const [name, tagline, description, secondary, availability, baseCountry] = useWatch({
     control,
@@ -155,6 +161,9 @@ export function ProjectEditor({
           setError(field as Path<ProjectValues>, { message });
         }
         saved = Boolean(state.done);
+        if (state.proposal !== undefined) {
+          setProposal(state.proposal);
+        }
         setSaveState(saved ? "saved" : state.fieldErrors ? "invalid" : "error");
         if (state.error) {
           setFormError(state.error);
@@ -209,6 +218,51 @@ export function ProjectEditor({
       setFormError("Corrija os campos assinalados antes de enviar.");
     }
     setSubmitting(false);
+  };
+
+  /** Sends, takes back or throws away the changes proposed to a published project. */
+  const decideProposal = async (what: "send" | "cancel" | "discard") => {
+    setFormError(undefined);
+    setProposalNotice(undefined);
+    setSubmitting(true);
+    window.clearTimeout(timer.current);
+    try {
+      if (what === "send" && !(await save())) {
+        setFormError("Corrija os campos assinalados antes de enviar.");
+        return;
+      }
+      const state = await (what === "send"
+        ? submitRevision(projectId)
+        : what === "cancel"
+          ? cancelRevision(projectId)
+          : discardRevision(projectId));
+      for (const [field, message] of Object.entries(state.fieldErrors ?? {})) {
+        setError(field as Path<ProjectValues>, { message });
+      }
+      setFormError(state.error);
+      if (state.step !== undefined) {
+        goTo(state.step);
+      }
+      if (state.outcome === "discarded") {
+        // The form goes back to the published page.
+        window.location.reload();
+        return;
+      }
+      if (state.outcome) {
+        setProposal(state.outcome === "applied" ? null : state.outcome);
+        setProposalNotice(
+          state.outcome === "applied"
+            ? "Alterações publicadas. Já estão na página do projecto."
+            : state.outcome === "pending"
+              ? "Alterações enviadas. A equipa da Plura responde em breve."
+              : "Envio cancelado. Pode continuar a editar.",
+        );
+      }
+    } catch {
+      setFormError("Não foi possível concluir. Tente outra vez.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   /** A change made in code counts like one typed: it validates and saves. */
@@ -271,7 +325,7 @@ export function ProjectEditor({
             {(saveState === "invalid" || saveState === "error") && (
               <HugeiconsIcon icon={Alert02Icon} className="size-4 text-destructive" />
             )}
-            {saveText[saveState]}
+            {published && saveState === "saved" ? "Alterações guardadas" : saveText[saveState]}
           </p>
         </div>
 
@@ -283,8 +337,9 @@ export function ProjectEditor({
             <>
               {published && (
                 <p className="rounded-lg border bg-background px-3 py-2.5 text-sm text-muted-foreground">
-                  O projecto está publicado. O nome, as descrições, as categorias e os links só
-                  mudam com revisão da equipa, que ainda não está disponível. O resto pode mudar já.
+                  {proposal === "pending"
+                    ? "As alterações que propôs estão em revisão. Até a equipa decidir, o nome, as descrições, as categorias e os links ficam como estão. Para os mudar, cancele o envio no último passo."
+                    : "O projecto está publicado. Pode mudar o nome, as descrições, as categorias e os links, mas essas alterações só passam para a página depois de a equipa as aprovar: envie-as no último passo. O resto muda logo."}
                 </p>
               )}
               <fieldset disabled={material} className="flex min-w-0 flex-col gap-5">
@@ -583,10 +638,71 @@ export function ProjectEditor({
                   </p>
                 )}
                 {published && (
-                  <p className="text-sm text-muted-foreground">
-                    O projecto está publicado. As alterações que fizer aqui ficam guardadas
-                    sozinhas.
-                  </p>
+                  <div className="flex flex-col gap-3" data-proposal={proposal ?? "none"}>
+                    {proposal === "rejected" && initialProposal?.note && (
+                      <p className="rounded-lg border border-coral/60 bg-coral/10 px-3 py-2.5 text-sm">
+                        <span className="font-semibold">A equipa devolveu as alterações:</span>{" "}
+                        {initialProposal.note}
+                      </p>
+                    )}
+                    <p className="text-sm text-muted-foreground">
+                      {proposal === null
+                        ? "O projecto está publicado. O que mudar aqui fica guardado sozinho; as alterações ao nome, às descrições, às categorias e aos links aparecem neste passo para enviar à equipa."
+                        : proposal === "pending"
+                          ? "As suas alterações estão em revisão. A página pública fica como está até a equipa decidir."
+                          : "Tem alterações por enviar ao nome, às descrições, às categorias ou aos links. A página pública fica como está até a equipa as aprovar."}
+                    </p>
+                    {proposalNotice && (
+                      <p role="status" className="text-sm font-medium">
+                        {proposalNotice}
+                      </p>
+                    )}
+                    {proposal !== null && (
+                      <div className="flex flex-wrap gap-3">
+                        {proposal === "pending" ? (
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={submitting}
+                            onClick={() => {
+                              void decideProposal("cancel");
+                            }}
+                          >
+                            Cancelar o envio
+                          </Button>
+                        ) : (
+                          <>
+                            <Button
+                              type="button"
+                              size="lg"
+                              className="h-11"
+                              disabled={submitting}
+                              onClick={() => {
+                                void decideProposal("send");
+                              }}
+                            >
+                              {submitting && (
+                                <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
+                              )}
+                              Enviar alterações para revisão
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="lg"
+                              className="h-11"
+                              disabled={submitting}
+                              onClick={() => {
+                                void decideProposal("discard");
+                              }}
+                            >
+                              Descartar alterações
+                            </Button>
+                          </>
+                        )}
+                      </div>
+                    )}
+                  </div>
                 )}
                 {canSubmit(status) && (
                   <>

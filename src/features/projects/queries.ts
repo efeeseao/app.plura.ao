@@ -86,13 +86,16 @@ const cardSelect = {
   commentCount: true,
 } as const;
 
-export type ProjectCardData = Awaited<ReturnType<typeof listOwnProjects>>[number];
+export type ProjectCardData = Awaited<ReturnType<typeof listPublishedProjectsOf>>[number] & {
+  /** Only on the owner's own list: the changes proposed to a published project. */
+  revision?: { status: string } | null;
+};
 
 /** Every project a person is responsible for, most recently touched first. */
 export async function listOwnProjects(ownerId: string) {
   return db().project.findMany({
     where: { ownerId },
-    select: cardSelect,
+    select: { ...cardSelect, revision: { select: { status: true } } },
     orderBy: { updatedAt: "desc" },
   });
 }

@@ -28,6 +28,8 @@ import { searchTextOf } from "@/features/projects/search";
 import { slugCandidates } from "@/features/projects/slug";
 import { deleteFiles } from "@/features/projects/storage";
 import { awardPioneers } from "@/features/ranking/store";
+import { diffMaterial, hasChanges, type MaterialValues } from "@/features/revisions/rules";
+import { materialOf } from "@/features/revisions/store";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -101,12 +103,47 @@ export async function createProject(): Promise<void> {
   redirect(`/publicar/${project.id}`);
 }
 
+export interface SaveState extends FormState {
+  /** On a published project: the state of the proposed changes, or null when there are none. */
+  proposal?: string | null;
+}
+
+/**
+ * Keeps what the owner changed in the fields that define a published page as
+ * a proposal, apart from the page. Returns the proposal's state.
+ */
+async function saveProposal(
+  project: MaterialValues & { id: string },
+  proposed: MaterialValues,
+): Promise<string | null> {
+  const revision = await db().projectRevision.findUnique({
+    where: { projectId: project.id },
+    select: { status: true },
+  });
+  // While the team has it, the proposal is not rewritten under its eyes.
+  if (revision?.status === "pending") {
+    return "pending";
+  }
+  const changes = diffMaterial(materialOf(project), proposed);
+  if (!hasChanges(changes)) {
+    await db().projectRevision.deleteMany({ where: { projectId: project.id } });
+    return null;
+  }
+  const saved = await db().projectRevision.upsert({
+    where: { projectId: project.id },
+    create: { projectId: project.id, changes },
+    update: { changes },
+    select: { status: true },
+  });
+  return saved.status;
+}
+
 /**
  * Saves the form as it is. Nothing is required, but each answer given must be
- * valid. On a published page, the fields that need the team's review are left
- * as they are.
+ * valid. On a published page, the fields that need the team's review are kept
+ * as a proposal and the page stays as it was approved.
  */
-export async function saveProject(id: string, input: unknown): Promise<FormState> {
+export async function saveProject(id: string, input: unknown): Promise<SaveState> {
   const { project } = await ownProject(id);
   if (!project) {
     return { error: "Este projecto não existe ou não é seu." };
@@ -126,13 +163,17 @@ export async function saveProject(id: string, input: unknown): Promise<FormState
       : all;
   // What the search looks through, from the text as it will be stored.
   const searchText = searchTextOf({ ...project, ...data });
+  let proposal: string | null | undefined;
   try {
     await db().project.update({ where: { id: project.id }, data: { ...data, searchText } });
+    if (project.status === "published") {
+      proposal = await saveProposal(project, materialOf(all));
+    }
   } catch (error) {
     console.error("Could not save the project", error);
     return { error: UNKNOWN_ERROR };
   }
-  return { done: true };
+  return { done: true, proposal };
 }
 
 export interface SubmitState extends FormState {
