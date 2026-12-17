@@ -1,6 +1,7 @@
 import "server-only";
 
 import { io } from "next/cache";
+import { cache } from "react";
 
 import { type MapProject } from "@/features/map/markers";
 import { emptyProject, type ProjectValues } from "@/features/projects/schema";
@@ -53,8 +54,11 @@ export async function getProjectBySlug(
     : null;
 }
 
-/** Only what a search engine or a link preview may read: published projects. */
-export async function getPublishedSummary(slug: string) {
+/**
+ * Only what a search engine or a link preview may read: published projects.
+ * Asked for by the page's title and by its structured data: once per request.
+ */
+export const getPublishedSummary = cache(async (slug: string) => {
   await io();
   return db().project.findFirst({
     where: { slug, status: "published" },
@@ -62,8 +66,28 @@ export async function getPublishedSummary(slug: string) {
       name: true,
       tagline: true,
       slug: true,
+      description: true,
+      logoUrl: true,
+      mainCategory: true,
+      mainUrl: true,
+      upvotes: true,
+      commentCount: true,
+      publishedAt: true,
+      updatedAt: true,
       images: { orderBy: { position: "asc" }, take: 1 },
+      owner: { select: { name: true, hiddenAt: true, profile: { select: { username: true } } } },
     },
+  });
+});
+
+/** The published projects an assistant is pointed to: the most supported first. */
+export async function listForAssistants(take = 200) {
+  await io();
+  return db().project.findMany({
+    where: { status: "published", slug: { not: null } },
+    orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
+    take,
+    select: { slug: true, name: true, tagline: true, mainCategory: true },
   });
 }
 
@@ -320,6 +344,8 @@ export async function publicAddresses() {
       take: 5000,
     }),
     db().profile.findMany({
+      // A hidden profile answers "not found": it has no place in a list of what exists.
+      where: { user: { hiddenAt: null } },
       select: { username: true, updatedAt: true },
       orderBy: { createdAt: "desc" },
       take: 5000,
