@@ -185,6 +185,28 @@ was launched today.
 A project can also declare the month it became **available** ("Disponível
 desde"), shown beside the date it was published on Plura.
 
+## Creator metrics
+
+The owner of a published project sees how many people viewed its page and
+followed its links: the last 7 days on "Os meus projectos", and 7 days, 30
+days and all time on a page of its own, with visits per day, clicks per
+link and where the visits came from. Nobody else sees a project's numbers;
+the team sees the totals of the whole platform.
+
+- One visit per person per project per day, and one click per person per
+  link per day, in Luanda's days.
+- Not counted: the owner, the credited creators, the team, and programs
+  recognised by the name their browser gives (crawlers, link previews).
+- The page reports the visit itself, so a request that runs no script is
+  not a visit. The address answers the same whatever it decided.
+- No cookie and no stored address. A visitor is a keyed hash of the account,
+  or of the address and browser, made with a secret that is created each day
+  and deleted the next: nobody can be followed from one day to another.
+  People on one network with the same browser may count as one.
+- Of another site only the domain is kept as the source, never the page.
+- A visitor without an account is counted only when `CLIENT_IP_HEADER` is
+  set, because without an address to trust there is nobody to tell apart.
+
 ## Weekly ranking
 
 Each week has a ranking of the projects that announced in it. `/ranking`
