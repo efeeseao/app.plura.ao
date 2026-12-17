@@ -213,6 +213,28 @@ publicity in a few fixed spaces, all managed by the administration at
   carousel counts when it is the one showing.
 - Images are sent through UploadThing or given by an https address.
 
+## Featured projects
+
+Publishing a project is free. The one thing an owner can pay for is to have
+a published project featured for a period.
+
+- The owner asks in "Os meus projectos" with the period wanted and a note.
+  The price and the payment are settled with the team outside the site:
+  there are no prices and no online payments in the code.
+- An administrator approves the request with a first day and a number of
+  days, or refuses it with a reason. An administrator can also feature a
+  project directly, and end a feature before its last day.
+- A featured project shows in a labelled section of the home page, above
+  the lists of explore and of its own category, and its page says that it
+  pays to be featured. Every one of these carries "Em destaque · Patrocinado".
+- A feature gives no votes, never enters a ranking and never changes the
+  order of a list. With several on air, the order changes from visit to visit.
+- The owner and the team see how many people saw the feature and how many
+  clicked, counted like publicity. The owner's own views are left out.
+- When the period ends on its last day the owner gets a notification and an
+  email with what the feature reached, once. It is sent by the daily call to
+  `/api/cron/ranking` and, failing that, by the next visit to the home page.
+
 ## Favourites
 
 Anyone signed in can save a published project to a private list and come
