@@ -3,10 +3,12 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { linkFields } from "@/features/projects/links";
 import { statusLabel } from "@/features/projects/options";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ProjectEditor } from "@/features/projects/project-editor";
 import { getOwnProject, toValues } from "@/features/projects/queries";
+import { similarProjects } from "@/features/projects/similar";
 import { getRevision } from "@/features/revisions/queries";
 import { countryOptions } from "@/lib/countries";
 import { env } from "@/lib/env";
@@ -26,6 +28,13 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
   }
   // On a published project the form shows what the owner proposes, not only what is public.
   const revision = project.status === "published" ? await getRevision(project.id) : null;
+
+  const shown = { ...project, ...revision?.changes };
+  const similar = await similarProjects(
+    project,
+    linkFields.map((field) => shown[field]),
+    "owner",
+  );
 
   return (
     <>
@@ -62,6 +71,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
           self: credit.userId === user.id,
         }))}
         countries={countryOptions()}
+        similar={similar}
         uploadsEnabled={Boolean(env().UPLOADTHING_TOKEN)}
       />
     </>

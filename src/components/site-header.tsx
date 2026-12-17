@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Logo } from "@/components/brand/logo";
 import { HeaderSearch } from "@/components/header-search";
 import { Link } from "@/components/link";
+import { SiteNav, SiteNavMenu } from "@/components/site-nav";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
 import { Bell } from "@/features/notifications/bell";
@@ -26,7 +27,9 @@ async function Account() {
   if (!user.onboarded) {
     return (
       <Button asChild variant="outline">
-        <Link href="/boas-vindas">Concluir o registo</Link>
+        <Link href="/boas-vindas">
+          Concluir<span className="hidden sm:inline"> o registo</span>
+        </Link>
       </Button>
     );
   }
@@ -38,8 +41,9 @@ async function Account() {
   const staff = user.role !== "user";
   return (
     <div className="flex items-center gap-2 sm:gap-3">
-      {/* The team is here to look after the projects of others, not to publish. */}
-      <Button asChild>
+      {/* The team is here to look after the projects of others, not to publish. On a phone the
+          same link is in the account menu, and the room goes to the bell and the avatar. */}
+      <Button asChild className="hidden sm:inline-flex">
         {staff ? (
           <Link href="/admin">Administração</Link>
         ) : (
@@ -62,7 +66,7 @@ export function SiteHeader() {
         <BannerSlot />
       </Suspense>
       <header className="border-b bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:gap-4 sm:px-6">
           <div className="flex items-center gap-5 sm:gap-7">
             <Link
               href="/"
@@ -70,53 +74,10 @@ export function SiteHeader() {
             >
               <Logo interactive className="text-2xl" />
             </Link>
-            <nav aria-label="Principal">
-              <ul className="flex gap-4 text-sm font-medium sm:gap-5">
-                <li>
-                  <Link
-                    href="/projectos"
-                    className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    Explorar
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/ranking"
-                    className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    Ranking
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/anuncios"
-                    className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    Anúncios
-                  </Link>
-                </li>
-                <li className="hidden sm:block">
-                  <Link
-                    href="/projectos/categorias"
-                    className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    Categorias
-                  </Link>
-                </li>
-                <li>
-                  <Link
-                    href="/mapa"
-                    className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
-                  >
-                    Mapa
-                  </Link>
-                </li>
-              </ul>
-            </nav>
+            <SiteNav />
           </div>
           <HeaderSearch className="hidden max-w-xs flex-1 md:block" />
-          <div className="flex items-center gap-1.5">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
             <ThemeToggle />
             <Suspense
               fallback={
@@ -125,6 +86,7 @@ export function SiteHeader() {
             >
               <Account />
             </Suspense>
+            <SiteNavMenu />
           </div>
         </div>
       </header>

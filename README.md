@@ -39,6 +39,13 @@ Profile photos are stored with UploadThing. Set `UPLOADTHING_TOKEN` to
 enable uploads; without it the profile shows the photo from Google or
 GitHub, or the initial of the name.
 
+A person's badges are listed on their profile, and one of them goes beside
+their name there, in comments and on project pages. They choose which in
+the settings, or none; with nothing chosen it is the highest one they hold
+(`shownBadge` in `src/lib/badges.ts`). The badges for the order of arrival
+are given automatically. "Fundador" and "Maintainer" are given and taken
+back by an administrator under "Utilizadores", and the person is told.
+
 ## Publishing a project
 
 A member starts a project from `/projectos/meus`. It is born a private
@@ -72,6 +79,13 @@ the page:
 - A proposal that would leave the page incomplete is not sent.
 - With review off, or for a trusted creator, sending applies the changes at
   once.
+
+A project that shares a link with another one gets a warning, never a
+refusal. `linkKey` in `src/features/projects/links.ts` reduces a link to
+where it leads, so that "http", "www.", capitals, a last slash and tracking
+parameters make no difference. The owner sees the public projects with the
+same link in the editor, and the reviewer sees those and the ones waiting
+in the queue.
 
 ## Exploring projects
 
@@ -396,6 +410,20 @@ read as a comment. A team account skips the welcome steps and lands in
   transaction as the action, with who, what, why and when. The application
   has no way to change or delete an entry.
 
+### The team's numbers
+
+"Números" in the administration answers whether the directory is alive,
+over 7, 30 or 90 days. The main measure is published projects with real
+interaction: a valid support, a comment or a click on one of their links.
+Beside it are the activation funnel of new accounts, the answers to "how
+did you find us", what visitors did on project pages, and how the review
+is going. The arithmetic is in `src/features/insights/rules.ts`, and the
+page shows counts only: no name, email or text.
+
+The time to a decision runs from when a project was sent to the decision
+in the audit log. A project sent again afterwards keeps only its last
+sending date, so the earlier round is left out, not guessed.
+
 ## Feedback in the interface
 
 - A button whose action is running shows a spinner and ignores another
@@ -440,10 +468,29 @@ before anyone set one there, from `LAUNCH_AT`. `src/proxy.ts` compares it
 with the clock on every request, so the site opens by itself. The rules are
 in `src/features/launch/rules.ts`.
 
+The first creators come in earlier. An administrator invites addresses in
+"Convites", and until the opening an account can only be created for an
+invited address, by the form or through Google and GitHub
+(`maySignUp` in `src/features/launch/settings.ts`). An invited person who
+signs in uses the whole site, so the first projects are published before
+the public arrives. Taking an invitation back sends that account to the
+countdown again.
+
 [DEPLOY.md](DEPLOY.md) has the steps for production: the variables, the
 first deploy on Vercel, the domain and the scheduler. `pnpm preflight`
 checks the environment, and `/api/health` says whether the application
 reaches its database.
+
+## Terms and privacy
+
+`/termos` and `/privacidade` are written in the two pages, over one layout
+(`src/features/legal`). They describe what the code does: what is collected,
+where it is kept, who it is shared with and what deleting an account
+removes. A change to any of that means changing the text and
+`LEGAL_UPDATED` in the same commit. The contact address is `LEGAL_CONTACT`.
+
+The site sets no advertising or tracking cookies, which is why it has no
+cookie banner. Adding a third party that does would change that.
 
 ## Search engines and assistants
 

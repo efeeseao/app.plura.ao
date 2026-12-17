@@ -12,8 +12,9 @@ import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
 import { featurePeriodSchema, featureState, isOpen } from "@/features/featured/rules";
-import { launchEmail } from "@/features/launch/emails";
+import { inviteEmail, launchEmail } from "@/features/launch/emails";
 import { fromLuandaInput, isBeforeLaunch, luandaLabel, OPEN_NOW } from "@/features/launch/rules";
+import { INVITES_AT_ONCE, parseAddresses } from "@/features/launch/schema";
 import { LAUNCH_KEY, launchDate } from "@/features/launch/settings";
 import {
   announcementPublished,
@@ -27,6 +28,7 @@ import { type ReportTarget, reportTargets } from "@/features/reports/rules";
 import { changedLabels, hasChanges, readChanges } from "@/features/revisions/rules";
 import { applyRevision } from "@/features/revisions/store";
 import { recount } from "@/features/votes/store";
+import { manualBadges } from "@/lib/badges";
 import { db, patientTransaction } from "@/lib/db";
 import { EMAIL_BATCH, sendEmail, sendEmails } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -725,6 +727,72 @@ export async function setUserTrusted(_: AdminState, form: FormData): Promise<Adm
   });
 }
 
+/** Gives someone one of the badges only the team gives, or takes it back. The person is told. */
+export async function setUserBadge(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const badge = manualBadges.find((item) => item.key === form.get("badge"));
+  const grant = form.get("grant") === "true";
+  if (!id || !badge) {
+    return { error: FAILED };
+  }
+  let told: string | undefined;
+  const state = await run("change a person's badge", async () => {
+    return db().$transaction(async (tx): Promise<AdminState> => {
+      const person = await tx.user.findUnique({
+        where: { id },
+        select: {
+          name: true,
+          bannedAt: true,
+          profile: { select: { username: true, shownBadge: true } },
+          badges: { where: { badgeKey: badge.key }, select: { id: true } },
+        },
+      });
+      const held = person?.badges[0];
+      if (!person || person.bannedAt || Boolean(held) === grant) {
+        return { error: "Esta conta já está nesse estado." };
+      }
+      if (grant) {
+        await tx.userBadge.create({ data: { userId: id, badgeKey: badge.key } });
+      } else if (held) {
+        await tx.userBadge.delete({ where: { id: held.id } });
+        // A name never keeps pointing at a badge that was taken back.
+        if (person.profile?.shownBadge === badge.key) {
+          await tx.profile.update({ where: { userId: id }, data: { shownBadge: null } });
+        }
+      }
+      await record(tx, actor, {
+        action: grant ? "badge.granted" : "badge.revoked",
+        targetType: "user",
+        targetId: id,
+        targetLabel: person.name,
+        reason: badge.name,
+      });
+      told = person.profile ? `/@${person.profile.username}` : "/definicoes/perfil";
+      return {
+        done: grant ? `Distintivo ${badge.name} atribuído.` : `Distintivo ${badge.name} retirado.`,
+      };
+    }, patientTransaction);
+  });
+  if (state.done && told) {
+    try {
+      await teamDecided(
+        id,
+        grant
+          ? `A equipa da Plura atribuiu-lhe o distintivo ${badge.name}.`
+          : `A equipa da Plura retirou-lhe o distintivo ${badge.name}.`,
+        told,
+      );
+    } catch (error) {
+      console.error("Could not tell the person about the badge", error);
+    }
+  }
+  return state;
+}
+
 /** Gives someone a place in the team, or takes it away. */
 export async function setUserRole(_: AdminState, form: FormData): Promise<AdminState> {
   const actor = await staff("admin");
@@ -871,6 +939,96 @@ export async function setLaunch(_: AdminState, form: FormData): Promise<AdminSta
         ? `Abertura marcada para ${luandaLabel(moment)}, hora de Luanda. Até lá só a equipa entra.`
         : "O site está aberto a todos.",
     };
+  });
+}
+
+/**
+ * Invites addresses to come in before the site opens: the first creators.
+ * An address already invited is left as it is, and is not written to again.
+ */
+export async function inviteCreators(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const text = form.get("emails");
+  const { valid, invalid } = parseAddresses(typeof text === "string" ? text : "");
+  if (invalid.length > 0) {
+    return { error: `Não são endereços de email: ${invalid.slice(0, 5).join(", ")}.` };
+  }
+  if (valid.length === 0) {
+    return { error: "Escreva pelo menos um endereço de email." };
+  }
+  if (valid.length > INVITES_AT_ONCE) {
+    return { error: `Convide no máximo ${INVITES_AT_ONCE} endereços de cada vez.` };
+  }
+  const send = form.get("send") === "on";
+  return run("invite creators", async () => {
+    const known = await db().earlyAccess.findMany({
+      where: { email: { in: valid } },
+      select: { email: true },
+    });
+    const already = new Set(known.map((entry) => entry.email));
+    const fresh = valid.filter((email) => !already.has(email));
+    if (fresh.length === 0) {
+      return { done: "Esses endereços já estavam convidados." };
+    }
+    await db().$transaction(async (tx) => {
+      await tx.earlyAccess.createMany({
+        data: fresh.map((email) => ({ email })),
+        skipDuplicates: true,
+      });
+      await record(tx, actor, {
+        action: "setting.changed",
+        targetType: "setting",
+        targetId: "early-access",
+        targetLabel: "Convites antes da abertura",
+        reason: `${fresh.length} ${fresh.length === 1 ? "endereço convidado" : "endereços convidados"}`,
+      });
+    }, patientTransaction);
+    const count = fresh.length === 1 ? "1 convite guardado" : `${fresh.length} convites guardados`;
+    if (!send) {
+      return { done: `${count}. Não foi enviado email.` };
+    }
+    try {
+      await sendEmails(fresh.map((email) => inviteEmail(email, env().BETTER_AUTH_URL)));
+      await db().earlyAccess.updateMany({
+        where: { email: { in: fresh } },
+        data: { sentAt: new Date() },
+      });
+    } catch (error) {
+      console.error("Could not send the invitations", error);
+      // The invitations stand: the people can already create their accounts.
+      return { error: `${count}, mas o email não saiu. Avise as pessoas por outro meio.` };
+    }
+    return { done: `${count} e email enviado.` };
+  });
+}
+
+/** Takes an invitation back. An account already created stays, but no longer gets in before the opening. */
+export async function removeInvite(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = form.get("id");
+  if (typeof id !== "string" || !id) {
+    return { error: "Convite não encontrado." };
+  }
+  return run("remove an invitation", async () => {
+    await db().$transaction(async (tx) => {
+      const removed = await tx.earlyAccess.deleteMany({ where: { id } });
+      if (removed.count > 0) {
+        await record(tx, actor, {
+          action: "setting.changed",
+          targetType: "setting",
+          targetId: "early-access",
+          targetLabel: "Convites antes da abertura",
+          reason: "1 convite retirado",
+        });
+      }
+    }, patientTransaction);
+    return { done: "Convite retirado." };
   });
 }
 

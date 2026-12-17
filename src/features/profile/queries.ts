@@ -3,7 +3,7 @@ import "server-only";
 import { io } from "next/cache";
 
 import { usernameCandidates } from "@/features/profile/username";
-import { badgeCatalog, type BadgeKey, badgeKeySchema } from "@/lib/badges";
+import { type BadgeKey, heldBadges, shownBadge } from "@/lib/badges";
 import { db } from "@/lib/db";
 
 /**
@@ -76,6 +76,8 @@ export interface PublicProfile {
   memberNumber: number | null;
   memberSince: Date;
   badges: BadgeKey[];
+  /** The one shown beside the name, or null. */
+  shownBadge: BadgeKey | null;
   /** Set when the team hid this account: only its owner and the team may see the page. */
   hidden: { reason: string | null } | null;
 }
@@ -117,10 +119,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
 
   const { user } = profile;
   const onboarding = user.onboarding;
-  const badges = user.badges
-    .map((badge) => badgeKeySchema.safeParse(badge.badgeKey).data)
-    .filter((key): key is BadgeKey => key !== undefined)
-    .sort((a, b) => badgeCatalog[a].sortOrder - badgeCatalog[b].sortOrder);
+  const badges = heldBadges(user.badges.map((badge) => badge.badgeKey));
 
   return {
     userId: profile.userId,
@@ -145,5 +144,6 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
     memberNumber: onboarding?.memberNumber ?? null,
     memberSince: user.createdAt,
     badges,
+    shownBadge: shownBadge(badges, profile.shownBadge),
   };
 }

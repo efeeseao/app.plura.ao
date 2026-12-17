@@ -1,4 +1,5 @@
 import { isReadable, MAX_THREADS } from "@/features/comments/rules";
+import { type BadgeKey, shownBadgeOf } from "@/lib/badges";
 import { db } from "@/lib/db";
 
 const fullDate = new Intl.DateTimeFormat("pt-PT", {
@@ -17,7 +18,14 @@ const commentSelect = {
   editedAt: true,
   deletedAt: true,
   createdAt: true,
-  author: { select: { name: true, image: true, profile: { select: { username: true } } } },
+  author: {
+    select: {
+      name: true,
+      image: true,
+      profile: { select: { username: true, shownBadge: true } },
+      badges: { select: { badgeKey: true } },
+    },
+  },
 } as const;
 
 /** A comment as the page shows it. Nothing here is private: it all goes to the browser. */
@@ -27,7 +35,13 @@ export interface CommentView {
   body: string;
   /** "deleted" by its author, "hidden" by the team: a placeholder holds its replies. */
   state: "ok" | "deleted" | "hidden";
-  author: { name: string; image: string | null; username: string | null } | null;
+  author: {
+    name: string;
+    image: string | null;
+    username: string | null;
+    /** The badge the person shows beside their name, or null. */
+    badge: BadgeKey | null;
+  } | null;
   /** Written by the owner of the project or one of its credited creators. */
   byCreator: boolean;
   when: string;
@@ -86,6 +100,7 @@ export async function listComments(
               name: row.author.name,
               image: row.author.image,
               username: row.author.profile?.username ?? null,
+              badge: shownBadgeOf(row.author),
             }
           : null,
       byCreator: readable && row.authorId !== null && creatorIds.includes(row.authorId),

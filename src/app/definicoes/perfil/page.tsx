@@ -2,10 +2,13 @@ import { Suspense } from "react";
 
 import { Link } from "@/components/link";
 import { AvatarUploader } from "@/features/profile/avatar-uploader";
+import { BadgeChoiceForm } from "@/features/profile/badge-choice-form";
 import { ProfileForm } from "@/features/profile/profile-form";
 import { ensureProfile } from "@/features/profile/queries";
 import { SettingsFallback, SettingsSection } from "@/features/profile/settings-section";
 import { usernameLockedUntil } from "@/features/profile/username";
+import { heldBadges, shownBadge } from "@/lib/badges";
+import { db } from "@/lib/db";
 import { env } from "@/lib/env";
 import { requireOnboardedUser } from "@/lib/session";
 
@@ -15,6 +18,11 @@ async function Content() {
   const user = await requireOnboardedUser();
   const profile = await ensureProfile(user);
   const lockedUntil = usernameLockedUntil(profile.usernameChangedAt, new Date());
+  const held = heldBadges(
+    (await db().userBadge.findMany({ where: { userId: user.id }, select: { badgeKey: true } })).map(
+      (badge) => badge.badgeKey,
+    ),
+  );
 
   return (
     <>
@@ -51,6 +59,18 @@ async function Content() {
           </Link>
         </p>
       </SettingsSection>
+      {held.length > 0 && (
+        <SettingsSection
+          title="Distintivo junto ao nome"
+          lead="O distintivo que aparece ao lado do seu nome no perfil, nos comentários e nos projectos. Os outros continuam no seu perfil."
+        >
+          <BadgeChoiceForm
+            name={user.name}
+            held={held}
+            shown={shownBadge(held, profile.shownBadge)}
+          />
+        </SettingsSection>
+      )}
     </>
   );
 }

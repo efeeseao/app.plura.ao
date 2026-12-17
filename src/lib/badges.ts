@@ -3,8 +3,6 @@
  * packages/shared/src/badge-schema.ts, AGPL-3.0-only. See NOTICE.md.
  */
 
-import { z } from "zod";
-
 /**
  * The catalog of badges a person can earn. Code is the source of truth: every
  * badge is declared here and drawn by `BadgeMedal`, keyed by the same string.
@@ -99,4 +97,50 @@ export function foundingBadgeFor(membershipNumber: number): BadgeKey | null {
   return null;
 }
 
-export const badgeKeySchema = z.enum(badgeKeyValues);
+/** Whether a stored or received value names a badge of the catalogue. */
+export function isBadgeKey(value: unknown): value is BadgeKey {
+  return badgeKeyValues.some((key) => key === value);
+}
+
+/** The choice of showing no badge beside the name. */
+export const NO_BADGE = "none";
+
+/** What a person may choose to show beside their name: one of the badges, or none. */
+export function isBadgeChoice(value: unknown): value is BadgeKey | typeof NO_BADGE {
+  return value === NO_BADGE || isBadgeKey(value);
+}
+
+/** The badges only the team gives. The others follow the order of arrival. */
+export const manualBadges = badgeDefinitions.filter((badge) => badge.awardMode === "manual");
+
+/** The badges someone holds, known ones only, the highest first. */
+export function heldBadges(keys: readonly string[]): BadgeKey[] {
+  return badgeDefinitions.map((badge) => badge.key).filter((key) => keys.includes(key));
+}
+
+/**
+ * The one badge shown beside a person's name. Their choice when they still
+ * hold it, nothing when they chose none, and otherwise the highest they hold:
+ * a choice that was taken away never leaves the name pointing at nothing.
+ */
+export function shownBadge(
+  keys: readonly string[],
+  choice: string | null | undefined,
+): BadgeKey | null {
+  if (choice === NO_BADGE) {
+    return null;
+  }
+  const held = heldBadges(keys);
+  return held.find((key) => key === choice) ?? held[0] ?? null;
+}
+
+/** The same, from a person as the database gives them. */
+export function shownBadgeOf(person: {
+  badges: readonly { badgeKey: string }[];
+  profile: { shownBadge: string | null } | null;
+}): BadgeKey | null {
+  return shownBadge(
+    person.badges.map((badge) => badge.badgeKey),
+    person.profile?.shownBadge,
+  );
+}

@@ -6,6 +6,7 @@ import { type ReactNode, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Avatar } from "@/components/avatar";
+import { NameBadge } from "@/components/badge/name-badge";
 import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -273,6 +274,7 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
             ) : (
               <span className="font-semibold">{name}</span>
             )}
+            <NameBadge badgeKey={comment.author?.badge} />
             {comment.byCreator && (
               <span className="rounded-full bg-lime/60 px-2 py-0.5 text-xs font-semibold">
                 Criador

@@ -14,7 +14,9 @@ import {
   Panel,
   Tag,
 } from "@/features/admin/ui";
+import { statusLabel } from "@/features/projects/options";
 import { materialFields } from "@/features/projects/schema";
+import type { SimilarProject } from "@/features/projects/similar";
 import { fieldLabels } from "@/features/revisions/rules";
 import { categoryName } from "@/lib/categories";
 import { requireStaff } from "@/lib/session";
@@ -25,6 +27,46 @@ function shown(field: string, value: string | string[] | null | undefined) {
     field === "mainCategory" || field === "secondaryCategories" ? (categoryName(key) ?? key) : key;
   const text = Array.isArray(value) ? value.map(named).join(", ") : value ? named(value) : "";
   return text === "" ? <span className="text-muted-foreground italic">vazio</span> : text;
+}
+
+/** Other projects that share a link with the one being reviewed. For the reviewer to judge. */
+function SameLinks({ similar }: { similar: SimilarProject[] }) {
+  if (similar.length === 0) {
+    return null;
+  }
+  return (
+    <div
+      data-similar={similar.length}
+      className="mt-3 rounded-lg border border-amber-500/60 bg-amber-400/15 px-3 py-2.5 text-sm"
+    >
+      <p className="font-semibold">
+        {similar.length === 1
+          ? "Outro projecto tem um link igual."
+          : "Outros projectos têm links iguais."}
+      </p>
+      <p className="text-muted-foreground">
+        Pode ser o mesmo projecto enviado duas vezes. Links iguais não impedem a aprovação.
+      </p>
+      <ul className="mt-1.5 flex flex-col gap-1">
+        {similar.map((project) => (
+          <li key={project.id} className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            {project.status === "published" && project.slug ? (
+              <Link
+                href={`/projectos/${project.slug}`}
+                className="font-medium underline underline-offset-4"
+              >
+                {project.name}
+              </Link>
+            ) : (
+              <span className="font-medium">{project.name}</span>
+            )}
+            <Tag>{statusLabel(project.status)}</Tag>
+            {project.own && <Tag tone="warn">Da mesma pessoa</Tag>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 async function Proposals() {
@@ -86,6 +128,7 @@ async function Proposals() {
                     </div>
                   ))}
               </dl>
+              <SameLinks similar={revision.similar} />
               <Actions>
                 <DecisionForm
                   action={reviewRevision}
@@ -164,6 +207,7 @@ async function Queue() {
                   </Link>
                 </p>
               )}
+              <SameLinks similar={project.similar} />
               <Actions>
                 <DecisionForm
                   action={reviewProject}

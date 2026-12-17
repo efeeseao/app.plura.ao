@@ -43,6 +43,7 @@ import {
   type ProjectValues,
   TAGLINE_MAX,
 } from "@/features/projects/schema";
+import type { SimilarProject } from "@/features/projects/similar";
 import { cancelRevision, discardRevision, submitRevision } from "@/features/revisions/actions";
 import { categoryGroups } from "@/lib/categories";
 import { type CountryOption } from "@/lib/countries";
@@ -97,6 +98,46 @@ export interface ProjectEditorProps {
   credits: CreditRow[];
   countries: CountryOption[];
   uploadsEnabled: boolean;
+  /** Public projects that share a link with this one, as it was when the page opened. */
+  similar: SimilarProject[];
+}
+
+/** Says that a link of this project is already in the directory. A warning, never a refusal. */
+function SimilarNotice({ similar }: { similar: SimilarProject[] }) {
+  if (similar.length === 0) {
+    return null;
+  }
+  return (
+    <div
+      role="status"
+      data-similar={similar.length}
+      className="rounded-lg border border-amber-500/60 bg-amber-400/15 px-3 py-2.5 text-sm"
+    >
+      <p>
+        <span className="font-semibold">
+          {similar.length === 1
+            ? "Já há um projecto publicado com um destes links."
+            : "Já há projectos publicados com estes links."}
+        </span>{" "}
+        Se for o mesmo projecto, não o publique outra vez. Se forem projectos diferentes, pode
+        continuar: a equipa vê este aviso ao rever.
+      </p>
+      <ul className="mt-1.5 flex flex-col gap-1">
+        {similar.map((project) => (
+          <li key={project.id}>
+            <Link
+              href={`/projectos/${project.slug ?? ""}`}
+              target="_blank"
+              className="font-medium underline underline-offset-4"
+            >
+              {project.name}
+            </Link>
+            {project.own && <span className="text-muted-foreground"> (seu)</span>}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 export function ProjectEditor({
@@ -109,7 +150,9 @@ export function ProjectEditor({
   credits,
   countries,
   uploadsEnabled,
+  similar: initialSimilar,
 }: ProjectEditorProps) {
+  const [similar, setSimilar] = useState(initialSimilar);
   const form = useForm<ProjectValues, unknown, ProjectValues>({
     resolver: zodResolver(draftSchema),
     defaultValues: defaults,
@@ -164,6 +207,9 @@ export function ProjectEditor({
         saved = Boolean(state.done);
         if (state.proposal !== undefined) {
           setProposal(state.proposal);
+        }
+        if (state.similar) {
+          setSimilar(state.similar);
         }
         setSaveState(saved ? "saved" : state.fieldErrors ? "invalid" : "error");
         if (state.error) {
@@ -480,6 +526,7 @@ export function ProjectEditor({
 
           {step === 2 && (
             <>
+              <SimilarNotice similar={similar} />
               <fieldset disabled={material} className="flex min-w-0 flex-col gap-5">
                 <Field
                   label={
@@ -645,6 +692,7 @@ export function ProjectEditor({
                 <CreditsEditor projectId={projectId} credits={credits} />
               </Group>
               <Group title="Envio">
+                {!locked && <SimilarNotice similar={similar} />}
                 {locked && (
                   <p className="text-sm text-muted-foreground">
                     O projecto está em revisão. Para o editar, cancele o envio em &quot;Os meus

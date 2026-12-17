@@ -2,7 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { maintenanceIsOn } from "@/features/admin/settings";
 import { isBeforeLaunch } from "@/features/launch/rules";
-import { launchDate } from "@/features/launch/settings";
+import { hasEarlyAccess, launchDate } from "@/features/launch/settings";
 import { auth } from "@/lib/auth";
 
 /** What stays open during maintenance: signing in, the team's own pages, the notice itself and the health check. */
@@ -15,6 +15,11 @@ const OPEN = ["/manutencao", "/entrar", "/api/auth", "/admin", "/api/health"];
  */
 const OPEN_BEFORE_LAUNCH = [
   "/em-breve",
+  // Open so that the invited can create their account. Anyone else is refused by the form.
+  "/registar",
+  // Both forms open before the launch collect an email, so what is done with it must be readable.
+  "/termos",
+  "/privacidade",
   "/recuperar-palavra-passe",
   "/repor-palavra-passe",
   "/api/cron",
@@ -53,13 +58,20 @@ async function gate(): Promise<Gate> {
   return known.gate;
 }
 
-async function isStaff(request: NextRequest): Promise<boolean> {
+/** Who is asking: someone of the team, someone the team invited to come in early, or neither. */
+async function visitor(request: NextRequest): Promise<{ staff: boolean; invited: boolean }> {
   try {
     const session = await auth().api.getSession({ headers: request.headers });
-    const role = session?.user.role;
-    return !session?.user.bannedAt && (role === "admin" || role === "moderator");
+    if (!session || session.user.bannedAt) {
+      return { staff: false, invited: false };
+    }
+    const role = session.user.role;
+    if (role === "admin" || role === "moderator") {
+      return { staff: true, invited: true };
+    }
+    return { staff: false, invited: await hasEarlyAccess(session.user.email) };
   } catch {
-    return false;
+    return { staff: false, invited: false };
   }
 }
 
@@ -93,7 +105,8 @@ async function maintenance(request: NextRequest): Promise<NextResponse> {
 
 /**
  * Decides who gets in. During maintenance, and before the site opens to
- * everyone, only the team does: the rest get the notice or the countdown.
+ * everyone, only the team does, and before the opening also the creators
+ * the team invited: the rest get the notice or the countdown.
  * The opening needs nobody: once its moment passes, requests go through.
  */
 export async function proxy(request: NextRequest) {
@@ -104,11 +117,19 @@ export async function proxy(request: NextRequest) {
   const state = await gate();
   const beforeLaunch =
     isBeforeLaunch(state.launch, new Date()) && !within(pathname, OPEN_BEFORE_LAUNCH);
-  if ((!state.maintenance && !beforeLaunch) || (await isStaff(request))) {
+  if (!state.maintenance && !beforeLaunch) {
     return NextResponse.next();
   }
+  const who = await visitor(request);
+  if (who.staff) {
+    return NextResponse.next();
+  }
+  // Maintenance closes the site to the invited too: only the team works on it then.
   if (state.maintenance) {
     return maintenance(request);
+  }
+  if (who.invited) {
+    return NextResponse.next();
   }
   if (request.method !== "GET" && request.method !== "HEAD") {
     return new NextResponse("A Plura ainda não abriu.", {

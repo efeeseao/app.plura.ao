@@ -12,6 +12,7 @@ import { creditInviteEmail } from "@/features/auth/emails";
 import { UNKNOWN_ERROR } from "@/features/auth/errors";
 import { limitReached } from "@/features/auth/limiter";
 import { creditAnswered, creditInvited, projectQueued } from "@/features/notifications/events";
+import { linkFields } from "@/features/projects/links";
 import { canSubmit } from "@/features/projects/options";
 import { toValues } from "@/features/projects/queries";
 import {
@@ -26,6 +27,7 @@ import {
   publishSchema,
 } from "@/features/projects/schema";
 import { searchTextOf } from "@/features/projects/search";
+import { type SimilarProject, similarProjects } from "@/features/projects/similar";
 import { slugCandidates } from "@/features/projects/slug";
 import { deleteFiles } from "@/features/projects/storage";
 import { awardPioneers } from "@/features/ranking/store";
@@ -108,6 +110,8 @@ export async function createProject(): Promise<void> {
 export interface SaveState extends FormState {
   /** On a published project: the state of the proposed changes, or null when there are none. */
   proposal?: string | null;
+  /** Public projects that share a link with this one, for the owner to see before sending. */
+  similar?: SimilarProject[];
 }
 
 /**
@@ -175,7 +179,18 @@ export async function saveProject(id: string, input: unknown): Promise<SaveState
     console.error("Could not save the project", error);
     return { error: UNKNOWN_ERROR };
   }
-  return { done: true, proposal };
+  // A warning only. If the lookup fails, saving has still worked.
+  let similar: SimilarProject[] = [];
+  try {
+    similar = await similarProjects(
+      project,
+      linkFields.map((field) => all[field]),
+      "owner",
+    );
+  } catch (error) {
+    console.error("Could not look for projects with the same links", error);
+  }
+  return { done: true, proposal, similar };
 }
 
 export interface SubmitState extends FormState {

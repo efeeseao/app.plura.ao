@@ -3,7 +3,7 @@
 import { type OnboardingResult } from "@/features/onboarding/onboarding-success";
 import { onboardingSchema } from "@/features/onboarding/schema";
 import { ensureProfile } from "@/features/profile/queries";
-import { type BadgeKey, badgeKeySchema, foundingBadgeFor } from "@/lib/badges";
+import { type BadgeKey, foundingBadgeFor, isBadgeKey } from "@/lib/badges";
 import { db, patientTransaction } from "@/lib/db";
 import { requireUser } from "@/lib/session";
 
@@ -63,7 +63,7 @@ export async function completeOnboarding(input: unknown): Promise<CompleteOnboar
       orderBy: { awardedAt: "asc" },
     });
     const badges = held
-      .map((badge) => badgeKeySchema.safeParse(badge.badgeKey).data)
+      .map((badge) => (isBadgeKey(badge.badgeKey) ? badge.badgeKey : undefined))
       .filter((key): key is BadgeKey => key !== undefined);
 
     return {

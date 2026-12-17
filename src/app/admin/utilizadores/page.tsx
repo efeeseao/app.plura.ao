@@ -1,7 +1,13 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
-import { banUser, setUserHidden, setUserRole, setUserTrusted } from "@/features/admin/actions";
+import {
+  banUser,
+  setUserBadge,
+  setUserHidden,
+  setUserRole,
+  setUserTrusted,
+} from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminUsers } from "@/features/admin/queries";
 import { roleLabel, roleOptions } from "@/features/admin/rules";
@@ -16,6 +22,7 @@ import {
   SearchForm,
   Tag,
 } from "@/features/admin/ui";
+import { badgeCatalog, heldBadges, manualBadges } from "@/lib/badges";
 import { requireStaff } from "@/lib/session";
 
 const searchOf = (value: string | string[] | undefined) =>
@@ -68,6 +75,9 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                       {self && <Tag>A sua conta</Tag>}
                       {user.role !== "user" && <Tag tone="good">{roleLabel(user.role)}</Tag>}
                       {user.trusted && <Tag tone="good">Criador de confiança</Tag>}
+                      {heldBadges(user.badges.map((badge) => badge.badgeKey)).map((key) => (
+                        <Tag key={key}>{badgeCatalog[key].name}</Tag>
+                      ))}
                       {user.hiddenAt && !banned && <Tag tone="bad">Ocultada</Tag>}
                       {banned && <Tag tone="bad">Banida</Tag>}
                     </div>
@@ -93,6 +103,29 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                             : "Marcar como criador de confiança"
                         }
                       />
+                      <Fold summary="Distintivos">
+                        <div className="flex flex-col gap-2">
+                          {manualBadges.map((badge) => {
+                            const has = user.badges.some((held) => held.badgeKey === badge.key);
+                            return (
+                              <DecisionForm
+                                key={badge.key}
+                                action={setUserBadge}
+                                fields={{
+                                  id: user.id,
+                                  badge: badge.key,
+                                  grant: has ? "false" : "true",
+                                }}
+                                label={
+                                  has
+                                    ? `Retirar o distintivo ${badge.name}`
+                                    : `Atribuir o distintivo ${badge.name}`
+                                }
+                              />
+                            );
+                          })}
+                        </div>
+                      </Fold>
                       <Fold summary="Mudar o papel">
                         <div className="flex flex-col gap-2">
                           {roleOptions

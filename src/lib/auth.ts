@@ -2,6 +2,7 @@ import "server-only";
 
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
+import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 
 import {
@@ -10,6 +11,7 @@ import {
   verificationEmail,
 } from "@/features/auth/emails";
 import { MIN_PASSWORD_LENGTH } from "@/features/auth/schemas";
+import { maySignUp } from "@/features/launch/settings";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -74,6 +76,24 @@ function createAuth(client: ReturnType<typeof db>) {
         // Changed only by an administrator, through the administration area.
         role: { type: "string", required: false, input: false, defaultValue: "user" },
         bannedAt: { type: "date", required: false, input: false },
+      },
+    },
+
+    databaseHooks: {
+      user: {
+        create: {
+          // Before the site opens, an account exists only for an invited
+          // address, whichever way it is created: the form checks first and
+          // says why, and this catches Google and GitHub.
+          async before(user) {
+            if (!(await maySignUp(user.email))) {
+              throw new APIError("FORBIDDEN", {
+                message: "Sign-up is by invitation until launch.",
+              });
+            }
+            return { data: user };
+          },
+        },
       },
     },
 

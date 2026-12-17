@@ -13,15 +13,21 @@ import {
 } from "@/features/projects/search";
 import { db } from "@/lib/db";
 
+/** A person as a project page names them, with what it takes to know the badge beside the name. */
+const personSelect = {
+  name: true,
+  image: true,
+  profile: { select: { username: true, shownBadge: true } },
+  badges: { select: { badgeKey: true } },
+} as const;
+
 /** Everything a project page shows, whoever looks at it. */
 const pageInclude = {
   images: { orderBy: { position: "asc" } },
-  owner: { select: { name: true, image: true, profile: { select: { username: true } } } },
+  owner: { select: personSelect },
   credits: {
     orderBy: { invitedAt: "asc" },
-    include: {
-      user: { select: { name: true, image: true, profile: { select: { username: true } } } },
-    },
+    include: { user: { select: personSelect } },
   },
 } as const;
 

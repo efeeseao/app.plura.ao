@@ -14,6 +14,7 @@ import {
   signInSchema,
   signUpSchema,
 } from "@/features/auth/schemas";
+import { maySignUp } from "@/features/launch/settings";
 import { auth, enabledProviders } from "@/lib/auth";
 
 /** Where someone lands after signing in. */
@@ -43,6 +44,9 @@ function fieldErrorsOf(error: z.ZodError): Record<string, string> {
 }
 
 /** Turns a failed Better Auth call into a message. Anything unexpected is logged, not shown. */
+const NOT_INVITED =
+  "A Plura ainda não abriu. Até à abertura, só quem recebeu convite da equipa pode criar conta, com o email convidado.";
+
 function failure(error: unknown): FormState {
   if (error instanceof APIError) {
     const code = typeof error.body?.code === "string" ? error.body.code : undefined;
@@ -60,6 +64,9 @@ export async function signUp(input: unknown): Promise<FormState> {
   const limited = await limitReached("sign-up", parsed.data.email);
   if (limited) {
     return { error: limited };
+  }
+  if (!(await maySignUp(parsed.data.email))) {
+    return { error: NOT_INVITED };
   }
 
   try {

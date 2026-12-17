@@ -23,6 +23,7 @@ import { usernameLockedUntil } from "@/features/profile/username";
 import { deleteFiles } from "@/features/projects/storage";
 import { recount } from "@/features/votes/store";
 import { auth } from "@/lib/auth";
+import { isBadgeChoice, NO_BADGE } from "@/lib/badges";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -269,4 +270,30 @@ export async function deleteAccount(input: unknown): Promise<FormState> {
     ...images.map((image) => image.key),
   ]);
   redirect("/conta-apagada");
+}
+
+/** Saves which badge goes beside the person's name: one they hold, or none. */
+export async function chooseBadge(choice: unknown): Promise<FormState> {
+  const user = await requireOnboardedUser();
+  if (!isBadgeChoice(choice)) {
+    return { error: UNKNOWN_ERROR };
+  }
+  try {
+    if (choice !== NO_BADGE) {
+      const held = await db().userBadge.findUnique({
+        where: { userId_badgeKey: { userId: user.id, badgeKey: choice } },
+        select: { id: true },
+      });
+      if (!held) {
+        return { error: "Esse distintivo não é seu." };
+      }
+    }
+    await ensureProfile(user);
+    await db().profile.update({ where: { userId: user.id }, data: { shownBadge: choice } });
+  } catch (error) {
+    console.error("Could not save the badge choice", error);
+    return { error: UNKNOWN_ERROR };
+  }
+  refresh();
+  return { done: true };
 }

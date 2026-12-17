@@ -10,7 +10,7 @@ import {
   resolveLaunch,
   toLuandaInput,
 } from "@/features/launch/rules";
-import { waitlistSchema } from "@/features/launch/schema";
+import { parseAddresses, waitlistSchema } from "@/features/launch/schema";
 
 describe("parseMoment", () => {
   it("reads a moment and refuses anything else", () => {
@@ -81,6 +81,24 @@ describe("Luanda time", () => {
   });
   it("says the moment in words", () => {
     expect(luandaLabel(new Date("2027-01-15T08:00:00Z"))).toMatch(/15 de janeiro de 2027.*09:00/);
+  });
+});
+
+describe("parseAddresses", () => {
+  it("reads addresses however they are separated, tidied and without repeats", () => {
+    const { valid, invalid } = parseAddresses(
+      "Ana@Example.com, rui@example.com;\n  ana@example.com\tzita@example.co.ao",
+    );
+    expect(valid).toEqual(["ana@example.com", "rui@example.com", "zita@example.co.ao"]);
+    expect(invalid).toEqual([]);
+  });
+  it("sets apart what is not an address", () => {
+    const { valid, invalid } = parseAddresses("ana@example.com\nrui\n@example.com");
+    expect(valid).toEqual(["ana@example.com"]);
+    expect(invalid).toEqual(["rui", "@example.com"]);
+  });
+  it("finds nothing in an empty text", () => {
+    expect(parseAddresses(" \n ")).toEqual({ valid: [], invalid: [] });
   });
 });
 

@@ -166,6 +166,9 @@ model Profile {
   linkedinUrl       String?
   // Whether the public profile says which province or country the person lives in.
   showLocation      Boolean   @default(true)
+  // Which badge goes beside the person's name: one of theirs, "none", or
+  // empty for the highest one they hold (src/lib/badges.ts).
+  shownBadge        String?
   // The UploadThing key of the uploaded photo, to delete it when it is replaced.
   avatarKey         String?
   // Emails about comments: on the person's projects, and replies to what they wrote.
@@ -727,4 +730,17 @@ model WaitlistEntry {
 
   @@index([notifiedAt])
   @@map("waitlist_entry")
+}
+
+// An address the team invited to come in before the site opens: the first
+// creators, who publish so that the site does not open empty. The invitation
+// is to the address, so it exists before the person has an account.
+model EarlyAccess {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  // When the invitation email went out. Empty when the team chose not to send one.
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("early_access")
 }

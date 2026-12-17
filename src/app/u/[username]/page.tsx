@@ -12,6 +12,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { NameBadge } from "@/components/badge/name-badge";
 import { ProfileBadge } from "@/components/badge/profile-badge";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/link";
@@ -164,6 +165,16 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
           <div className="min-w-0 flex-1">
             <h1 className="font-heading text-3xl font-extrabold tracking-tight text-balance break-words">
               {profile.name}
+              {profile.shownBadge && (
+                <>
+                  {" "}
+                  <NameBadge
+                    badgeKey={profile.shownBadge}
+                    membershipNumber={profile.memberNumber ?? undefined}
+                    className="ml-1 size-[0.6em] align-middle"
+                  />
+                </>
+              )}
             </h1>
             <p className="mt-0.5 text-muted-foreground">@{profile.username}</p>
             {profile.headline && <p className="mt-3 text-lg text-pretty">{profile.headline}</p>}
