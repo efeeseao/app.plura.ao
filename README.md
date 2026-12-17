@@ -185,10 +185,27 @@ was launched today.
 A project can also declare the month it became **available** ("Disponível
 desde"), shown beside the date it was published on Plura.
 
+## Favourites
+
+Anyone signed in can save a published project to a private list and come
+back to it at `/favoritos`, ordered by when it was saved or by name and
+narrowed by category.
+
+- The button is on the project's page and, from tablet width up, beside the
+  votes on every card. An owner is not offered their own project.
+- Saving without a session leads to sign-in; once in, the project is saved
+  and the person is back on it, as with a vote.
+- The list is private. A project's owner sees only how many people saved
+  it, on the metrics page, never who.
+- Whoever saved a project is notified when it publishes an announcement.
+  Someone who also supports it is told once.
+- A saved project that stops being public leaves the list and returns to it
+  if it is published again.
+
 ## Creator metrics
 
 The owner of a published project sees how many people viewed its page and
-followed its links: the last 7 days on "Os meus projectos", and 7 days, 30
+followed its links, and how many saved it: the last 7 days on "Os meus projectos", and 7 days, 30
 days and all time on a page of its own, with visits per day, clicks per
 link and where the visits came from. Nobody else sees a project's numbers;
 the team sees the totals of the whole platform.
