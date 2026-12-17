@@ -228,6 +228,7 @@ model Project {
   commentCount        Int              @default(0)
   comments            ProjectComment[]
   badges              ProjectBadge[]
+  revision            ProjectRevision?
   rankings            RankingEntry[]
   submittedAt         DateTime?
   publishedAt         DateTime?
@@ -456,4 +457,47 @@ model ProjectBadge {
   @@unique([badgeKey, period, rank])
   @@index([projectId])
   @@map("project_badge")
+}
+
+// A report against a project or a profile. One per person and target, so
+// nobody can inflate the count. Comments have their own table.
+model Report {
+  id         String    @id @default(cuid())
+  // "project" or "profile".
+  targetType String
+  // The project's id, or the id of the user the profile belongs to.
+  targetId   String
+  reporterId String
+  reason     String
+  // What the person wanted to add, in their own words.
+  note       String?
+  createdAt  DateTime  @default(now())
+  // Set when the team has dealt with the target, whatever it decided.
+  resolvedAt DateTime?
+
+  @@unique([targetType, targetId, reporterId])
+  @@index([targetType, targetId, resolvedAt])
+  @@index([reporterId])
+  @@map("report")
+}
+
+// Changes an owner wants to make to the fields that define a published
+// project. The page stays as approved until the team accepts them. A project
+// has at most one: "draft" while the owner works on it, "pending" once sent,
+// "rejected" when the team sent it back with a note.
+model ProjectRevision {
+  id        String    @id @default(cuid())
+  projectId String    @unique
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status    String    @default("draft")
+  // Only the fields that differ from the published page, as they would be stored.
+  changes   Json
+  // Why the team sent it back. Shown to the owner only.
+  note      String?
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, sentAt])
+  @@map("project_revision")
 }

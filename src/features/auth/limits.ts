@@ -19,7 +19,9 @@ export type LimitedAction =
   | "project-vote"
   | "comment-create"
   | "comment-vote"
-  | "comment-report";
+  | "comment-report"
+  | "report-create"
+  | "revision-submit";
 
 interface ActionLimits {
   /** Attempts for one email from one address: someone mistyping their own password. */
@@ -65,6 +67,8 @@ export const limits: Record<LimitedAction, ActionLimits> = {
     ip: { window: 10 * MINUTE, max: 300 },
   },
   "comment-report": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 40 } },
+  "report-create": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
+  "revision-submit": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
   "project-vote": {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },
