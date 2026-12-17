@@ -11,7 +11,7 @@ export function CommentCount({ slug, count }: { slug: string | null; count: numb
     <Link
       href={`/projectos/${slug}#comentarios`}
       title="Comentários"
-      className="relative z-10 flex h-[4.875rem] w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border bg-background text-muted-foreground outline-none hover:border-foreground/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+      className="relative z-10 flex h-[5.125rem] w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl border bg-background text-muted-foreground outline-none hover:border-foreground/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       <HugeiconsIcon icon={Comment01Icon} className="size-5" aria-hidden="true" />
       <span className="font-heading text-sm leading-5 font-extrabold text-foreground tabular-nums">

@@ -128,7 +128,10 @@ export function VoteControl({
         </span>
         {arrow(-1)}
       </div>
-      <p role="alert" className={cn("text-xs text-destructive", bar ? "" : "max-w-28 text-center")}>
+      <p
+        role="alert"
+        className={cn("text-xs text-destructive empty:hidden", bar ? "" : "max-w-28 text-center")}
+      >
         {error}
       </p>
     </div>
