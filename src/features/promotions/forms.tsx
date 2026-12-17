@@ -5,12 +5,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/features/auth/form-parts";
-import { SelectField } from "@/features/onboarding/onboarding-flow";
 import { IMAGE_TYPES, useUploadThing } from "@/features/profile/uploadthing";
 import { type PromotionState, savePromotion, saveSponsor } from "@/features/promotions/actions";
 import { slots } from "@/features/promotions/rules";

@@ -9,17 +9,17 @@ import {
   Tick02Icon,
 } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { type Path, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { Link } from "@/components/link";
+import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Field } from "@/features/auth/form-parts";
 import { Choice } from "@/features/onboarding/choice";
-import { SelectField } from "@/features/onboarding/onboarding-flow";
 import { saveProject, submitProject } from "@/features/projects/actions";
 import { type CreditRow, CreditsEditor } from "@/features/projects/credits-editor";
 import { GalleryUploader, LogoUploader } from "@/features/projects/image-uploaders";

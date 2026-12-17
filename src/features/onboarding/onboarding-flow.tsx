@@ -1,13 +1,13 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown01Icon, ArrowLeft02Icon } from "@hugeicons/core-free-icons";
+import { ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 
+import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import { completeOnboarding } from "@/features/onboarding/actions";
 import { Choice } from "@/features/onboarding/choice";
 import { type OnboardingResult, OnboardingSuccess } from "@/features/onboarding/onboarding-success";
@@ -48,45 +48,6 @@ function Question({
       <p role="alert" className="min-h-5 text-sm font-medium text-destructive">
         {error}
       </p>
-    </div>
-  );
-}
-
-interface SelectFieldProps extends ComponentProps<"select"> {
-  label: string;
-  placeholder: string;
-  error?: string;
-  children: ReactNode;
-}
-
-export function SelectField({ label, placeholder, error, children, ...props }: SelectFieldProps) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1.5">
-      <Label htmlFor={id}>{label}</Label>
-      <div className="relative">
-        {/* The browser's own arrow sits against the edge: ours has the same room as the text. */}
-        <select
-          id={id}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${id}-error` : undefined}
-          className="h-11 w-full appearance-none truncate rounded-lg border border-input bg-background pr-10 pl-3 text-base outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive md:text-sm"
-          {...props}
-        >
-          <option value="">{placeholder}</option>
-          {children}
-        </select>
-        <HugeiconsIcon
-          icon={ArrowDown01Icon}
-          aria-hidden="true"
-          className="pointer-events-none absolute top-1/2 right-3 size-4.5 -translate-y-1/2 text-muted-foreground"
-        />
-      </div>
-      {error && (
-        <p id={`${id}-error`} className="text-sm font-medium text-destructive">
-          {error}
-        </p>
-      )}
     </div>
   );
 }

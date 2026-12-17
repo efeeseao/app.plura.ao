@@ -5,9 +5,9 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useId, useTransition } from "react";
 
+import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { SelectField } from "@/features/onboarding/onboarding-flow";
 import {
   angolaTieOptions,
   availabilityOptions,

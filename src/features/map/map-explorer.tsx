@@ -1,10 +1,11 @@
 "use client";
 
 // Adapted from the project map of Hub Digital Cabo Verde (AGPL-3.0-only).
-import Link from "next/link";
 import { useMemo, useState } from "react";
 
+import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
+import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import {
   type LngLat,
@@ -17,7 +18,6 @@ import {
   positionOf,
 } from "@/features/map/markers";
 import { type MapCamera, ProjectMap } from "@/features/map/project-map";
-import { SelectField } from "@/features/onboarding/onboarding-flow";
 import { categoryGroups } from "@/lib/categories";
 import { countryCentres } from "@/lib/country-centres";
 import { angolaBounds, provinceCentres } from "@/lib/province-centres";

@@ -2,10 +2,10 @@
 
 import { useWatch } from "react-hook-form";
 
+import { SelectField } from "@/components/select-field";
 import { SubmitButton } from "@/features/auth/form-parts";
 import { useActionForm } from "@/features/auth/use-action-form";
 import { Choice } from "@/features/onboarding/choice";
-import { SelectField } from "@/features/onboarding/onboarding-flow";
 import {
   objectiveOptions,
   profileOptions,
