@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert02Icon, Loading03Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
+import { Alert02Icon, ViewIcon, ViewOffIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type ComponentProps, type ReactNode, useId, useState } from "react";
 
@@ -94,11 +94,10 @@ export function SubmitButton({ pending, children, className, ...props }: SubmitB
     <Button
       type="submit"
       size="lg"
-      aria-disabled={pending}
+      pending={pending}
       {...props}
       className={cn("h-11 w-full", className)}
     >
-      {pending && <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />}
       {children}
     </Button>
   );
