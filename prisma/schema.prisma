@@ -234,6 +234,8 @@ model Project {
   badges              ProjectBadge[]
   revision            ProjectRevision?
   announcements       Announcement[]
+  visits              ProjectVisit[]
+  clicks              ProjectClick[]
   // "2023-03": when people could first use it, as declared. Apart from the date it came to Plura.
   availableSince      String?
   rankings            RankingEntry[]
@@ -562,4 +564,45 @@ model AnnouncementSupport {
   @@id([announcementId, userId])
   @@index([userId])
   @@map("announcement_support")
+}
+
+// One visit to a published project's page: one per visitor per day, in
+// Luanda's days. `visitor` is a keyed hash that only holds for that day (see
+// MetricSalt), so the table never holds an address, a browser or an account.
+// source: where the visit came from, such as "ranking" or "site:example.com".
+model ProjectVisit {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  day       String
+  visitor   String
+  source    String
+  createdAt DateTime @default(now())
+
+  @@id([projectId, day, visitor])
+  @@index([day])
+  @@map("project_visit")
+}
+
+// One click on one of a project's links: one per visitor per link per day.
+// link: "main", "store", "source", "demo", "docs", "other" or "video".
+model ProjectClick {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  day       String
+  visitor   String
+  link      String
+  createdAt DateTime @default(now())
+
+  @@id([projectId, day, visitor, link])
+  @@index([day])
+  @@map("project_click")
+}
+
+// The secret that turns a visitor into a hash, one per day. Yesterday's is
+// deleted, so nobody can be followed from one day to the next.
+model MetricSalt {
+  day  String @id
+  salt String
+
+  @@map("metric_salt")
 }
