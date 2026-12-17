@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Bookmark02Icon,
   FolderOpenIcon,
   Logout01Icon,
   Settings01Icon,
@@ -62,6 +63,12 @@ export function UserMenu({ name, image, username, staff = false }: UserMenuProps
             </Link>
           </DropdownMenuItem>
         )}
+        <DropdownMenuItem asChild>
+          <Link href="/favoritos">
+            <HugeiconsIcon icon={Bookmark02Icon} />
+            Favoritos
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/definicoes/perfil">
             <HugeiconsIcon icon={Settings01Icon} />
