@@ -4,6 +4,8 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { CommentCount } from "@/features/comments/comment-count";
+import { FavoriteButton } from "@/features/favorites/favorite-button";
+import { savedAmong } from "@/features/favorites/queries";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -108,7 +110,8 @@ export async function ProjectList({
   params = {},
   base,
 }: ProjectListProps) {
-  const { viewerId, votes } = await voteContext(projects.map((project) => project.id));
+  const ids = projects.map((project) => project.id);
+  const [{ viewerId, votes }, saved] = await Promise.all([voteContext(ids), savedAmong(ids)]);
   return (
     <>
       <ul className="flex flex-col gap-4">
@@ -119,6 +122,13 @@ export async function ProjectList({
               href={project.slug ? `/projectos/${project.slug}` : undefined}
               vote={
                 <>
+                  {project.ownerId !== viewerId && (
+                    <FavoriteButton
+                      projectId={project.id}
+                      projectName={project.name}
+                      saved={saved.has(project.id)}
+                    />
+                  )}
                   <CommentCount slug={project.slug} count={project.commentCount} />
                   <VoteControl
                     projectId={project.id}

@@ -9,6 +9,8 @@ import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { announcementsOf, supportContext } from "@/features/announcements/queries";
 import { Comments } from "@/features/comments/comments";
 import { listComments } from "@/features/comments/queries";
+import { FavoriteButton } from "@/features/favorites/favorite-button";
+import { savedAmong } from "@/features/favorites/queries";
 import { MetricsBeacon } from "@/features/metrics/beacon";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { statusLabel } from "@/features/projects/options";
@@ -76,6 +78,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
   ];
   const isCreator = viewer !== null && creatorIds.includes(viewer.id);
   const awards = published ? await badgesOf(project) : [];
+  const saved = published ? (await savedAmong([project.id])).has(project.id) : false;
   const announcements = published ? await announcementsOf(project.id) : [];
   const supports = await supportContext(announcements.map((announcement) => announcement.id));
   const comments = published ? await listComments(project.id, viewer?.id ?? null, creatorIds) : [];
@@ -122,6 +125,14 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
               <Button asChild variant="outline">
                 <Link href={`/publicar/${project.id}/metricas`}>Métricas</Link>
               </Button>
+            )}
+            {published && !isOwner && (
+              <FavoriteButton
+                variant="button"
+                projectId={project.id}
+                projectName={project.name}
+                saved={saved}
+              />
             )}
             <CopyLinkButton />
             {published && !isCreator && (
