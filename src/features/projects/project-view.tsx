@@ -1,10 +1,11 @@
 import { ArrowUpRight01Icon, Calendar03Icon, Location01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { type ReactNode } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
+import { RemoteImage } from "@/components/remote-image";
 import { Button } from "@/components/ui/button";
 import { formatMonth } from "@/features/announcements/rules";
 import { linkOfField, type MetricLink } from "@/features/metrics/rules";
@@ -177,10 +178,14 @@ export function ProjectView({ project }: { project: OwnProject }) {
 
       {cover && (
         <div className="flex flex-col gap-3">
-          {/* eslint-disable-next-line @next/next/no-img-element -- uploaded through Plura */}
-          <img
+          {/* The main picture of the page: fetched first, at the width of the column. */}
+          <RemoteImage
             src={cover.url}
             alt={`Imagem de ${name}`}
+            width={1280}
+            height={720}
+            sizes="(min-width: 1024px) 720px, 100vw"
+            priority
             className="aspect-video w-full rounded-xl border bg-muted object-cover"
           />
           {gallery.length > 0 && (
@@ -193,11 +198,12 @@ export function ProjectView({ project }: { project: OwnProject }) {
                     rel="noopener noreferrer"
                     className="block rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
-                    {/* eslint-disable-next-line @next/next/no-img-element -- uploaded through Plura */}
-                    <img
+                    <RemoteImage
                       src={image.url}
                       alt={`Imagem ${index + 2} de ${name} (abre noutro separador)`}
-                      loading="lazy"
+                      width={320}
+                      height={180}
+                      sizes="(min-width: 640px) 140px, 33vw"
                       className="aspect-video w-full rounded-lg border bg-muted object-cover"
                     />
                   </a>

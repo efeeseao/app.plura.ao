@@ -1,8 +1,9 @@
 import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { io } from "next/cache";
-import Link from "next/link";
 
+import { Link } from "@/components/link";
+import { RemoteImage } from "@/components/remote-image";
 import { Carousel } from "@/features/promotions/carousel";
 import {
   categorySponsors,
@@ -101,11 +102,12 @@ export function PromotionCard({
       )}
     >
       {promotion.imageUrl && (
-        // eslint-disable-next-line @next/next/no-img-element -- chosen by the team, from any https address
-        <img
+        <RemoteImage
           src={promotion.imageUrl}
           alt=""
-          loading="lazy"
+          width={compact ? 640 : 64}
+          height={compact ? 360 : 64}
+          sizes={compact ? "(min-width: 1024px) 300px, 100vw" : undefined}
           className={cn(
             "shrink-0 rounded-xl border object-cover",
             compact ? "aspect-[16/9] w-full" : "size-16",
@@ -166,11 +168,11 @@ export function SponsorMark({ sponsor, large = false }: { sponsor: SponsorView; 
       className="inline-flex items-center rounded-md font-heading font-bold text-foreground outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
     >
       {sponsor.logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element -- chosen by the team, from any https address
-        <img
+        <RemoteImage
           src={sponsor.logoUrl}
           alt={sponsor.name}
-          loading="lazy"
+          width={large ? 240 : 140}
+          height={large ? 48 : 28}
           className={cn("w-auto object-contain", large ? "h-12" : "h-7")}
         />
       ) : (

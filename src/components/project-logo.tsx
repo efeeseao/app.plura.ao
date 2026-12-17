@@ -1,3 +1,4 @@
+import { RemoteImage } from "@/components/remote-image";
 import { cn } from "@/lib/utils";
 
 const tints = [
@@ -35,9 +36,13 @@ export function ProjectLogo({ name, logoUrl, className }: ProjectLogoProps) {
       )}
     >
       {logoUrl ? (
-        // Uploaded through Plura at a small size: no need for the image optimiser.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt="" className="size-full object-cover" />
+        <RemoteImage
+          src={logoUrl}
+          alt=""
+          width={80}
+          height={80}
+          className="size-full object-cover"
+        />
       ) : (
         label.charAt(0).toUpperCase()
       )}

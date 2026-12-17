@@ -1,13 +1,16 @@
+import { RemoteImage } from "@/components/remote-image";
 import { cn } from "@/lib/utils";
 
 interface AvatarProps {
   name: string;
   image: string | null;
+  /** The largest size it is shown at, in CSS pixels, when the class makes it bigger than usual. */
+  size?: number;
   className?: string;
 }
 
 /** Someone's photo, or the initial of their name when there is none. Decorative: the name is next to it. */
-export function Avatar({ name, image, className }: AvatarProps) {
+export function Avatar({ name, image, size = 48, className }: AvatarProps) {
   const initial = name.trim().charAt(0).toUpperCase() || "?";
   return (
     <span
@@ -18,10 +21,13 @@ export function Avatar({ name, image, className }: AvatarProps) {
       )}
     >
       {image ? (
-        // Photos come from Google, GitHub or the upload storage, at sizes
-        // already small: no need to send them through the image optimiser.
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={image} alt="" referrerPolicy="no-referrer" className="size-full object-cover" />
+        <RemoteImage
+          src={image}
+          alt=""
+          width={size}
+          height={size}
+          className="size-full object-cover"
+        />
       ) : (
         initial
       )}

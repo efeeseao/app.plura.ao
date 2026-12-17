@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+import { imageHosts } from "./src/lib/image-hosts";
+
 const isDev = process.env.NODE_ENV === "development";
 
 /**
@@ -51,7 +53,23 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  // Crawlers that read only the first HTML and run no script get the title
+  // and description in <head> from the start. Setting this replaces the
+  // framework's own list, so that list is repeated here, followed by the
+  // assistants that fetch pages to answer people.
+  htmlLimitedBots:
+    /[\w-]-Google|Google-[\w-]|Chrome-Lighthouse|Slurp|DuckDuckBot|baiduspider|yandex|sogou|bitlybot|tumblr|vkShare|quora link preview|redditbot|ia_archiver|Bingbot|BingPreview|applebot|facebookexternalhit|facebookcatalog|Twitterbot|LinkedInBot|Slackbot|Discordbot|WhatsApp|SkypeUriPreview|Yeti|googleweblight|OAI-SearchBot|ChatGPT-User|Claude-SearchBot|Claude-User|PerplexityBot|Perplexity-User|DuckAssistBot|MistralAI-User/i,
   partialPrefetching: true,
+  // Uploaded pictures are sent at the size they are shown, in AVIF or WebP.
+  // Only from the hosts listed: resizing means this server fetching them.
+  images: {
+    remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
+    formats: ["image/avif", "image/webp"],
+    // What is uploaded never changes at the same address, so a resized copy keeps for a month.
+    minimumCacheTTL: 2_678_400,
+    deviceSizes: [360, 640, 828, 1080, 1280],
+    imageSizes: [48, 64, 96, 128, 160, 256, 320],
+  },
   // Do not announce which framework serves the site.
   poweredByHeader: false,
   // The public address of a profile is /@username. A folder cannot start

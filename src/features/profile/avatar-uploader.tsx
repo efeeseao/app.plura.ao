@@ -48,7 +48,7 @@ export function AvatarUploader({ name, image, enabled }: AvatarUploaderProps) {
 
   return (
     <div className="flex items-center gap-4">
-      <Avatar name={name} image={image} className="size-20 text-3xl" />
+      <Avatar name={name} image={image} size={96} className="size-20 text-3xl" />
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap gap-2">
           <input

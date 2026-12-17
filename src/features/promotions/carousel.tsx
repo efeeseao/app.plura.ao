@@ -4,6 +4,7 @@ import { ArrowLeft01Icon, ArrowRight01Icon, PauseIcon, PlayIcon } from "@hugeico
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 
+import { RemoteImage } from "@/components/remote-image";
 import { cn } from "@/lib/utils";
 
 export interface Slide {
@@ -107,10 +108,12 @@ export function Carousel({ slides }: { slides: Slide[] }) {
             </a>
           </p>
         </div>
-        {/* eslint-disable-next-line @next/next/no-img-element -- chosen by the team, from any https address */}
-        <img
+        <RemoteImage
           src={current.imageUrl}
           alt=""
+          width={640}
+          height={360}
+          sizes="(min-width: 640px) 420px, 100vw"
           className="order-first aspect-[16/9] size-full object-cover sm:order-none sm:aspect-auto sm:max-h-64"
         />
       </div>
