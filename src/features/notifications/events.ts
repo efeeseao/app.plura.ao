@@ -3,6 +3,7 @@ import "server-only";
 import { commentText, reportText, voteText } from "@/features/notifications/rules";
 import { notify, notifyGrouped, staffIds } from "@/features/notifications/store";
 import { db } from "@/lib/db";
+import { projectBadgeCatalog, type ProjectBadgeKey } from "@/lib/project-badges";
 
 /** Someone commented on a project or answered a comment. */
 export async function commentPosted(
@@ -106,5 +107,44 @@ export async function commentReported(commentId: string, projectName: string, re
     });
   } catch (error) {
     console.error("Could not notify the team about a report", error);
+  }
+}
+
+/** A project earned a badge. Its owner is told, with the week when there is one. */
+export async function projectBadgeEarned(
+  ownerId: string,
+  award: { badgeKey: ProjectBadgeKey; project: string; slug: string | null; period: string | null },
+) {
+  const { name } = projectBadgeCatalog[award.badgeKey];
+  await notify([ownerId], {
+    kind: "badge",
+    text: `O projecto ${award.project} ganhou o distintivo "${name}".`,
+    href: award.slug ? `/projectos/${award.slug}#conquistas` : "/projectos/meus",
+  });
+}
+
+/** A vote took a project past one or more support marks. */
+export async function milestonesEarned(projectId: string, badgeKeys: ProjectBadgeKey[]) {
+  if (badgeKeys.length === 0) {
+    return;
+  }
+  try {
+    const project = await db().project.findUnique({
+      where: { id: projectId },
+      select: { ownerId: true, name: true, slug: true },
+    });
+    if (!project) {
+      return;
+    }
+    for (const badgeKey of badgeKeys) {
+      await projectBadgeEarned(project.ownerId, {
+        badgeKey,
+        project: project.name,
+        slug: project.slug,
+        period: null,
+      });
+    }
+  } catch (error) {
+    console.error("Could not notify about a support badge", error);
   }
 }
