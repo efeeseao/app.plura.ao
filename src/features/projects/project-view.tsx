@@ -234,8 +234,12 @@ export function ProjectView({ project }: { project: OwnProject }) {
             {base && (
               <div>
                 <dt className="text-sm text-muted-foreground">Base</dt>
-                <dd className="flex items-center gap-1.5 font-medium">
-                  <HugeiconsIcon icon={Location01Icon} className="size-4.5 shrink-0" />
+                <dd className="flex items-start gap-1.5 font-medium">
+                  {/* Level with the first line, however many lines the address takes. */}
+                  <HugeiconsIcon
+                    icon={Location01Icon}
+                    className="mt-[0.1875rem] size-4.5 shrink-0"
+                  />
                   {base}
                 </dd>
               </div>
