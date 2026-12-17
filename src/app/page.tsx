@@ -12,6 +12,7 @@ import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
 import { FeaturedSection } from "@/features/featured/display";
+import { featuredAmong } from "@/features/featured/queries";
 import { ensureFeaturesClosed } from "@/features/featured/store";
 import { labelOf, requestOptions } from "@/features/projects/options";
 import { ProjectRow } from "@/features/projects/project-row";
@@ -38,6 +39,7 @@ function ProjectSection({
   ranked = false,
   context,
   saved,
+  featured,
   more,
 }: {
   title: string;
@@ -48,6 +50,8 @@ function ProjectSection({
   context: VoteContext;
   /** The projects of this list the person looking has saved. */
   saved: Set<string>;
+  /** The projects of this list that are in the featured spaces right now. */
+  featured: Set<string>;
   /** A link under the list to the rest of it. */
   more?: { href: string; label: string };
 }) {
@@ -62,6 +66,7 @@ function ProjectSection({
             <ProjectRow
               project={project}
               rank={ranked ? index + 1 : undefined}
+              featured={featured.has(project.id)}
               vote={
                 <>
                   {project.ownerId !== context.viewerId && (
@@ -116,10 +121,11 @@ async function Projects() {
       </section>
     );
   }
-  const [context, saved, supports] = await Promise.all([
+  const [context, saved, supports, featured] = await Promise.all([
     voteContext([...top, ...recent].map((project) => project.id)),
     savedAmong([...top, ...recent].map((project) => project.id)),
     supportContext(announcements.map((announcement) => announcement.id)),
+    featuredAmong([...top, ...recent].map((project) => project.id)),
   ]);
   return (
     <>
@@ -181,6 +187,7 @@ async function Projects() {
           ranked
           context={context}
           saved={saved}
+          featured={featured}
           more={{ href: exploreHref({ ordem: "apoiados" }), label: "Ver todos por apoios" }}
         />
       )}
@@ -190,6 +197,7 @@ async function Projects() {
           projects={recent}
           context={context}
           saved={saved}
+          featured={featured}
           more={{ href: "/projectos", label: "Ver todos os projectos" }}
         />
       )}

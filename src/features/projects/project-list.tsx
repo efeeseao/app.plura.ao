@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
+import { FeaturedMark } from "@/features/featured/mark";
+import { featuredAmong } from "@/features/featured/queries";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -119,7 +121,11 @@ export async function ProjectList({
   // After the third project, or at the end of a shorter list.
   const promotionAfter = Math.min(projects.length, 3) - 1;
   const ids = projects.map((project) => project.id);
-  const [{ viewerId, votes }, saved] = await Promise.all([voteContext(ids), savedAmong(ids)]);
+  const [{ viewerId, votes }, saved, featured] = await Promise.all([
+    voteContext(ids),
+    savedAmong(ids),
+    featuredAmong(ids),
+  ]);
   return (
     <>
       <ul className="flex flex-col gap-4">
@@ -129,6 +135,7 @@ export async function ProjectList({
               <ProjectCard
                 project={project}
                 href={project.slug ? `/projectos/${project.slug}` : undefined}
+                aside={featured.has(project.id) ? <FeaturedMark /> : undefined}
                 vote={
                   <>
                     {project.ownerId !== viewerId && (

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { type ReactNode } from "react";
 
 import { ProjectLogo } from "@/components/project-logo";
+import { FeaturedMark } from "@/features/featured/mark";
 import { StageBadge } from "@/features/projects/badges";
 import { labelOf, stageOptions } from "@/features/projects/options";
 import { type ProjectRowData } from "@/features/projects/queries";
@@ -28,8 +29,11 @@ export function ProjectRow({
   project,
   rank,
   vote,
+  featured = false,
 }: {
   project: ProjectRowData;
+  /** In the featured spaces right now: the name carries a mark saying so. */
+  featured?: boolean;
   /** The place in a ranking, when the list is one. */
   rank?: number;
   vote?: ReactNode;
@@ -53,6 +57,12 @@ export function ProjectRow({
             {rank !== undefined && <span className="tabular-nums">{rank}. </span>}
             {project.name}
           </Link>
+          {featured && (
+            <>
+              {" "}
+              <FeaturedMark />
+            </>
+          )}
         </h3>
         {project.tagline && (
           <p className="text-pretty break-words text-muted-foreground">{project.tagline}</p>

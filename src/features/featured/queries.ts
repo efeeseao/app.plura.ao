@@ -44,6 +44,19 @@ export async function runningFeatureOf(projectId: string) {
   });
 }
 
+/** Which of these projects are in the featured spaces right now. */
+export async function featuredAmong(projectIds: string[]): Promise<Set<string>> {
+  if (projectIds.length === 0) {
+    return new Set();
+  }
+  await io();
+  const rows = await db().feature.findMany({
+    where: { projectId: { in: projectIds }, ...running(new Date()) },
+    select: { projectId: true },
+  });
+  return new Set(rows.map((row) => row.projectId));
+}
+
 /** Everything an owner asked for or was given for a project, newest first. */
 export async function featuresOf(projectId: string) {
   return db().feature.findMany({
