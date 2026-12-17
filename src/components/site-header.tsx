@@ -8,6 +8,8 @@ import { UserMenu } from "@/components/user-menu";
 import { Bell } from "@/features/notifications/bell";
 import { bellFor } from "@/features/notifications/queries";
 import { ensureProfile } from "@/features/profile/queries";
+import { Celebrations } from "@/features/project-badges/celebrations";
+import { pendingCelebrations } from "@/features/project-badges/queries";
 import { getCurrentUser } from "@/lib/session";
 
 async function Account() {
@@ -26,7 +28,11 @@ async function Account() {
       </Button>
     );
   }
-  const [profile, bell] = await Promise.all([ensureProfile(user), bellFor(user.id)]);
+  const [profile, bell, celebrations] = await Promise.all([
+    ensureProfile(user),
+    bellFor(user.id),
+    pendingCelebrations(user.id),
+  ]);
   const staff = user.role !== "user";
   return (
     <div className="flex items-center gap-2 sm:gap-3">
@@ -39,6 +45,8 @@ async function Account() {
         )}
       </Button>
       <Bell unread={bell.unread} latest={bell.latest} />
+      {/* Over the whole site, on the first visit after a project of theirs earns a badge. */}
+      <Celebrations items={celebrations} />
       <UserMenu name={user.name} image={user.image} username={profile.username} staff={staff} />
     </div>
   );

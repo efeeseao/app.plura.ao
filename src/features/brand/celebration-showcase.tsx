@@ -212,8 +212,8 @@ export function CelebrationShowcase() {
       </div>
 
       <p className="text-sm text-muted-foreground">
-        As pré-visualizações usam dados de exemplo e não guardam nada. Estes momentos ainda não
-        estão ligados ao produto: entram com os fluxos de registo e de publicação.
+        As pré-visualizações usam dados de exemplo e não guardam nada. A conquista de projecto
+        aparece assim a quem publicou, na primeira visita depois de o projecto ganhar uma placa.
       </p>
 
       {showingProject && (
