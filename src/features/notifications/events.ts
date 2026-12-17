@@ -148,3 +148,38 @@ export async function milestonesEarned(projectId: string, badgeKeys: ProjectBadg
     console.error("Could not notify about a support badge", error);
   }
 }
+
+/** A project or a profile was reported. The team is told, once per target while unread. */
+export async function targetReported(
+  targetType: "project" | "profile",
+  targetId: string,
+  label: string,
+  reportedBy: string,
+) {
+  try {
+    const what = targetType === "project" ? `O projecto ${label}` : `O perfil de ${label}`;
+    await notifyGrouped(await staffIds(reportedBy), {
+      kind: "report",
+      groupKey: `report:${targetType}:${targetId}`,
+      href: "/admin/denuncias",
+      countSince: () => db().report.count({ where: { targetType, targetId, resolvedAt: null } }),
+      text: (count) =>
+        count === 1 ? `${what} foi denunciado.` : `${what} foi denunciado ${count} vezes.`,
+    });
+  } catch (error) {
+    console.error("Could not notify the team about a report", error);
+  }
+}
+
+/** An owner sent changes to a published project for review. */
+export async function revisionQueued(project: { name: string }, sentBy: string) {
+  try {
+    await notify(await staffIds(sentBy), {
+      kind: "queue",
+      text: `Há uma proposta de alteração ao projecto ${project.name}.`,
+      href: "/admin/revisao",
+    });
+  } catch (error) {
+    console.error("Could not notify the team about a proposal", error);
+  }
+}

@@ -20,6 +20,7 @@ import {
 import { looksLikeSlug } from "@/features/projects/slug";
 import { Achievements } from "@/features/ranking/achievements";
 import { badgesOf } from "@/features/ranking/queries";
+import { ReportButton } from "@/features/reports/report-button";
 import { supportersOf, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { getCurrentUser } from "@/lib/session";
@@ -108,6 +109,14 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
               </Button>
             )}
             <CopyLinkButton />
+            {published && !isCreator && (
+              <ReportButton
+                targetType="project"
+                targetId={project.id}
+                signedIn={viewer?.onboarded === true}
+                signInHref={viewer ? "/boas-vindas" : "/entrar"}
+              />
+            )}
           </div>
           {supporters.length > 0 && (
             <section>

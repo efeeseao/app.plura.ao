@@ -23,6 +23,7 @@ import { getPublicProfile, type PublicProfile } from "@/features/profile/queries
 import { USERNAME_MAX } from "@/features/profile/username";
 import { ProjectList } from "@/features/projects/project-list";
 import { listPublishedProjectsOf, listSupportedProjects } from "@/features/projects/queries";
+import { ReportButton } from "@/features/reports/report-button";
 import { provinces } from "@/lib/provinces";
 import { getCurrentUser } from "@/lib/session";
 
@@ -72,11 +73,18 @@ const links = [
   { field: "linkedinUrl", label: "LinkedIn", icon: Linkedin01Icon },
 ] as const;
 
-/** Shown only to the owner of the profile. */
-async function OwnerActions({ userId }: { userId: string }) {
+/** The owner edits the profile; anyone else can report it. */
+async function ViewerActions({ userId }: { userId: string }) {
   const user = await getCurrentUser();
   if (user?.id !== userId) {
-    return null;
+    return (
+      <ReportButton
+        targetType="profile"
+        targetId={userId}
+        signedIn={user?.onboarded === true}
+        signInHref={user ? "/boas-vindas" : "/entrar"}
+      />
+    );
   }
   return (
     <Button asChild>
@@ -149,10 +157,10 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
             )}
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            <Suspense fallback={null}>
-              <OwnerActions userId={profile.userId} />
-            </Suspense>
             <CopyLinkButton />
+            <Suspense fallback={null}>
+              <ViewerActions userId={profile.userId} />
+            </Suspense>
           </div>
         </div>
 
