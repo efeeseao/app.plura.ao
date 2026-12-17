@@ -1,7 +1,7 @@
 import { GithubIcon, GoogleIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
-import { Button } from "@/components/ui/button";
+import { FormButton } from "@/components/form-button";
 import { signInWithProvider } from "@/features/auth/actions";
 
 const providers = [
@@ -18,9 +18,8 @@ export function ProviderButtons() {
     <>
       <form action={signInWithProvider} className="grid grid-cols-2 gap-2">
         {providers.map((provider) => (
-          <Button
+          <FormButton
             key={provider.id}
-            type="submit"
             name="provider"
             value={provider.id}
             variant="outline"
@@ -30,7 +29,7 @@ export function ProviderButtons() {
             <HugeiconsIcon icon={provider.icon} />
             <span className="sr-only">Continuar com </span>
             {provider.name}
-          </Button>
+          </FormButton>
         ))}
       </form>
       <p className="flex items-center gap-3 text-xs text-muted-foreground before:h-px before:flex-1 before:bg-border after:h-px after:flex-1 after:bg-border">

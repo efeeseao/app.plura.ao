@@ -3,6 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useState } from "react";
 import { type DefaultValues, type FieldValues, type Path, useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { type z } from "zod";
 
 import { type FormState } from "@/features/auth/actions";
@@ -10,12 +11,14 @@ import { type FormState } from "@/features/auth/actions";
 /**
  * A form checked in the browser with a Zod schema and then sent to a Server
  * Action that checks it again. The action's answer comes back as field
- * errors, a form error, or `done`.
+ * errors, a form error, or `done`. A form error shows as a toast, and so
+ * does `saved` when the action worked.
  */
 export function useActionForm<Input extends FieldValues, Output>(
   schema: z.ZodType<Output, Input>,
   action: (input: Output) => Promise<FormState>,
   defaultValues: DefaultValues<Input>,
+  options: { saved?: string } = {},
 ) {
   const form = useForm<Input, unknown, Output>({
     resolver: zodResolver(schema),
@@ -35,6 +38,11 @@ export function useActionForm<Input extends FieldValues, Output>(
     }
     setFormError(state.error);
     setDone(Boolean(state.done));
+    if (state.error) {
+      toast.error(state.error);
+    } else if (state.done && options.saved) {
+      toast.success(options.saved);
+    }
   });
 
   return {

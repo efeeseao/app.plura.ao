@@ -4,14 +4,14 @@ import Link from "next/link";
 
 import { buttonVariants } from "@/components/ui/button";
 import { resetPassword } from "@/features/auth/actions";
-import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
+import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { Notice } from "@/features/auth/notice";
 import { MIN_PASSWORD_LENGTH, resetPasswordSchema } from "@/features/auth/schemas";
 import { useActionForm } from "@/features/auth/use-action-form";
 import { cn } from "@/lib/utils";
 
 export function ResetPasswordForm({ token }: { token: string }) {
-  const { register, errors, pending, formError, done, onSubmit } = useActionForm(
+  const { register, errors, pending, done, onSubmit } = useActionForm(
     resetPasswordSchema,
     resetPassword,
     { token, password: "" },
@@ -40,7 +40,6 @@ export function ResetPasswordForm({ token }: { token: string }) {
         error={errors.password?.message}
         {...register("password")}
       />
-      <FormError>{formError}</FormError>
       <SubmitButton pending={pending}>Guardar palavra-passe</SubmitButton>
     </form>
   );

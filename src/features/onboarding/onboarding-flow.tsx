@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowDown01Icon, ArrowLeft02Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { ArrowDown01Icon, ArrowLeft02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type ComponentProps, type ReactNode, useEffect, useId, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
@@ -359,8 +359,7 @@ export function OnboardingFlow({ user, countries }: OnboardingFlowProps) {
         ) : (
           <span />
         )}
-        <Button type="submit" size="lg" className="h-11 min-w-32" aria-disabled={isSubmitting}>
-          {isSubmitting && <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />}
+        <Button type="submit" size="lg" className="h-11 min-w-32" pending={isSubmitting}>
           {step === LAST_STEP ? "Concluir" : "Continuar"}
         </Button>
       </div>

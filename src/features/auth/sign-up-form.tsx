@@ -1,13 +1,13 @@
 "use client";
 
 import { signUp } from "@/features/auth/actions";
-import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
+import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { Notice } from "@/features/auth/notice";
 import { MIN_PASSWORD_LENGTH, signUpSchema } from "@/features/auth/schemas";
 import { useActionForm } from "@/features/auth/use-action-form";
 
 export function SignUpForm() {
-  const { register, getValues, errors, pending, formError, done, onSubmit } = useActionForm(
+  const { register, getValues, errors, pending, done, onSubmit } = useActionForm(
     signUpSchema,
     signUp,
     { name: "", email: "", password: "" },
@@ -50,7 +50,6 @@ export function SignUpForm() {
         error={errors.password?.message}
         {...register("password")}
       />
-      <FormError>{formError}</FormError>
       <SubmitButton pending={pending}>Criar conta</SubmitButton>
     </form>
   );

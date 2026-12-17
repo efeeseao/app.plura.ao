@@ -1,13 +1,13 @@
 "use client";
 
 import { requestPasswordReset } from "@/features/auth/actions";
-import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
+import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { Notice } from "@/features/auth/notice";
 import { requestResetSchema } from "@/features/auth/schemas";
 import { useActionForm } from "@/features/auth/use-action-form";
 
 export function RequestResetForm() {
-  const { register, getValues, errors, pending, formError, done, onSubmit } = useActionForm(
+  const { register, getValues, errors, pending, done, onSubmit } = useActionForm(
     requestResetSchema,
     requestPasswordReset,
     { email: "" },
@@ -34,7 +34,6 @@ export function RequestResetForm() {
         error={errors.email?.message}
         {...register("email")}
       />
-      <FormError>{formError}</FormError>
       <SubmitButton pending={pending}>Enviar link</SubmitButton>
     </form>
   );

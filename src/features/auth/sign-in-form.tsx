@@ -3,12 +3,12 @@
 import Link from "next/link";
 
 import { signIn } from "@/features/auth/actions";
-import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
+import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { signInSchema } from "@/features/auth/schemas";
 import { useActionForm } from "@/features/auth/use-action-form";
 
 export function SignInForm() {
-  const { register, errors, pending, formError, onSubmit } = useActionForm(signInSchema, signIn, {
+  const { register, errors, pending, onSubmit } = useActionForm(signInSchema, signIn, {
     email: "",
     password: "",
   });
@@ -40,7 +40,6 @@ export function SignInForm() {
         }
         {...register("password")}
       />
-      <FormError>{formError}</FormError>
       <SubmitButton pending={pending}>Entrar</SubmitButton>
     </form>
   );
