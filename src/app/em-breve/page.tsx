@@ -66,9 +66,13 @@ export default function ComingSoon() {
         </section>
       </main>
       <p className="text-center text-sm text-muted-foreground">
-        É da equipa?{" "}
+        É da equipa ou recebeu convite?{" "}
         <Link href="/entrar" className="underline underline-offset-4 hover:text-foreground">
           Entrar
+        </Link>{" "}
+        ou{" "}
+        <Link href="/registar" className="underline underline-offset-4 hover:text-foreground">
+          criar conta
         </Link>
       </p>
     </div>
