@@ -183,3 +183,50 @@ export async function revisionQueued(project: { name: string }, sentBy: string) 
     console.error("Could not notify the team about a proposal", error);
   }
 }
+
+/** An owner sent an announcement for review. */
+export async function announcementQueued(project: { name: string }, sentBy: string) {
+  try {
+    await notify(await staffIds(sentBy), {
+      kind: "queue",
+      text: `O projecto ${project.name} enviou um anúncio para revisão.`,
+      href: "/admin/anuncios",
+    });
+  } catch (error) {
+    console.error("Could not notify the team about an announcement", error);
+  }
+}
+
+/**
+ * An announcement went public: the people who support the project are told.
+ * Only those whose vote in favour still counts, and never the owner.
+ */
+export async function announcementPublished(announcement: {
+  title: string;
+  project: { id: string; name: string; slug: string | null; ownerId: string };
+}) {
+  try {
+    const { project } = announcement;
+    const supporters = await db().projectVote.findMany({
+      where: {
+        projectId: project.id,
+        value: 1,
+        valid: true,
+        userId: { not: project.ownerId },
+        user: { bannedAt: null },
+      },
+      select: { userId: true },
+      take: 5000,
+    });
+    await notify(
+      supporters.map((vote) => vote.userId),
+      {
+        kind: "announcement",
+        text: `${project.name}, que você apoia, anunciou: ${announcement.title}`,
+        href: project.slug ? `/projectos/${project.slug}#anuncios` : "/anuncios",
+      },
+    );
+  } catch (error) {
+    console.error("Could not notify supporters about an announcement", error);
+  }
+}
