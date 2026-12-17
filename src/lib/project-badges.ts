@@ -46,7 +46,7 @@ export interface ProjectBadgeDefinition {
 export const WEEKLY_BADGE_MIN_UPVOTES = 5;
 
 /** The first projects published on Plura earn the pioneer plaque, numbered. */
-export const PIONEER_PROJECT_LIMIT = 50;
+export const PIONEER_PROJECT_LIMIT = 100;
 
 export const upvoteMilestones = [
   { key: "upvotes-10", threshold: 10 },

@@ -227,6 +227,8 @@ model Project {
   // How many comments people can read: recounted whenever one changes.
   commentCount        Int              @default(0)
   comments            ProjectComment[]
+  badges              ProjectBadge[]
+  rankings            RankingEntry[]
   submittedAt         DateTime?
   publishedAt         DateTime?
   createdAt           DateTime         @default(now())
@@ -400,4 +402,58 @@ model Notification {
   @@index([userId, readAt])
   @@index([userId, updatedAt])
   @@map("notification")
+}
+
+// One week of the ranking, written when it closes. From then on it is a
+// record: nothing recounts it, whatever happens to its projects afterwards.
+model RankingWeek {
+  // The ISO week in Luanda time, such as "2026-W51".
+  key      String         @id
+  startsAt DateTime
+  endsAt   DateTime
+  closedAt DateTime       @default(now())
+  entries  RankingEntry[]
+
+  @@map("ranking_week")
+}
+
+// A project's place in a closed week, with the totals it had at the close.
+// The name and address are kept here so the week still reads right if the
+// project is later renamed, hidden or deleted.
+model RankingEntry {
+  weekKey     String
+  week        RankingWeek @relation(fields: [weekKey], references: [key], onDelete: Cascade)
+  rank        Int
+  projectId   String?
+  project     Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  projectName String
+  projectSlug String?
+  tagline     String?
+  score       Int
+  upvotes     Int
+  downvotes   Int
+
+  @@id([weekKey, rank])
+  @@index([projectId])
+  @@map("ranking_entry")
+}
+
+// An achievement of a project. It belongs to the project, never to a person.
+// The period is a week ("2026-W51"), a month ("2026-12") or empty for a badge
+// earned once.
+model ProjectBadge {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  badgeKey  String
+  period    String   @default("")
+  // The closing place for a weekly badge; the order of arrival for the pioneer.
+  rank      Int?
+  awardedAt DateTime @default(now())
+
+  @@unique([projectId, badgeKey, period])
+  // No two projects share a place in a week, or a pioneer number.
+  @@unique([badgeKey, period, rank])
+  @@index([projectId])
+  @@map("project_badge")
 }
