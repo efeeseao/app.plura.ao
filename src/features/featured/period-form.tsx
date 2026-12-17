@@ -1,6 +1,7 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import type { AdminState } from "@/features/admin/actions";
@@ -23,7 +24,6 @@ export function PeriodForm({
   /** Asks which project, by the last part of its address. */
   withProject?: boolean;
 }) {
-  const [state, setState] = useState<AdminState>({});
   const [pending, startTransition] = useTransition();
   return (
     <form
@@ -32,7 +32,12 @@ export function PeriodForm({
         event.preventDefault();
         const data = new FormData(event.currentTarget);
         startTransition(async () => {
-          setState(await action({}, data));
+          const state = await action({}, data);
+          if (state.error) {
+            toast.error(state.error);
+          } else if (state.done) {
+            toast.success(state.done);
+          }
         });
       }}
     >
@@ -60,18 +65,8 @@ export function PeriodForm({
           required
         />
       </div>
-      {state.error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {state.error}
-        </p>
-      )}
-      {state.done && (
-        <p role="status" className="text-sm font-medium">
-          {state.done}
-        </p>
-      )}
       <div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {label}
         </Button>
       </div>

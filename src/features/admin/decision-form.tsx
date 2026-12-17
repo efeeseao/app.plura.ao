@@ -1,8 +1,7 @@
 "use client";
 
-import { Tick02Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
-import { useActionState, useId } from "react";
+import { useId, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -31,11 +30,25 @@ export function DecisionForm({
   confirmWord,
   variant = "outline",
 }: DecisionFormProps) {
-  const [state, submit, pending] = useActionState(action, {});
+  const [pending, startTransition] = useTransition();
   const id = useId();
 
   return (
-    <form action={submit} className="flex flex-col gap-3">
+    <form
+      className="flex flex-col gap-3"
+      onSubmit={(event) => {
+        event.preventDefault();
+        const data = new FormData(event.currentTarget);
+        startTransition(async () => {
+          const state = await action({}, data);
+          if (state.error) {
+            toast.error(state.error);
+          } else if (state.done) {
+            toast.success(state.done);
+          }
+        });
+      }}
+    >
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -66,31 +79,11 @@ export function DecisionForm({
           />
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant={variant} disabled={pending}>
-          {pending ? "A registar…" : label}
+      <div>
+        <Button type="submit" variant={variant} pending={pending}>
+          {label}
         </Button>
-        <p role="status" className="flex items-center gap-1 text-sm font-medium">
-          {state.done && (
-            <>
-              <HugeiconsIcon
-                icon={Tick02Icon}
-                aria-hidden="true"
-                className="size-4 text-emerald-600"
-              />
-              {state.done}
-            </>
-          )}
-        </p>
       </div>
-      {state.error && (
-        <p
-          role="alert"
-          className="rounded-lg border border-coral/50 bg-coral/10 px-3 py-2 text-sm font-medium"
-        >
-          {state.error}
-        </p>
-      )}
     </form>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -17,20 +18,21 @@ export function FeatureRequestForm({ projectId }: { projectId: string }) {
   const [state, setState] = useState<FeatureRequestState>({});
   const [pending, startTransition] = useTransition();
 
-  if (state.done) {
-    return (
-      <p role="status" className="rounded-lg border border-lime bg-lime/15 px-4 py-3 font-medium">
-        Pedido enviado. A equipa da Plura entra em contacto para combinar os detalhes.
-      </p>
-    );
-  }
   return (
     <form
       className="flex flex-col gap-5"
       onSubmit={(event) => {
         event.preventDefault();
         startTransition(async () => {
-          setState(await requestFeature({ projectId, days, note }));
+          const next = await requestFeature({ projectId, days, note });
+          setState(next);
+          if (next.error) {
+            toast.error(next.error);
+          } else if (next.done) {
+            toast.success(
+              "Pedido enviado. A equipa da Plura entra em contacto para combinar os detalhes.",
+            );
+          }
         });
       }}
     >
@@ -84,13 +86,8 @@ export function FeatureRequestForm({ projectId }: { projectId: string }) {
           </p>
         )}
       </div>
-      {state.error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {state.error}
-        </p>
-      )}
       <div>
-        <Button type="submit" size="lg" className="h-11" disabled={pending}>
+        <Button type="submit" size="lg" className="h-11" pending={pending}>
           Pedir destaque
         </Button>
       </div>

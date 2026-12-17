@@ -1,8 +1,9 @@
 "use client";
 
-import { Image01Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { Image01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useId, useRef, useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -113,14 +114,11 @@ function ImageField({
               type="button"
               variant="outline"
               className="h-11"
-              disabled={isUploading}
+              pending={isUploading}
               onClick={() => picker.current?.click()}
             >
-              <HugeiconsIcon
-                icon={isUploading ? Loading03Icon : Image01Icon}
-                className={isUploading ? "animate-spin" : undefined}
-              />
-              {isUploading ? "A enviar" : "Enviar imagem"}
+              {!isUploading && <HugeiconsIcon icon={Image01Icon} />}
+              Enviar imagem
             </Button>
           </>
         )}
@@ -149,34 +147,17 @@ function useSaved(
     startTransition(async () => {
       const next = await action({}, data);
       setState(next);
-      if (next.done) {
+      if (next.error) {
+        toast.error(next.error);
+      } else if (next.errors) {
+        toast.error("Corrija os campos assinalados.");
+      } else if (next.done) {
+        toast.success(next.done);
         onDone?.();
       }
     });
   };
   return { state, pending, submit };
-}
-
-function Outcome({ state }: { state: PromotionState }) {
-  return (
-    <>
-      {state.error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {state.error}
-        </p>
-      )}
-      {state.errors && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          Corrija os campos assinalados.
-        </p>
-      )}
-      {state.done && (
-        <p role="status" className="text-sm font-medium">
-          {state.done}
-        </p>
-      )}
-    </>
-  );
 }
 
 export interface PromotionFormValues {
@@ -344,9 +325,8 @@ export function PromotionForm({
           error={errors.position}
         />
       </div>
-      <Outcome state={state} />
       <div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {promotion ? "Guardar alterações" : "Criar publicidade"}
         </Button>
       </div>
@@ -445,9 +425,8 @@ export function SponsorForm({
           error={errors.position}
         />
       </div>
-      <Outcome state={state} />
       <div>
-        <Button type="submit" disabled={pending}>
+        <Button type="submit" pending={pending}>
           {sponsor ? "Guardar alterações" : "Adicionar patrocinador"}
         </Button>
       </div>

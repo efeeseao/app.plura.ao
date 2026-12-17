@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
+import { FormButton } from "@/components/form-button";
 import { cancelFeatureRequest } from "@/features/featured/actions";
 import { featuresOf, reachOfTargets } from "@/features/featured/queries";
 import { FeatureRequestForm } from "@/features/featured/request-form";
@@ -118,9 +118,9 @@ async function Feature({ params }: { params: Promise<{ id: string }> }) {
                   {state === "requested" && (
                     <form action={cancelFeatureRequest} className="mt-3">
                       <input type="hidden" name="id" value={feature.id} />
-                      <Button type="submit" variant="outline" size="sm">
+                      <FormButton variant="outline" size="sm">
                         Cancelar o pedido
-                      </Button>
+                      </FormButton>
                     </form>
                   )}
                 </li>
