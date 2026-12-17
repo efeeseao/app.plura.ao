@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { SponsorStrip } from "@/features/promotions/display";
 
 const links = [
@@ -11,6 +11,7 @@ const links = [
   { href: "/mapa", label: "Mapa" },
   { href: "/projectos/meus", label: "Publicar" },
   { href: "/patrocinadores", label: "Patrocinadores" },
+  { href: "/sobre", label: "Sobre" },
   { href: "/brand", label: "Marca" },
 ];
 
