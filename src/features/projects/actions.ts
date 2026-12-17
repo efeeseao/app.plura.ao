@@ -78,6 +78,7 @@ function toData(values: ProjectValues) {
     // A province only means something for a project based in Angola.
     baseProvince: values.baseCountry === "ao" ? orNull(values.baseProvince) : null,
     baseLocality: orNull(values.baseLocality),
+    availableSince: orNull(values.availableSince),
     angolaTies: values.angolaTies,
     requests: values.requests,
   };

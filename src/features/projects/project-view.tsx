@@ -6,6 +6,7 @@ import { type ReactNode } from "react";
 import { Avatar } from "@/components/avatar";
 import { ProjectLogo } from "@/components/project-logo";
 import { Button } from "@/components/ui/button";
+import { formatMonth } from "@/features/announcements/rules";
 import { AvailabilityBadge, Badge, StageBadge } from "@/features/projects/badges";
 import {
   angolaTieOptions,
@@ -107,6 +108,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
   const availability = labelOf(availabilityOptions, project.availability);
   const [cover, ...gallery] = project.images;
   const base = baseOf(project);
+  const availableSince = formatMonth(project.availableSince);
   const extraLinks = [
     ...linkFields.map((link) => ({ label: link.label, href: project[link.field] })),
     { label: "Vídeo", href: project.videoUrl },
@@ -272,6 +274,12 @@ export function ProjectView({ project }: { project: OwnProject }) {
           <p className="mt-5 flex items-center gap-1.5 text-sm text-muted-foreground">
             <HugeiconsIcon icon={Calendar03Icon} className="size-4.5" />
             Publicado na Plura em {fullDate.format(project.publishedAt)}
+          </p>
+        )}
+        {availableSince && (
+          <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
+            <HugeiconsIcon icon={Calendar03Icon} className="size-4.5" />
+            Disponível desde {availableSince}
           </p>
         )}
       </Section>

@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { isPastMonth } from "@/features/announcements/rules";
 import { USERNAME_MAX } from "@/features/profile/username";
 import { needsMainUrl, optionValues } from "@/features/projects/options";
 import { categoryExists } from "@/lib/categories";
@@ -98,6 +99,12 @@ const fields = {
     error: "Escolha uma província da lista.",
   }),
   baseLocality: text(80),
+  // "2023-03": a month, never a day, and not one that has yet to come.
+  availableSince: z
+    .string()
+    .refine((value): boolean => value === "" || isPastMonth(value, new Date()), {
+      error: "Indique o ano e o mês, como 2023-03, sem ser no futuro.",
+    }),
   angolaTies: choices(optionValues.angolaTies),
   requests: choices(optionValues.requests),
 };
@@ -179,6 +186,7 @@ export const fieldStep: Record<ProjectField, number> = {
   baseCountry: 2,
   baseProvince: 2,
   baseLocality: 2,
+  availableSince: 2,
   angolaTies: 2,
   requests: 2,
 };
@@ -204,6 +212,7 @@ export const emptyProject: ProjectValues = {
   baseCountry: "",
   baseProvince: "",
   baseLocality: "",
+  availableSince: "",
   angolaTies: [],
   requests: [],
 };

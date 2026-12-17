@@ -587,6 +587,20 @@ export function ProjectEditor({
                   </div>
                 </Group>
                 <Group
+                  title="Desde quando se pode usar?"
+                  hint="Opcional. Um produto que já existia antes de chegar à Plura mostra as duas datas, para não parecer novo."
+                >
+                  <div className="sm:max-w-60">
+                    <Field
+                      type="month"
+                      label="Disponível desde"
+                      placeholder="2023-03"
+                      error={errors.availableSince?.message}
+                      {...register("availableSince")}
+                    />
+                  </div>
+                </Group>
+                <Group
                   title="Qual é a ligação a Angola?"
                   hint="Opcional. Pode escolher várias. Não condiciona a publicação."
                 >
