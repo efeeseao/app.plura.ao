@@ -35,6 +35,7 @@ async function Nav() {
       <AdminNav
         items={[
           { href: "/admin", label: "Resumo" },
+          { href: "/admin/numeros", label: "Números" },
           { href: "/admin/revisao", label: "Fila de revisão", count: counts.queue },
           { href: "/admin/anuncios", label: "Anúncios", count: counts.announcements },
           { href: "/admin/denuncias", label: "Denúncias", count: counts.targetReports },
