@@ -1,19 +1,26 @@
 import Link from "next/link";
 
+import { StatusPage } from "@/components/status-page";
 import { Button } from "@/components/ui/button";
 
 export default function ProjectNotFound() {
   return (
-    <div className="rounded-2xl border bg-card px-5 py-10 text-center sm:px-8">
-      <h1 className="font-heading text-2xl font-extrabold tracking-tight">
-        Este projecto não existe
-      </h1>
-      <p className="mt-2 text-muted-foreground">
-        O endereço pode estar errado, ou o projecto não é seu.
-      </p>
-      <Button asChild className="mt-6">
-        <Link href="/">Ir para o início</Link>
-      </Button>
-    </div>
+    <StatusPage
+      code="404"
+      title="Este projecto não existe"
+      className="rounded-2xl border bg-card px-5 sm:px-8"
+      actions={
+        <>
+          <Button asChild size="lg" className="h-11">
+            <Link href="/">Ir para o início</Link>
+          </Button>
+          <Button asChild size="lg" variant="outline" className="h-11">
+            <Link href="/projectos">Explorar projectos</Link>
+          </Button>
+        </>
+      }
+    >
+      O endereço pode estar errado, ou o projecto não é seu.
+    </StatusPage>
   );
 }
