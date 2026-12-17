@@ -1,7 +1,7 @@
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 
+import { Link } from "@/components/link";
 import { runningFeatured, runningFeatureOf } from "@/features/featured/queries";
 import { FEATURED_LABEL } from "@/features/featured/rules";
 import { ProjectCard } from "@/features/projects/project-card";
@@ -18,8 +18,13 @@ export function FeaturedTag() {
 }
 
 /** The featured projects on the home page: apart from the ranking, and labelled. */
-export async function FeaturedSection() {
-  const featured = await runningFeatured({ take: 3 });
+export async function FeaturedSection({
+  items,
+}: {
+  /** Already read by the page, so the section arrives with the lists around it and moves nothing. */
+  items?: Awaited<ReturnType<typeof runningFeatured>>;
+}) {
+  const featured = items ?? (await runningFeatured({ take: 3 }));
   if (featured.length === 0) {
     return null;
   }

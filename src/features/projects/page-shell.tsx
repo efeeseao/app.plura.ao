@@ -22,7 +22,8 @@ export function ProjectShell({ children, narrow = false }: ProjectShellProps) {
       <main
         className={cn(
           "mx-auto flex flex-col gap-6 px-4 py-8 sm:px-6 sm:py-10",
-          narrow ? "max-w-3xl" : "max-w-6xl",
+          // A full page reserves a screen of height, so the footer does not jump when the content arrives.
+          narrow ? "max-w-3xl" : "min-h-dvh max-w-6xl",
         )}
       >
         {children}
