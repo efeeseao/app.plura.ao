@@ -3,6 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 
+import { Toaster } from "@/components/ui/sonner";
 import { OriginTracker, PromotionTracker } from "@/features/metrics/beacon";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
@@ -21,6 +22,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="antialiased">
         <OriginTracker />
         <PromotionTracker />
+        <Toaster />
         {children}
       </body>
     </html>
