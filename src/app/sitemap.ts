@@ -14,11 +14,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [{ projects, profiles }, weeks] = await Promise.all([publicAddresses(), closedWeekKeys()]);
 
   return [
-    ...["", "/projectos", "/projectos/categorias", "/mapa", "/ranking", "/anuncios"].map(
-      (path) => ({
-        url: `${base}${path}`,
-      }),
-    ),
+    ...[
+      "",
+      "/projectos",
+      "/projectos/categorias",
+      "/mapa",
+      "/ranking",
+      "/anuncios",
+      "/patrocinadores",
+    ].map((path) => ({
+      url: `${base}${path}`,
+    })),
     ...categoryGroups.flatMap((group) =>
       group.categories.map((category) => ({
         url: `${base}/projectos/categorias/${category.key}`,
