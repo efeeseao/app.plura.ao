@@ -23,7 +23,7 @@ export function VisitsChart({ daily }: { daily: { day: string; visits: number }[
           {daily.map((item) => (
             <li key={item.day} className="group relative flex min-w-0 flex-1 items-end">
               <span
-                className="w-full rounded-t-sm bg-navy group-hover:bg-navy/70"
+                className="w-full rounded-t-sm bg-primary group-hover:bg-primary/70"
                 style={{
                   height: item.visits === 0 ? "0" : `max(2px, ${(item.visits / max) * 100}%)`,
                 }}

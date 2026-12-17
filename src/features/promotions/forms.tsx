@@ -236,7 +236,7 @@ export function PromotionForm({
           type="checkbox"
           name="sponsored"
           defaultChecked={promotion?.sponsored ?? true}
-          className="mt-0.5 size-4 accent-[var(--color-navy)]"
+          className="mt-0.5 size-4 accent-primary"
         />
         <span>
           <span className="font-medium">É conteúdo pago</span>

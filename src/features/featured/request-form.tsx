@@ -52,7 +52,7 @@ export function FeatureRequestForm({ projectId }: { projectId: string }) {
                 name={`${id}-days`}
                 value={option.days}
                 checked={days === String(option.days)}
-                className="accent-[var(--color-navy)] outline-none"
+                className="accent-primary outline-none"
                 onChange={() => {
                   setDays(String(option.days));
                 }}

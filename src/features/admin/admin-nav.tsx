@@ -26,7 +26,7 @@ export function AdminNav({ items }: AdminNavProps) {
                 className={cn(
                   "flex items-center justify-between gap-3 rounded-md px-3 py-2 text-sm font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   current
-                    ? "bg-navy text-ivory"
+                    ? "bg-primary text-primary-foreground"
                     : "text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >

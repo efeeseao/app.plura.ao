@@ -59,7 +59,7 @@ export function AnnounceForm({ projectId }: { projectId: string }) {
               name={`${id}-kind`}
               value={option.value}
               checked={kind === option.value}
-              className="mt-1 accent-[var(--color-navy)] outline-none"
+              className="mt-1 accent-primary outline-none"
               onChange={() => {
                 setKind(option.value);
               }}

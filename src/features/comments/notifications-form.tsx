@@ -41,7 +41,7 @@ export function NotificationsForm({ defaults }: NotificationsFormProps) {
             <input
               type="checkbox"
               checked={values[option.name]}
-              className="size-5 accent-navy"
+              className="size-5 accent-primary"
               onChange={(event) => {
                 setValues({ ...values, [option.name]: event.currentTarget.checked });
               }}

@@ -175,7 +175,7 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
                 </div>
                 <div aria-hidden="true" className="mt-1 h-1.5 rounded-full bg-muted">
                   <div
-                    className="h-full rounded-full bg-navy"
+                    className="h-full rounded-full bg-primary"
                     style={{ width: `${(item.visits / Math.max(1, monthVisits)) * 100}%` }}
                   />
                 </div>
