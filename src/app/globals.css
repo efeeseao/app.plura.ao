@@ -94,6 +94,8 @@
 }
 
 .dark {
+  /* The browser's own controls and scrollbars follow the theme too. */
+  color-scheme: dark;
   --background: #0f1929;
   --foreground: #f4f1ea;
   --card: #17243a;
@@ -125,6 +127,12 @@
   --sidebar-accent-foreground: #f4f1ea;
   --sidebar-border: rgb(244 241 234 / 12%);
   --sidebar-ring: #b9e769;
+}
+
+/* While the theme changes, nothing animates its way from one colour to the other. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
 }
 
 @layer base {

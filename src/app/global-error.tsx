@@ -4,6 +4,8 @@ import "./globals.css";
 
 import { useEffect } from "react";
 
+import { themeScript } from "@/features/theme/theme";
+
 /**
  * The last resort: shown when the frame of the site itself broke, so it
  * brings its own document and leans on nothing else from the site.
@@ -14,7 +16,11 @@ export default function GlobalError({ error, retry }: { error: unknown; retry: (
   }, [error]);
 
   return (
-    <html lang="pt">
+    <html lang="pt" suppressHydrationWarning>
+      <head>
+        {/* This page brings its own document, so it sets the theme itself. */}
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body className="antialiased">
         <title>Plura está indisponível</title>
         <main className="mx-auto flex min-h-dvh max-w-xl flex-col items-center justify-center px-4 py-10 text-center">
