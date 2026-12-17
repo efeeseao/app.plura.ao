@@ -5,7 +5,7 @@ type Client = Pick<ReturnType<typeof db>, "auditLog">;
 
 export interface AuditEntry {
   action: string;
-  targetType: "project" | "comment" | "vote" | "user" | "setting";
+  targetType: "project" | "comment" | "vote" | "user" | "setting" | "promotion" | "sponsor";
   targetId: string;
   /** What the target was called when this happened. */
   targetLabel: string;
