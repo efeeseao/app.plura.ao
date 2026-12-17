@@ -47,6 +47,12 @@ const schema = z
      */
     CRON_SECRET: z.string().min(24, { error: "must have at least 24 characters" }).optional(),
 
+    /**
+     * "on" closes the site for maintenance whatever the switch in the
+     * administration says. For when the database itself is being worked on.
+     */
+    MAINTENANCE_MODE: z.enum(["on", "off"]).optional(),
+
     /** Each sign-in provider is offered only when both of its values are set. */
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,

@@ -1,20 +1,26 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { setReview } from "@/features/admin/actions";
+import { setMaintenance, setReview } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminCounts } from "@/features/admin/queries";
-import { announcementReviewIsOn, reviewIsOn } from "@/features/admin/settings";
+import {
+  announcementReviewIsOn,
+  maintenanceForced,
+  maintenanceIsOn,
+  reviewIsOn,
+} from "@/features/admin/settings";
 import { AdminFallback, AdminHeading, Panel, Tag } from "@/features/admin/ui";
 import { platformTraffic } from "@/features/metrics/queries";
 import { requireStaff } from "@/lib/session";
 
 async function Content() {
   const user = await requireStaff();
-  const [counts, reviewOn, announcementReviewOn, traffic] = await Promise.all([
+  const [counts, reviewOn, announcementReviewOn, maintenanceOn, traffic] = await Promise.all([
     adminCounts(),
     reviewIsOn(),
     announcementReviewIsOn(),
+    maintenanceIsOn(),
     platformTraffic(),
   ]);
   const tiles = [
@@ -129,6 +135,35 @@ async function Content() {
               }
             />
           </div>
+        )}
+      </Panel>
+
+      <Panel className="mt-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-heading text-lg font-semibold">Modo de manutenção</h2>
+          <Tag tone={maintenanceOn ? "bad" : "good"}>{maintenanceOn ? "Ligado" : "Desligado"}</Tag>
+        </div>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          {maintenanceOn
+            ? "O site está fechado: quem não é da equipa vê o aviso de manutenção e não consegue publicar, votar nem comentar."
+            : "O site está aberto a todos."}{" "}
+          A equipa continua a entrar e a usar o site. Demora alguns segundos a fazer efeito.
+        </p>
+        {maintenanceForced() ? (
+          <p className="mt-3 text-sm font-medium">
+            Ligado pela configuração do servidor (MAINTENANCE_MODE): não se desliga aqui.
+          </p>
+        ) : (
+          user.role === "admin" && (
+            <div className="mt-4">
+              <DecisionForm
+                action={setMaintenance}
+                fields={{ maintenance: maintenanceOn ? "off" : "on" }}
+                label={maintenanceOn ? "Terminar a manutenção" : "Pôr o site em manutenção"}
+                variant={maintenanceOn ? "outline" : "destructive"}
+              />
+            </div>
+          )
         )}
       </Panel>
     </>

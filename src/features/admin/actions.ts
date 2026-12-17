@@ -6,7 +6,7 @@ import { z } from "zod";
 import { record } from "@/features/admin/audit";
 import { reasonSchema, roleLabel, roleSchema, sanctionRefusal } from "@/features/admin/rules";
 import { contentSummary, hideContentOf, showContentOf } from "@/features/admin/sanctions";
-import { ANNOUNCEMENT_REVIEW_KEY, REVIEW_KEY } from "@/features/admin/settings";
+import { ANNOUNCEMENT_REVIEW_KEY, MAINTENANCE_KEY, REVIEW_KEY } from "@/features/admin/settings";
 import { isUniqueViolation, publication } from "@/features/announcements/store";
 import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
@@ -792,6 +792,37 @@ export async function setReview(_: AdminState, form: FormData): Promise<AdminSta
       });
     }, patientTransaction);
     return { done: value === "on" ? "Revisão ligada." : "Revisão desligada." };
+  });
+}
+
+/** Closes the site for maintenance, or opens it again. The team keeps getting in. */
+export async function setMaintenance(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const value = form.get("maintenance") === "on" ? "on" : "off";
+  return run("change the maintenance switch", async () => {
+    await db().$transaction(async (tx) => {
+      await tx.setting.upsert({
+        where: { key: MAINTENANCE_KEY },
+        create: { key: MAINTENANCE_KEY, value },
+        update: { value },
+      });
+      await record(tx, actor, {
+        action: "setting.changed",
+        targetType: "setting",
+        targetId: MAINTENANCE_KEY,
+        targetLabel: "Modo de manutenção",
+        reason: value === "on" ? "Ligado" : "Desligado",
+      });
+    }, patientTransaction);
+    return {
+      done:
+        value === "on"
+          ? "Site em manutenção. Só a equipa entra."
+          : "Manutenção terminada. O site está aberto.",
+    };
   });
 }
 

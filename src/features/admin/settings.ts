@@ -18,3 +18,19 @@ export async function announcementReviewIsOn(): Promise<boolean> {
   const setting = await db().setting.findUnique({ where: { key: ANNOUNCEMENT_REVIEW_KEY } });
   return setting?.value !== "off";
 }
+
+export const MAINTENANCE_KEY = "maintenance";
+
+/** Whether the environment itself closes the site, for when the database is what is being worked on. */
+export function maintenanceForced(): boolean {
+  return process.env.MAINTENANCE_MODE === "on";
+}
+
+/** Whether the site is closed for maintenance: only the team gets in. Off unless someone turned it on. */
+export async function maintenanceIsOn(): Promise<boolean> {
+  if (maintenanceForced()) {
+    return true;
+  }
+  const setting = await db().setting.findUnique({ where: { key: MAINTENANCE_KEY } });
+  return setting?.value === "on";
+}
