@@ -1,3 +1,5 @@
+import { ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { type ReactNode, Suspense } from "react";
 
@@ -52,13 +54,23 @@ function ProjectSection({
   saved: Set<string>;
   /** The projects of this list that are in the featured spaces right now. */
   featured: Set<string>;
-  /** A link under the list to the rest of it. */
+  /** A link beside the title to the rest of the list. */
   more?: { href: string; label: string };
 }) {
   const List = ranked ? "ol" : "ul";
   return (
     <section>
-      <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>
+      <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+        <h2 className="font-heading text-2xl font-bold tracking-tight">{title}</h2>
+        {more && (
+          <Button asChild variant="ghost" size="sm" className="-mr-2.5">
+            <Link href={more.href}>
+              {more.label}
+              <HugeiconsIcon icon={ArrowRight01Icon} />
+            </Link>
+          </Button>
+        )}
+      </div>
       {description && <p className="mt-1 text-muted-foreground">{description}</p>}
       <List className="mt-3 flex flex-col">
         {projects.map((project, index) => (
@@ -90,13 +102,6 @@ function ProjectSection({
           </li>
         ))}
       </List>
-      {more && (
-        <p className="mt-2">
-          <Link href={more.href} className="font-medium underline underline-offset-4">
-            {more.label}
-          </Link>
-        </p>
-      )}
     </section>
   );
 }
@@ -148,14 +153,6 @@ async function Projects() {
             ))}
           </ol>
         )}
-        <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
-          <Link href="/ranking" className="font-medium underline underline-offset-4">
-            Ver o ranking e as regras
-          </Link>
-          <Link href="/anuncios" className="font-medium underline underline-offset-4">
-            Todos os anúncios
-          </Link>
-        </p>
       </section>
       <Suspense fallback={null}>
         <FeaturedSection />
