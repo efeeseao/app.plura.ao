@@ -9,6 +9,7 @@ import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { announcementsOf, supportContext } from "@/features/announcements/queries";
 import { Comments } from "@/features/comments/comments";
 import { listComments } from "@/features/comments/queries";
+import { MetricsBeacon } from "@/features/metrics/beacon";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { statusLabel } from "@/features/projects/options";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
@@ -117,6 +118,11 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
                 <Link href={`/publicar/${project.id}/anunciar`}>Anunciar</Link>
               </Button>
             )}
+            {isOwner && published && (
+              <Button asChild variant="outline">
+                <Link href={`/publicar/${project.id}/metricas`}>Métricas</Link>
+              </Button>
+            )}
             <CopyLinkButton />
             {published && !isCreator && (
               <ReportButton
@@ -162,6 +168,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
         </p>
       )}
       <ProjectView project={project} />
+      {published && !isCreator && !isStaff && <MetricsBeacon projectId={project.id} />}
       {published && <Achievements awards={awards} />}
       {announcements.length > 0 && (
         <section
