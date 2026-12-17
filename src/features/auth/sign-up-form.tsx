@@ -1,10 +1,13 @@
 "use client";
 
+import { Link } from "@/components/link";
 import { signUp } from "@/features/auth/actions";
 import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { Notice } from "@/features/auth/notice";
 import { MIN_PASSWORD_LENGTH, signUpSchema } from "@/features/auth/schemas";
 import { useActionForm } from "@/features/auth/use-action-form";
+
+const legalLink = "font-medium text-foreground underline underline-offset-4";
 
 export function SignUpForm() {
   const { register, getValues, errors, pending, done, onSubmit } = useActionForm(
@@ -50,6 +53,17 @@ export function SignUpForm() {
         error={errors.password?.message}
         {...register("password")}
       />
+      <p data-legal className="text-sm text-muted-foreground">
+        Ao criar conta, aceita os{" "}
+        <Link href="/termos" target="_blank" className={legalLink}>
+          termos de utilização
+        </Link>{" "}
+        e a{" "}
+        <Link href="/privacidade" target="_blank" className={legalLink}>
+          política de privacidade
+        </Link>
+        .
+      </p>
       <SubmitButton pending={pending}>Criar conta</SubmitButton>
     </form>
   );

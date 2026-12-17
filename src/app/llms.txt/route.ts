@@ -24,6 +24,8 @@ export async function GET() {
     "## Páginas principais",
     "",
     `- [Sobre a Plura](${absolute("/sobre")}): o que é, como funciona e perguntas frequentes`,
+    `- [Termos de utilização](${absolute("/termos")}): as regras para usar a plataforma`,
+    `- [Política de privacidade](${absolute("/privacidade")}): que dados são recolhidos e para quê`,
     `- [Explorar projectos](${absolute("/projectos")}): pesquisa por nome, categoria, fase, província e pelo que cada projecto procura`,
     `- [Ranking semanal](${absolute("/ranking")}): a semana em curso e as semanas fechadas`,
     `- [Anúncios](${absolute("/anuncios")}): apresentações, primeiras versões e actualizações dos projectos`,

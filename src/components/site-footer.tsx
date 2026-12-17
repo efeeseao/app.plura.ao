@@ -13,6 +13,8 @@ const links = [
   { href: "/patrocinadores", label: "Patrocinadores" },
   { href: "/sobre", label: "Sobre" },
   { href: "/brand", label: "Marca" },
+  { href: "/termos", label: "Termos" },
+  { href: "/privacidade", label: "Privacidade" },
 ];
 
 /** The foot of every public page: the ways around the site, and what Plura is. */

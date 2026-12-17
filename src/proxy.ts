@@ -17,6 +17,9 @@ const OPEN_BEFORE_LAUNCH = [
   "/em-breve",
   // Open so that the invited can create their account. Anyone else is refused by the form.
   "/registar",
+  // Both forms open before the launch collect an email, so what is done with it must be readable.
+  "/termos",
+  "/privacidade",
   "/recuperar-palavra-passe",
   "/repor-palavra-passe",
   "/api/cron",
