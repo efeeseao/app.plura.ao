@@ -6,14 +6,16 @@ import { DecisionForm } from "@/features/admin/decision-form";
 import { adminCounts } from "@/features/admin/queries";
 import { announcementReviewIsOn, reviewIsOn } from "@/features/admin/settings";
 import { AdminFallback, AdminHeading, Panel, Tag } from "@/features/admin/ui";
+import { platformTraffic } from "@/features/metrics/queries";
 import { requireStaff } from "@/lib/session";
 
 async function Content() {
   const user = await requireStaff();
-  const [counts, reviewOn, announcementReviewOn] = await Promise.all([
+  const [counts, reviewOn, announcementReviewOn, traffic] = await Promise.all([
     adminCounts(),
     reviewIsOn(),
     announcementReviewIsOn(),
+    platformTraffic(),
   ]);
   const tiles = [
     {
@@ -54,6 +56,32 @@ async function Content() {
       </ul>
 
       <Panel className="mt-6">
+        <h2 className="font-heading text-lg font-semibold">Tráfego dos projectos</h2>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          Visitas às páginas dos projectos e cliques nas suas ligações, em toda a Plura. Uma por
+          pessoa por dia, sem contar criadores, equipa nem robôs.
+        </p>
+        <dl className="mt-4 grid gap-4 sm:grid-cols-2" data-traffic>
+          {[
+            { label: "Visitas", numbers: traffic.visits },
+            { label: "Cliques nas ligações", numbers: traffic.clicks },
+          ].map((item) => (
+            <div key={item.label}>
+              <dt className="text-sm text-muted-foreground">{item.label}</dt>
+              <dd className="mt-0.5">
+                <span className="font-heading text-2xl font-bold tabular-nums">
+                  {item.numbers.week.toLocaleString("pt-PT")}
+                </span>{" "}
+                <span className="text-sm text-muted-foreground">
+                  em 7 dias · {item.numbers.month.toLocaleString("pt-PT")} em 30 dias
+                </span>
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Panel>
+
+      <Panel className="mt-4">
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="font-heading text-lg font-semibold">Revisão de projectos</h2>
           <Tag tone={reviewOn ? "good" : "bad"}>{reviewOn ? "Ligada" : "Desligada"}</Tag>
