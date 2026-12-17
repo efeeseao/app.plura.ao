@@ -2,10 +2,10 @@
 
 import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 import { LogoMark } from "@/components/brand/logo";
+import { Link } from "@/components/link";
 
 const KEY = "plura-welcome-closed";
 const listeners = new Set<() => void>();
@@ -45,7 +45,7 @@ export function WelcomeBanner() {
       <LogoMark className="hidden size-10 shrink-0 sm:block" />
       <div className="min-w-0 flex-1">
         <p className="font-heading font-bold">Boas-vindas à Plura!</p>
-        <p className="text-pretty text-muted-foreground">
+        <p className="text-pretty text-foreground">
           O lugar para publicar e descobrir produtos digitais feitos em Angola e pela diáspora.{" "}
           <Link
             href="/projectos"
