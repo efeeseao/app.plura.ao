@@ -2,10 +2,10 @@
 
 import { Flag02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +20,7 @@ import {
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { sendReport } from "@/features/reports/actions";
-import { NOTE_MAX, reasonsFor, type ReportTarget } from "@/features/reports/rules";
+import { NOTE_MAX, reasonsFor, type ReportTarget } from "@/features/reports/reasons";
 
 interface ReportButtonProps {
   targetType: ReportTarget;

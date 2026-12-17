@@ -13,7 +13,7 @@ import {
   scoreAfter,
   type VoteState,
   type VoteValue,
-} from "@/features/votes/rules";
+} from "@/features/votes/score";
 import { cn } from "@/lib/utils";
 
 interface VoteControlProps {

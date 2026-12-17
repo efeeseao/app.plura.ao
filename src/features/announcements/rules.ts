@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+export { supportsLabel } from "@/features/announcements/labels";
+
 /** What an announcement can be. Each kind tells the community something different. */
 export const announcementKinds = [
   {
@@ -122,10 +124,6 @@ export function supportRefusal(
     return "Não pode apoiar um anúncio do seu projecto.";
   }
   return undefined;
-}
-
-export function supportsLabel(count: number): string {
-  return count === 1 ? "1 apoio" : `${count} apoios`;
 }
 
 /**

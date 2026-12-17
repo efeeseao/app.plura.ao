@@ -2,11 +2,11 @@
 
 import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import Link from "next/link";
 import { type ReactNode, useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Avatar } from "@/components/avatar";
+import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -17,8 +17,8 @@ import {
   reportComment,
   voteComment,
 } from "@/features/comments/actions";
+import { MAX_COMMENT_LENGTH, reportReasons } from "@/features/comments/limits";
 import type { CommentView } from "@/features/comments/queries";
-import { MAX_COMMENT_LENGTH, reportReasons } from "@/features/comments/rules";
 import { cn } from "@/lib/utils";
 
 const textButton =

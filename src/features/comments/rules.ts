@@ -1,6 +1,9 @@
 import { z } from "zod";
 
-export const MAX_COMMENT_LENGTH = 2000;
+import { MAX_COMMENT_LENGTH, reportReasons } from "@/features/comments/limits";
+
+export { MAX_COMMENT_LENGTH, reportReasons } from "@/features/comments/limits";
+
 /** How many comments a project shows at once, replies apart. */
 export const MAX_THREADS = 100;
 
@@ -35,13 +38,6 @@ export const newCommentSchema = z.object({
 
 export const editCommentSchema = z.object({ commentId: id, body });
 export const commentIdSchema = z.object({ commentId: id });
-
-export const reportReasons = [
-  { value: "spam", label: "Spam ou publicidade" },
-  { value: "abuse", label: "Insulto, assédio ou discurso de ódio" },
-  { value: "off-topic", label: "Nada a ver com o projecto" },
-  { value: "other", label: "Outro motivo" },
-] as const;
 
 export const reportSchema = z.object({
   commentId: id,

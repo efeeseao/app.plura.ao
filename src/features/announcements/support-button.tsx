@@ -7,7 +7,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { supportAnnouncement } from "@/features/announcements/actions";
-import { supportsLabel } from "@/features/announcements/rules";
+import { supportsLabel } from "@/features/announcements/labels";
 import { cn } from "@/lib/utils";
 
 interface SupportButtonProps {

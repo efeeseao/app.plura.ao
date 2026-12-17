@@ -1,24 +1,19 @@
 import { z } from "zod";
 
-/** A vote as stored: for (1) or against (-1). */
-export type VoteValue = 1 | -1;
-/** What someone holds on a project: a vote, or none (0). */
-export type VoteState = VoteValue | 0;
+import type { VoteValue } from "@/features/votes/score";
+
+export {
+  formatScore,
+  nextVote,
+  scoreAfter,
+  type VoteState,
+  type VoteValue,
+} from "@/features/votes/score";
 
 export const voteSchema = z.object({
   projectId: z.string().min(1).max(40),
   value: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
 });
-
-/** Clicking the arrow already lit takes the vote back; the other arrow changes it. */
-export function nextVote(current: VoteState, clicked: VoteValue): VoteState {
-  return current === clicked ? 0 : clicked;
-}
-
-/** The balance after someone's vote goes from one state to another. */
-export function scoreAfter(score: number, from: VoteState, to: VoteState): number {
-  return score - from + to;
-}
 
 /** The totals of a set of votes. Votes marked invalid are left out. */
 export function tally(votes: { value: number; valid: boolean }[]) {
@@ -58,13 +53,4 @@ export function parsePending(raw: string | undefined) {
   return parsed.success && parsed.data.value !== 0
     ? { projectId: parsed.data.projectId, value: parsed.data.value }
     : null;
-}
-
-/** "12", "1,2 mil": a balance short enough for a small box. */
-export function formatScore(score: number): string {
-  return Math.abs(score) < 1000
-    ? String(score)
-    : new Intl.NumberFormat("pt-PT", { notation: "compact", maximumFractionDigits: 1 }).format(
-        score,
-      );
 }

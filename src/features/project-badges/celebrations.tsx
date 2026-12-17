@@ -1,10 +1,20 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useState } from "react";
 
 import { markCelebrated } from "@/features/project-badges/actions";
-import { ProjectBadgeCelebrationView } from "@/features/project-badges/project-badge-celebration-view";
 import type { PendingCelebration } from "@/features/project-badges/queries";
+
+// The view brings the plaque and the confetti. Almost no visit has a badge to
+// celebrate, so it is fetched only when one does.
+const ProjectBadgeCelebrationView = dynamic(
+  () =>
+    import("@/features/project-badges/project-badge-celebration-view").then(
+      (module) => module.ProjectBadgeCelebrationView,
+    ),
+  { ssr: false },
+);
 
 /**
  * Celebrates, one after the other, the badges a person's projects earned
