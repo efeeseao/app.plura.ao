@@ -229,6 +229,8 @@ a published project featured for a period.
   pays to be featured. Every one of these carries "Em destaque · Patrocinado".
 - A feature gives no votes, never enters a ranking and never changes the
   order of a list. With several on air, the order changes from visit to visit.
+- In the ordinary lists a featured project keeps its place and carries a
+  small "Em destaque" mark beside its name. The ranking of the week has none.
 - The owner and the team see how many people saw the feature and how many
   clicked, counted like publicity. The owner's own views are left out.
 - When the period ends on its last day the owner gets a notification and an
@@ -393,6 +395,18 @@ read as a comment. A team account skips the welcome steps and lands in
 - **Audit log**: every action is written to `audit_log` in the same
   transaction as the action, with who, what, why and when. The application
   has no way to change or delete an entry.
+
+## Feedback in the interface
+
+- A button whose action is running shows a spinner and ignores another
+  press: pass `pending` to `Button`. A form sent straight to a Server
+  Action uses `FormButton`, which reads the form's own status.
+- What was done and what could not be done show as toasts (Sonner, in
+  `src/components/ui/sonner.tsx`). A problem with one field stays next to
+  that field, and so does an error inside an open dialog, where a toast
+  would be hidden from screen readers.
+- A message left by a redirect (`?aviso=`) is shown once by `FlashToast`
+  and taken out of the address.
 
 ## Security
 
