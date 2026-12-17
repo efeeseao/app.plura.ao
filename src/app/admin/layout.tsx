@@ -33,6 +33,7 @@ async function Nav() {
             ? [
                 { href: "/admin/projectos", label: "Projectos e votos" },
                 { href: "/admin/utilizadores", label: "Utilizadores" },
+                { href: "/admin/publicidade", label: "Publicidade" },
               ]
             : []),
           { href: "/admin/registo", label: "Registo de acções" },
