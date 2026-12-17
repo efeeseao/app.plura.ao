@@ -45,6 +45,7 @@ model User {
   commentVotes         CommentVote[]
   commentReports       CommentReport[]
   announcementSupports AnnouncementSupport[]
+  favorites            Favorite[]
 
   @@map("user")
 }
@@ -235,6 +236,7 @@ model Project {
   revision            ProjectRevision?
   announcements       Announcement[]
   visits              ProjectVisit[]
+  favorites           Favorite[]
   clicks              ProjectClick[]
   // "2023-03": when people could first use it, as declared. Apart from the date it came to Plura.
   availableSince      String?
@@ -605,4 +607,19 @@ model MetricSalt {
   salt String
 
   @@map("metric_salt")
+}
+
+// A project someone saved to come back to. The list is private: only its
+// owner sees it, and a project's owner only ever sees how many saved it.
+model Favorite {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, projectId])
+  @@index([projectId])
+  @@index([userId, createdAt])
+  @@map("favorite")
 }

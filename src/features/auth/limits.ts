@@ -24,7 +24,8 @@ export type LimitedAction =
   | "revision-submit"
   | "announcement-submit"
   | "announcement-support"
-  | "metric-record";
+  | "metric-record"
+  | "favorite-set";
 
 interface ActionLimits {
   /** Attempts for one email from one address: someone mistyping their own password. */
@@ -79,6 +80,10 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   },
   // A page with every link clicked is eight records: room for a shared network.
   "metric-record": { ip: { window: 10 * MINUTE, max: 600 } },
+  "favorite-set": {
+    email: { window: 10 * MINUTE, max: 120 },
+    ip: { window: 10 * MINUTE, max: 300 },
+  },
   "project-vote": {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },
