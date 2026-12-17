@@ -54,6 +54,15 @@ const schema = z
     MAINTENANCE_MODE: z.enum(["on", "off"]).optional(),
 
     /**
+     * When the site opens to everyone, such as 2027-01-15T09:00:00+01:00.
+     * Until then only the team gets in and everyone else sees the countdown.
+     * A date set in the administration wins over this one.
+     */
+    LAUNCH_AT: z.iso
+      .datetime({ offset: true, error: "must be a date and time with its offset" })
+      .optional(),
+
+    /**
      * The codes Google Search Console and Bing Webmaster Tools give to prove
      * the site is yours. Each adds a tag to every page.
      */
