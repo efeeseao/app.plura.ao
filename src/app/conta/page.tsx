@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { parsePendingFavorite, PENDING_FAVORITE_COOKIE } from "@/features/favorites/rules";
 import { ensureProfile } from "@/features/profile/queries";
 import { parsePending, PENDING_VOTE_COOKIE } from "@/features/votes/rules";
 import { getCurrentUser, isBanned } from "@/lib/session";
@@ -26,8 +27,12 @@ async function Destination({ searchParams }: PageProps<"/conta">): Promise<never
   if (!user.onboarded) {
     redirect("/boas-vindas");
   }
-  // Someone who clicked a vote before signing in goes back to that project, vote recorded.
-  if (parsePending((await cookies()).get(PENDING_VOTE_COOKIE)?.value)) {
+  // Someone who voted or saved before signing in goes back to that project, with it recorded.
+  const store = await cookies();
+  if (
+    parsePending(store.get(PENDING_VOTE_COOKIE)?.value) ||
+    parsePendingFavorite(store.get(PENDING_FAVORITE_COOKIE)?.value)
+  ) {
     redirect("/api/votos/pendente");
   }
   // The team lands where its work is.
