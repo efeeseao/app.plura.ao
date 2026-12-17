@@ -39,6 +39,13 @@ Profile photos are stored with UploadThing. Set `UPLOADTHING_TOKEN` to
 enable uploads; without it the profile shows the photo from Google or
 GitHub, or the initial of the name.
 
+A person's badges are listed on their profile, and one of them goes beside
+their name there, in comments and on project pages. They choose which in
+the settings, or none; with nothing chosen it is the highest one they hold
+(`shownBadge` in `src/lib/badges.ts`). The badges for the order of arrival
+are given automatically. "Fundador" and "Maintainer" are given and taken
+back by an administrator under "Utilizadores", and the person is told.
+
 ## Publishing a project
 
 A member starts a project from `/projectos/meus`. It is born a private
