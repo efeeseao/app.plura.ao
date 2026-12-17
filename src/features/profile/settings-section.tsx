@@ -1,5 +1,6 @@
 import { type ReactNode } from "react";
 
+import { FormSkeleton, Loading } from "@/components/skeleton";
 import { cn } from "@/lib/utils";
 
 interface SettingsSectionProps {
@@ -28,5 +29,9 @@ export function SettingsSection({ title, lead, danger, children }: SettingsSecti
 
 /** Holds a section's place while the session is being read. */
 export function SettingsFallback() {
-  return <div aria-hidden="true" className="h-72 animate-pulse rounded-2xl bg-muted/60" />;
+  return (
+    <Loading className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
+      <FormSkeleton />
+    </Loading>
+  );
 }

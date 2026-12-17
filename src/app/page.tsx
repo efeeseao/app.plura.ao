@@ -6,6 +6,7 @@ import { type ReactNode, Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { HeadingSkeleton, Loading, RowsSkeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { WelcomeBanner } from "@/components/welcome-banner";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
@@ -348,7 +349,14 @@ export default function Home() {
           <Suspense fallback={null}>
             <CarouselSlot />
           </Suspense>
-          <Suspense fallback={<div aria-hidden="true" className={`h-[32rem] ${pulse}`} />}>
+          <Suspense
+            fallback={
+              <Loading className="flex flex-col gap-8">
+                <HeadingSkeleton />
+                <RowsSkeleton rows={5} />
+              </Loading>
+            }
+          >
             <Projects />
           </Suspense>
         </main>

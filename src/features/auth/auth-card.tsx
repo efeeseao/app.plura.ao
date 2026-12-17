@@ -1,5 +1,7 @@
 import { type ReactNode } from "react";
 
+import { FormSkeleton, Loading } from "@/components/skeleton";
+
 interface AuthCardProps {
   title: string;
   lead?: string;
@@ -28,5 +30,9 @@ export function AuthCard({ title, lead, children, footer }: AuthCardProps) {
 
 /** Holds the card's height while the session is being read. */
 export function AuthCardFallback() {
-  return <div aria-hidden="true" className="h-64 animate-pulse rounded-xl bg-muted/60" />;
+  return (
+    <Loading>
+      <FormSkeleton fields={2} />
+    </Loading>
+  );
 }

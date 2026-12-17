@@ -2,6 +2,7 @@ import { type ReactNode } from "react";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { HeadingSkeleton, Loading, RowsSkeleton } from "@/components/skeleton";
 import { cn } from "@/lib/utils";
 
 interface ProjectShellProps {
@@ -54,6 +55,12 @@ export function Columns({ children, aside, asideLabel, asideFirst = false }: Col
 }
 
 /** Holds the page's place while the session and the project are being read. */
+/** A page on its way: its heading and a list under it. */
 export function ProjectFallback() {
-  return <div aria-hidden="true" className="h-96 animate-pulse rounded-2xl bg-muted/60" />;
+  return (
+    <Loading className="flex flex-col gap-8">
+      <HeadingSkeleton />
+      <RowsSkeleton />
+    </Loading>
+  );
 }

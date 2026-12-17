@@ -2,6 +2,7 @@ import { ArrowDown01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type ReactNode } from "react";
 
+import { Loading, PanelsSkeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/features/projects/badges";
@@ -59,7 +60,11 @@ export function Tag({
 }
 
 export function AdminFallback() {
-  return <div aria-hidden="true" className="h-64 animate-pulse rounded-xl bg-muted" />;
+  return (
+    <Loading>
+      <PanelsSkeleton />
+    </Loading>
+  );
 }
 
 /**
