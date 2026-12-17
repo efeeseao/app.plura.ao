@@ -53,7 +53,7 @@ export async function BannerSlot() {
       aria-label={promotion.sponsored ? "Publicidade" : "Aviso da Plura"}
       data-promotion="banner"
       data-promo-id={promotion.id}
-      className="border-b bg-navy text-ivory"
+      className="border-b bg-navy text-ivory dark:border-border"
     >
       <p className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-0.5 px-4 py-2 text-center text-sm sm:px-6">
         <SponsoredTag promotion={promotion} className="text-ivory/70" />

@@ -322,7 +322,7 @@ async function Sidebar() {
         </SideSection>
       )}
 
-      <section className="rounded-2xl bg-navy p-5 text-ivory">
+      <section className="rounded-2xl bg-navy p-5 text-ivory dark:ring-1 dark:ring-border">
         <h2 className="font-heading text-lg font-bold">Tem um projecto?</h2>
         <p className="mt-1 text-sm leading-6 text-pretty text-ivory/80">
           Uma ideia, um protótipo ou um produto com clientes: todos têm lugar. Comece com o nome e

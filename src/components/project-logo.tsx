@@ -1,7 +1,7 @@
 import { cn } from "@/lib/utils";
 
 const tints = [
-  "bg-navy text-ivory",
+  "bg-navy text-ivory dark:bg-secondary dark:ring-1 dark:ring-border",
   "bg-lime text-navy",
   "bg-coral text-navy",
   "bg-ivory text-navy",

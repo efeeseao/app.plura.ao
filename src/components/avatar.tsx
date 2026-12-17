@@ -13,7 +13,7 @@ export function Avatar({ name, image, className }: AvatarProps) {
     <span
       aria-hidden="true"
       className={cn(
-        "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy font-heading font-bold text-ivory select-none",
+        "flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-navy font-heading font-bold text-ivory select-none dark:bg-secondary dark:ring-1 dark:ring-border",
         className,
       )}
     >
