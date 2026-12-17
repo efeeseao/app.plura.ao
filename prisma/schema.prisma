@@ -623,3 +623,65 @@ model Favorite {
   @@index([userId, createdAt])
   @@map("favorite")
 }
+
+// A paid or house message in one of the site's spaces: the line above every
+// page ("banner"), the slides on the home page ("carousel") or a card among
+// the projects ("card"). Never part of a ranking. When `sponsored` is true it
+// is labelled as such wherever it shows.
+model Promotion {
+  id         String    @id @default(cuid())
+  slot       String
+  sponsored  Boolean   @default(true)
+  // Who pays for it, shown beside the label. Empty for Plura's own notices.
+  advertiser String    @default("")
+  title      String
+  text       String    @default("")
+  // The words on the link, such as "Saber mais".
+  cta        String    @default("")
+  url        String
+  imageUrl   String?
+  imageKey   String?
+  startsAt   DateTime  @default(now())
+  endsAt     DateTime?
+  active     Boolean   @default(true)
+  position   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([slot, active])
+  @@map("promotion")
+}
+
+// An organisation that supports the platform, or one of its categories.
+model Sponsor {
+  id        String   @id @default(cuid())
+  name      String
+  url       String
+  logoUrl   String?
+  logoKey   String?
+  // The category it supports. Empty for a sponsor of the whole platform.
+  category  String?
+  active    Boolean  @default(true)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, category])
+  @@map("sponsor")
+}
+
+// One person seeing or clicking a promotion or a sponsor: one per visitor
+// per day for each. `targetId` is the id of a Promotion or of a Sponsor.
+// `visitor` is the same daily hash as in project_visit: never an address.
+// kind: "view" or "click".
+model PromotionHit {
+  targetId  String
+  kind      String
+  day       String
+  visitor   String
+  createdAt DateTime @default(now())
+
+  @@id([targetId, kind, day, visitor])
+  @@index([targetId, day])
+  @@map("promotion_hit")
+}
