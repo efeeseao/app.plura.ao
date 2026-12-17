@@ -27,6 +27,30 @@ describe("Button", () => {
     expect(onClick).not.toHaveBeenCalled();
   });
 
+  it("shows that it is busy and ignores a press while pending", async () => {
+    const onClick = vi.fn();
+    const onSubmit = vi.fn((event: React.SyntheticEvent) => {
+      event.preventDefault();
+    });
+    render(
+      <form onSubmit={onSubmit}>
+        <Button type="submit" pending onClick={onClick}>
+          Guardar
+        </Button>
+      </form>,
+    );
+    const button = screen.getByRole("button", { name: "Guardar" });
+
+    await userEvent.click(button);
+
+    expect(button).toHaveAttribute("aria-busy", "true");
+    expect(button).toHaveAttribute("aria-disabled", "true");
+    expect(button).not.toBeDisabled();
+    expect(button.querySelector("svg")).not.toBeNull();
+    expect(onClick).not.toHaveBeenCalled();
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("renders as the child element with asChild, keeping it a link", () => {
     render(
       <Button asChild>

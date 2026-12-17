@@ -8,6 +8,7 @@ import tseslint from "typescript-eslint";
 const eslintConfig = defineConfig([
   globalIgnores([
     ".next/**",
+    "public/vendor/**",
     "out/**",
     "build/**",
     "coverage/**",

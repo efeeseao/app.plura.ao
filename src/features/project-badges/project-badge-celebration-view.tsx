@@ -9,11 +9,11 @@
 import { ChartBarLineIcon, LinkSquare02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import confetti from "canvas-confetti";
-import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { type CSSProperties, useEffect, useState } from "react";
 
 import { DOCK_IMPACT_MS, DockReveal } from "@/components/badge/dock-reveal";
+import { Link } from "@/components/link";
 import { ProjectPlaque } from "@/components/project-plaque/project-plaque";
 import { plaquePeriodLabel } from "@/components/project-plaque/shared";
 import { buttonVariants } from "@/components/ui/button";
@@ -128,7 +128,7 @@ export function ProjectBadgeCelebrationView({
   }, [open, tint]);
 
   const logo = (
-    <span className="flex size-24 items-center justify-center overflow-hidden rounded-3xl border bg-muted text-3xl font-semibold text-muted-foreground shadow-sm">
+    <span className="flex size-24 items-center justify-center overflow-hidden rounded-3xl border bg-muted text-3xl font-semibold text-muted-foreground">
       {award.project.logoUrl && !logoFailed ? (
         // A project logo can come from any host, so next/image cannot be configured for it.
         // eslint-disable-next-line @next/next/no-img-element

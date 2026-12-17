@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+# copied from maplibre-gl on install (scripts/copy-map-worker.mjs)
+/public/vendor/
+
 # next.js
 /.next/
 /out/

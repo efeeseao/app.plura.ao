@@ -45,10 +45,10 @@
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.4);
-  --radius-2xl: calc(var(--radius) * 1.8);
-  --radius-3xl: calc(var(--radius) * 2.2);
-  --radius-4xl: calc(var(--radius) * 2.6);
+  --radius-xl: var(--radius);
+  --radius-2xl: var(--radius);
+  --radius-3xl: calc(var(--radius) * 1.5);
+  --radius-4xl: calc(var(--radius) * 2);
 }
 
 /* Plura palette: Midnight Blue and Soft Ivory carry the interface, Electric
@@ -74,7 +74,7 @@
   --accent: #b9e769;
   --accent-foreground: #17243a;
   --destructive: #c8321f;
-  --border: #ddd8cc;
+  --border: #e7e2d7;
   --input: #d2ccbf;
   --ring: #17243a;
   --chart-1: #17243a;
@@ -82,7 +82,7 @@
   --chart-3: #ff795f;
   --chart-4: #5a6478;
   --chart-5: #ddd8cc;
-  --radius: 0.625rem;
+  --radius: 0.5rem;
   --sidebar: #fbfaf6;
   --sidebar-foreground: #17243a;
   --sidebar-primary: #17243a;
@@ -94,6 +94,8 @@
 }
 
 .dark {
+  /* The browser's own controls and scrollbars follow the theme too. */
+  color-scheme: dark;
   --background: #0f1929;
   --foreground: #f4f1ea;
   --card: #17243a;
@@ -125,6 +127,12 @@
   --sidebar-accent-foreground: #f4f1ea;
   --sidebar-border: rgb(244 241 234 / 12%);
   --sidebar-ring: #b9e769;
+}
+
+/* While the theme changes, nothing animates its way from one colour to the other. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
 }
 
 @layer base {
@@ -178,4 +186,48 @@
     transform: scale(0.4);
     opacity: 0;
   }
+}
+
+/* The project map (MapLibre) in Plura's colours. */
+.project-map.maplibregl-map {
+  font-family: var(--font-sans);
+}
+
+.project-map .maplibregl-ctrl-group {
+  background: var(--popover);
+  border: 1px solid var(--border);
+  box-shadow: none;
+}
+
+.project-map .maplibregl-ctrl-group button + button {
+  border-top-color: var(--border);
+}
+
+.project-map .maplibregl-ctrl-group button:not(:disabled):hover {
+  background: var(--accent);
+}
+
+.project-map .maplibregl-ctrl.maplibregl-ctrl-attrib,
+.project-map .maplibregl-ctrl.maplibregl-ctrl-attrib.maplibregl-compact {
+  background: color-mix(in oklch, var(--popover) 85%, transparent);
+  color: var(--muted-foreground);
+}
+
+.project-map .maplibregl-ctrl-attrib a {
+  color: var(--primary);
+}
+
+.project-map-popup .maplibregl-popup-content {
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--popover);
+  color: var(--popover-foreground);
+  font-size: 12px;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.2);
+}
+
+.project-map-popup .maplibregl-popup-tip {
+  border-top-color: var(--popover);
 }

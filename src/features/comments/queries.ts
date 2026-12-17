@@ -1,0 +1,132 @@
+import { isReadable, MAX_THREADS } from "@/features/comments/rules";
+import { db } from "@/lib/db";
+
+const fullDate = new Intl.DateTimeFormat("pt-PT", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Africa/Luanda",
+});
+
+const commentSelect = {
+  id: true,
+  body: true,
+  status: true,
+  score: true,
+  authorId: true,
+  editedAt: true,
+  deletedAt: true,
+  createdAt: true,
+  author: { select: { name: true, image: true, profile: { select: { username: true } } } },
+} as const;
+
+/** A comment as the page shows it. Nothing here is private: it all goes to the browser. */
+export interface CommentView {
+  id: string;
+  /** Empty when the comment is not readable. */
+  body: string;
+  /** "deleted" by its author, "hidden" by the team: a placeholder holds its replies. */
+  state: "ok" | "deleted" | "hidden";
+  author: { name: string; image: string | null; username: string | null } | null;
+  /** Written by the owner of the project or one of its credited creators. */
+  byCreator: boolean;
+  when: string;
+  edited: boolean;
+  score: number;
+  /** Whether the person looking voted for it, and whether they wrote it. */
+  voted: boolean;
+  mine: boolean;
+  replies: CommentView[];
+}
+
+/**
+ * The conversation on a project: comments with the most votes first, each
+ * with its replies in the order they were written. A comment nobody can read
+ * stays only as a placeholder, and only while it has replies to hold.
+ */
+export async function listComments(
+  projectId: string,
+  viewerId: string | null,
+  creatorIds: string[],
+): Promise<CommentView[]> {
+  const rows = await db().projectComment.findMany({
+    where: { projectId, parentId: null },
+    select: {
+      ...commentSelect,
+      replies: { select: commentSelect, orderBy: { createdAt: "asc" } },
+    },
+    orderBy: [{ score: "desc" }, { createdAt: "asc" }],
+    take: MAX_THREADS,
+  });
+  const ids = rows.flatMap((row) => [row.id, ...row.replies.map((reply) => reply.id)]);
+  const voted = new Set(
+    viewerId && ids.length > 0
+      ? (
+          await db().commentVote.findMany({
+            where: { userId: viewerId, commentId: { in: ids } },
+            select: { commentId: true },
+          })
+        ).map((vote) => vote.commentId)
+      : [],
+  );
+
+  const view = (row: (typeof rows)[number]["replies"][number], replies: CommentView[]) => {
+    const readable = isReadable(row);
+    return {
+      id: row.id,
+      body: readable ? row.body : "",
+      state: readable
+        ? ("ok" as const)
+        : row.deletedAt
+          ? ("deleted" as const)
+          : ("hidden" as const),
+      author:
+        readable && row.author
+          ? {
+              name: row.author.name,
+              image: row.author.image,
+              username: row.author.profile?.username ?? null,
+            }
+          : null,
+      byCreator: readable && row.authorId !== null && creatorIds.includes(row.authorId),
+      when: fullDate.format(row.createdAt),
+      edited: readable && row.editedAt !== null,
+      score: readable ? row.score : 0,
+      voted: voted.has(row.id),
+      mine: viewerId !== null && row.authorId === viewerId,
+      replies,
+    };
+  };
+
+  return rows.flatMap((row) => {
+    const replies = row.replies.filter(isReadable).map((reply) => view(reply, []));
+    return isReadable(row) || replies.length > 0 ? [view(row, replies)] : [];
+  });
+}
+
+/** What someone wrote most recently on published projects, for their profile. */
+export async function recentCommentsOf(userId: string, take = 5) {
+  const rows = await db().projectComment.findMany({
+    where: {
+      authorId: userId,
+      status: "visible",
+      deletedAt: null,
+      project: { status: "published", slug: { not: null } },
+    },
+    select: {
+      id: true,
+      body: true,
+      createdAt: true,
+      project: { select: { name: true, slug: true } },
+    },
+    orderBy: { createdAt: "desc" },
+    take,
+  });
+  return rows.map((row) => ({
+    id: row.id,
+    body: row.body,
+    when: fullDate.format(row.createdAt),
+    project: row.project.name,
+    slug: row.project.slug ?? "",
+  }));
+}

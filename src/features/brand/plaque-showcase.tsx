@@ -115,9 +115,9 @@ const groups: { title: string; entries: PlaqueEntry[] }[] = [
 ];
 
 const chipStyles: Record<Chip, { label: string; className: string }> = {
-  auto: { label: "Automático", className: "bg-lime/50 text-navy" },
-  manual: { label: "Manual", className: "bg-coral/25 text-navy" },
-  repeat: { label: "Repetível", className: "bg-navy/10 text-navy" },
+  auto: { label: "Automático", className: "bg-lime/50 text-foreground dark:bg-lime/25" },
+  manual: { label: "Manual", className: "bg-coral/25 text-foreground" },
+  repeat: { label: "Repetível", className: "bg-foreground/10 text-foreground" },
 };
 
 const anatomy = [

@@ -1,0 +1,281 @@
+import { type Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { Avatar } from "@/components/avatar";
+import { JsonLd } from "@/components/json-ld";
+import { Link } from "@/components/link";
+import { Button } from "@/components/ui/button";
+import { AnnouncementRow } from "@/features/announcements/announcement-row";
+import { announcementsOf, supportContext } from "@/features/announcements/queries";
+import { Comments } from "@/features/comments/comments";
+import { listComments } from "@/features/comments/queries";
+import { FavoriteButton } from "@/features/favorites/favorite-button";
+import { savedAmong } from "@/features/favorites/queries";
+import { FeaturedNote } from "@/features/featured/display";
+import { MetricsBeacon } from "@/features/metrics/beacon";
+import { CopyLinkButton } from "@/features/profile/copy-link-button";
+import { statusLabel } from "@/features/projects/options";
+import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { ProjectList } from "@/features/projects/project-list";
+import { ProjectView } from "@/features/projects/project-view";
+import {
+  getProjectBySlug,
+  getPublishedSummary,
+  relatedProjects,
+} from "@/features/projects/queries";
+import { looksLikeSlug } from "@/features/projects/slug";
+import { CardSlot } from "@/features/promotions/display";
+import { Achievements } from "@/features/ranking/achievements";
+import { badgesOf } from "@/features/ranking/queries";
+import { ReportButton } from "@/features/reports/report-button";
+import { supportersOf, voteContext } from "@/features/votes/queries";
+import { VoteControl } from "@/features/votes/vote-control";
+import { hiddenFromSearch, pageMeta } from "@/lib/seo";
+import { getCurrentUser } from "@/lib/session";
+import { projectGraph } from "@/lib/structured-data";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/projectos/[slug]">): Promise<Metadata> {
+  const { slug } = await params;
+  // Only published projects have a title to show the world.
+  const project = looksLikeSlug(slug) ? await getPublishedSummary(slug) : null;
+  if (!project) {
+    return { title: "Projecto · Plura", ...hiddenFromSearch };
+  }
+  return pageMeta({
+    title: project.name,
+    description: project.tagline,
+    path: `/projectos/${slug}`,
+    // Its own cover when it has one, the drawn card otherwise.
+    image: project.images[0]?.url ?? `/og/projecto/${slug}`,
+    type: "article",
+  });
+}
+
+/** What the project is, for search engines and assistants. Published projects only. */
+async function ProjectData({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  const project = looksLikeSlug(slug) ? await getPublishedSummary(slug) : null;
+  if (!project?.slug) {
+    return null;
+  }
+  const username = project.owner.hiddenAt ? undefined : project.owner.profile?.username;
+  return (
+    <JsonLd
+      data={projectGraph({
+        ...project,
+        slug: project.slug,
+        cover: project.images[0]?.url ?? null,
+        owner: username ? { name: project.owner.name, username } : null,
+      })}
+    />
+  );
+}
+
+async function Project({ params }: { params: Promise<{ slug: string }> }) {
+  const { slug } = await params;
+  if (!looksLikeSlug(slug)) {
+    notFound();
+  }
+  const viewer = await getCurrentUser();
+  const isStaff = viewer !== null && viewer.role !== "user";
+  const project = await getProjectBySlug(slug, viewer?.id ?? null, isStaff);
+  if (!project) {
+    notFound();
+  }
+  const isOwner = project.ownerId === viewer?.id;
+  const published = project.status === "published";
+  const creatorIds = [
+    project.ownerId,
+    ...project.credits.filter((credit) => credit.status === "accepted").map((c) => c.userId),
+  ];
+  const isCreator = viewer !== null && creatorIds.includes(viewer.id);
+  // Asked for together: each is a trip to the database, and none waits on another.
+  const [related, supporters, context, awards, savedIds, announcements, comments] = published
+    ? await Promise.all([
+        relatedProjects(project),
+        supportersOf(project.id),
+        voteContext([project.id]),
+        badgesOf(project),
+        savedAmong([project.id]),
+        announcementsOf(project.id),
+        listComments(project.id, viewer?.id ?? null, creatorIds),
+      ])
+    : [[], [], null, [], new Set<string>(), [], []];
+  const saved = savedIds.has(project.id);
+  const supports = await supportContext(announcements.map((announcement) => announcement.id));
+
+  return (
+    <Columns
+      asideFirst
+      asideLabel="Votos e apoiantes"
+      aside={
+        <>
+          {published && (
+            <section className="rounded-2xl border bg-card p-4">
+              <h2 className="font-heading text-lg font-bold tracking-tight">
+                Apoiar este projecto
+              </h2>
+              <p className="mt-1 text-sm text-pretty text-muted-foreground">
+                {isCreator
+                  ? "Este projecto é seu: o saldo é dos votos das outras pessoas."
+                  : "Vote a favor ou contra. Pode mudar ou retirar o voto quando quiser."}
+              </p>
+              <VoteControl
+                layout="bar"
+                className="mt-3 items-stretch"
+                projectId={project.id}
+                projectName={project.name}
+                score={project.score}
+                vote={context?.votes.get(project.id) ?? 0}
+                own={isCreator}
+              />
+            </section>
+          )}
+          <div className="flex flex-wrap gap-2">
+            {isOwner && (
+              <Button asChild>
+                <Link href={`/publicar/${project.id}`}>Editar projecto</Link>
+              </Button>
+            )}
+            {isOwner && published && (
+              <Button asChild variant="outline">
+                <Link href={`/publicar/${project.id}/anunciar`}>Anunciar</Link>
+              </Button>
+            )}
+            {isOwner && published && (
+              <Button asChild variant="outline">
+                <Link href={`/publicar/${project.id}/metricas`}>Métricas</Link>
+              </Button>
+            )}
+            {isOwner && published && (
+              <Button asChild variant="outline">
+                <Link href={`/publicar/${project.id}/destacar`}>Destacar</Link>
+              </Button>
+            )}
+            {published && !isOwner && (
+              <FavoriteButton
+                variant="button"
+                projectId={project.id}
+                projectName={project.name}
+                saved={saved}
+              />
+            )}
+            <CopyLinkButton />
+            {published && !isCreator && (
+              <ReportButton
+                targetType="project"
+                targetId={project.id}
+                signedIn={viewer?.onboarded === true}
+                signInHref={viewer ? "/boas-vindas" : "/entrar"}
+              />
+            )}
+          </div>
+          {supporters.length > 0 && (
+            <section>
+              <h2 className="font-heading text-lg font-bold tracking-tight">Quem apoia</h2>
+              <ul className="-mx-2 mt-2">
+                {supporters.map((person) => (
+                  <li key={person.username}>
+                    <Link
+                      href={`/@${person.username}`}
+                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+                    >
+                      <Avatar name={person.name} image={person.image} className="size-8 text-sm" />
+                      <span className="truncate font-medium">{person.name}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              {project.upvotes > supporters.length && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  e mais {project.upvotes - supporters.length}
+                </p>
+              )}
+            </section>
+          )}
+          {published && (
+            <Suspense fallback={null}>
+              <FeaturedNote projectId={project.id} />
+            </Suspense>
+          )}
+          {published && (
+            <Suspense fallback={null}>
+              <CardSlot />
+            </Suspense>
+          )}
+        </>
+      }
+    >
+      {!published && (
+        <p className="rounded-xl border bg-background px-4 py-3 text-sm">
+          <span className="font-semibold">{statusLabel(project.status)}.</span>{" "}
+          {isOwner
+            ? "Só você vê esta página enquanto o projecto não estiver publicado."
+            : "Está a ver esta página como membro da equipa: o público não a vê."}
+        </p>
+      )}
+      <ProjectView project={project} />
+      {published && !isCreator && !isStaff && <MetricsBeacon projectId={project.id} />}
+      {published && <Achievements awards={awards} />}
+      {announcements.length > 0 && (
+        <section
+          id="anuncios"
+          aria-labelledby="anuncios-titulo"
+          className="scroll-mt-24 rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7"
+        >
+          <h2 id="anuncios-titulo" className="font-heading text-xl font-bold tracking-tight">
+            Anúncios
+          </h2>
+          <ul className="mt-1 divide-y">
+            {announcements.map((announcement) => (
+              <li key={announcement.id}>
+                <AnnouncementRow announcement={announcement} context={supports} onProjectPage />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      {published && (
+        <section
+          id="comentarios"
+          aria-labelledby="comentarios-titulo"
+          className="scroll-mt-24 rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7"
+        >
+          <h2 id="comentarios-titulo" className="font-heading text-xl font-bold tracking-tight">
+            Comentários{project.commentCount > 0 && ` (${project.commentCount})`}
+          </h2>
+          <div className="mt-4">
+            <Comments
+              projectId={project.id}
+              comments={comments}
+              signedIn={viewer?.onboarded === true}
+              signInHref={viewer ? "/boas-vindas" : "/entrar"}
+            />
+          </div>
+        </section>
+      )}
+      {related.length > 0 && (
+        <section className="flex flex-col gap-4">
+          <h2 className="font-heading text-xl font-bold tracking-tight">Projectos relacionados</h2>
+          <ProjectList projects={related} />
+        </section>
+      )}
+    </Columns>
+  );
+}
+
+export default function Page({ params }: PageProps<"/projectos/[slug]">) {
+  return (
+    <ProjectShell>
+      <Suspense fallback={null}>
+        <ProjectData params={params} />
+      </Suspense>
+      <Suspense fallback={<ProjectFallback />}>
+        <Project params={params} />
+      </Suspense>
+    </ProjectShell>
+  );
+}

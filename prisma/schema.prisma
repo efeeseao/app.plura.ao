@@ -8,3 +8,723 @@ generator client {
 datasource db {
   provider = "postgresql"
 }
+
+// Authentication. These four tables belong to Better Auth: their columns
+// follow what it expects, so change them only together with src/lib/auth.ts.
+
+model User {
+  id                   String                @id
+  name                 String
+  email                String                @unique
+  emailVerified        Boolean               @default(false)
+  image                String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  // "user", "moderator" or "admin". Only an administrator changes it.
+  role                 String                @default("user")
+  // Marked by the team: this person's projects are published without waiting for review.
+  trusted              Boolean               @default(false)
+  // Hidden: the public profile is no longer shown. Banned: the account can no
+  // longer sign in. The person is always told, with the reason written here.
+  hiddenAt             DateTime?
+  hiddenReason         String?
+  bannedAt             DateTime?
+  banReason            String?
+  // Set when the person finishes onboarding. Until then they are sent to it.
+  onboardedAt          DateTime?
+  notifications        Notification[]
+  sessions             Session[]
+  accounts             Account[]
+  onboarding           Onboarding?
+  profile              Profile?
+  badges               UserBadge[]
+  projects             Project[]
+  credits              ProjectCredit[]
+  votes                ProjectVote[]
+  comments             ProjectComment[]
+  commentVotes         CommentVote[]
+  commentReports       CommentReport[]
+  announcementSupports AnnouncementSupport[]
+  favorites            Favorite[]
+
+  @@map("user")
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+// One row per way of signing in: "credential" holds the password hash,
+// "google" and "github" hold that provider's tokens.
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+// Short-lived tokens: email verification and password reset.
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// The answers to the four onboarding questions, one row per person, written
+// when they finish. The values are validated by src/features/onboarding/schema.ts.
+model Onboarding {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The order in which people finished onboarding: member #1, #2, and so on.
+  memberNumber   Int      @unique @default(autoincrement())
+  profiles       String[]
+  objectives     String[]
+  // "angola" or "diaspora".
+  residence      String
+  // Where they live, for "angola". A key from src/lib/provinces.ts.
+  province       String?
+  // Where they live, for "diaspora". An ISO 3166-1 alpha-2 code, lower case.
+  country        String?
+  // Where in Angola they are from, for "diaspora".
+  originProvince String?
+  foundUsBy      String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@map("onboarding")
+}
+
+// A badge someone holds. The catalogue is in src/lib/badges.ts.
+model UserBadge {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badgeKey  String
+  awardedAt DateTime  @default(now())
+  // When its reveal was shown to its owner, so it is celebrated only once.
+  seenAt    DateTime?
+
+  @@unique([userId, badgeKey])
+  @@map("user_badge")
+}
+
+// Counts attempts per key within a time window, to slow down guessing and
+// abuse. The key is a keyed hash: no email or IP address is stored here.
+model RateLimit {
+  key         String   @id
+  count       Int
+  windowStart DateTime
+
+  @@index([windowStart])
+  @@map("rate_limit")
+}
+
+// What a person shows of themselves. The name and the photo live on User,
+// where Better Auth keeps them; the rest is here. Created when onboarding
+// ends, with a username suggested from the name.
+model Profile {
+  userId            String    @id
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // The public address: /@username. Lower case, checked by src/features/profile/username.ts.
+  username          String    @unique
+  // Set on each change, to space changes out and keep old links from being taken at once.
+  usernameChangedAt DateTime?
+  headline          String?
+  bio               String?
+  websiteUrl        String?
+  githubUrl         String?
+  linkedinUrl       String?
+  // Whether the public profile says which province or country the person lives in.
+  showLocation      Boolean   @default(true)
+  // The UploadThing key of the uploaded photo, to delete it when it is replaced.
+  avatarKey         String?
+  // Emails about comments: on the person's projects, and replies to what they wrote.
+  notifyComments    Boolean   @default(true)
+  notifyReplies     Boolean   @default(true)
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+
+  @@map("profile")
+}
+
+// A project's permanent page. It is born a private draft; "status" says where
+// its submission stands (src/features/projects/options.ts) and is never shown
+// to the public as a sign of maturity.
+model Project {
+  id                  String           @id @default(cuid())
+  // The public address: /projectos/slug. Set when the project is first submitted.
+  slug                String?          @unique
+  // The person responsible for the page. Not the same as a creator credit.
+  ownerId             String
+  owner               User             @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  status              String           @default("draft")
+  // Why the team asked for changes or rejected it. Shown to the owner only.
+  reviewNote          String?
+  // True when the project went out of sight because its owner's account was
+  // hidden, not by a decision about the project: it comes back with the account.
+  hiddenWithOwner     Boolean          @default(false)
+  name                String           @default("")
+  tagline             String           @default("")
+  description         String           @default("")
+  mainCategory        String?
+  secondaryCategories String[]
+  stage               String?
+  availability        String?
+  mainUrl             String?
+  storeUrl            String?
+  sourceUrl           String?
+  demoUrl             String?
+  docsUrl             String?
+  otherUrl            String?
+  videoUrl            String?
+  logoUrl             String?
+  // UploadThing keys, to delete the files when they are replaced.
+  logoKey             String?
+  sourceCode          String?
+  monetization        String?
+  customerTypes       String[]
+  // Where the project is based: "ao" or another country code, as declared.
+  baseCountry         String?
+  baseProvince        String?
+  baseLocality        String?
+  angolaTies          String[]
+  // What the project is looking for: feedback, testers, investment...
+  requests            String[]
+  // Name, descriptions and category names in lower case without accents, so
+  // that "saude" finds "Saúde". Written by src/features/projects/search.ts.
+  searchText          String           @default("")
+  // Totals of the valid votes in project_vote, recounted from those rows every
+  // time one changes: never adjusted by hand. score is upvotes minus downvotes.
+  upvotes             Int              @default(0)
+  downvotes           Int              @default(0)
+  score               Int              @default(0)
+  votes               ProjectVote[]
+  // How many comments people can read: recounted whenever one changes.
+  commentCount        Int              @default(0)
+  comments            ProjectComment[]
+  badges              ProjectBadge[]
+  revision            ProjectRevision?
+  announcements       Announcement[]
+  visits              ProjectVisit[]
+  favorites           Favorite[]
+  features            Feature[]
+  clicks              ProjectClick[]
+  // "2023-03": when people could first use it, as declared. Apart from the date it came to Plura.
+  availableSince      String?
+  rankings            RankingEntry[]
+  submittedAt         DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime         @default(now())
+  updatedAt           DateTime         @updatedAt
+  images              ProjectImage[]
+  credits             ProjectCredit[]
+
+  @@index([ownerId])
+  @@index([status, publishedAt])
+  @@index([status, score])
+  @@map("project")
+}
+
+// The gallery. The image at the lowest position is the cover.
+model ProjectImage {
+  id        String   @id @default(cuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  url       String
+  key       String
+  position  Int
+  createdAt DateTime @default(now())
+
+  @@index([projectId, position])
+  @@map("project_image")
+}
+
+// A creator credit: the owner names someone, and it becomes public only when
+// that person accepts. It gives no right to edit the page.
+model ProjectCredit {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // What the person did, in their words: "Design", "Fundadora".
+  role        String
+  // pending, accepted or declined.
+  status      String    @default("pending")
+  invitedAt   DateTime  @default(now())
+  respondedAt DateTime?
+
+  @@unique([projectId, userId])
+  @@index([userId, status])
+  @@map("project_credit")
+}
+
+// One person's vote on one project: up (1) or down (-1). Withdrawing a vote
+// deletes the row. A vote the team finds abusive is marked invalid instead of
+// deleted, so the decision can be undone.
+model ProjectVote {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  value     Int
+  valid     Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([projectId, userId])
+  @@index([userId, value])
+  @@map("project_vote")
+}
+
+// A comment on a project, or a reply to one (replies have a parent and go no
+// deeper). The author is kept apart from the row so that a deleted account
+// leaves the conversation standing: a comment with replies is emptied and
+// marked deleted, never removed from under them.
+model ProjectComment {
+  id               String           @id @default(cuid())
+  projectId        String
+  project          Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  authorId         String?
+  author           User?            @relation(fields: [authorId], references: [id], onDelete: SetNull)
+  parentId         String?
+  parent           ProjectComment?  @relation("replies", fields: [parentId], references: [id], onDelete: Cascade)
+  replies          ProjectComment[] @relation("replies")
+  body             String
+  // "visible", or "hidden" when the team took it out of the conversation.
+  status           String           @default("visible")
+  // True when the comment went out of sight with its author's account.
+  hiddenWithAuthor Boolean          @default(false)
+  // Votes in favour, recounted from comment_vote.
+  score            Int              @default(0)
+  editedAt         DateTime?
+  deletedAt        DateTime?
+  createdAt        DateTime         @default(now())
+  votes            CommentVote[]
+  reports          CommentReport[]
+
+  @@index([projectId, parentId, createdAt])
+  @@index([authorId, createdAt])
+  @@map("project_comment")
+}
+
+// One person finding a comment useful. Once per person and comment.
+model CommentVote {
+  commentId String
+  comment   ProjectComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime       @default(now())
+
+  @@id([commentId, userId])
+  @@map("comment_vote")
+}
+
+// One person telling the team a comment breaks the rules. Once per person
+// and comment, so nobody can inflate the count.
+model CommentReport {
+  commentId  String
+  comment    ProjectComment @relation(fields: [commentId], references: [id], onDelete: Cascade)
+  reporterId String
+  reporter   User           @relation(fields: [reporterId], references: [id], onDelete: Cascade)
+  reason     String
+  createdAt  DateTime       @default(now())
+  // Set when the team has dealt with the comment, whatever it decided.
+  resolvedAt DateTime?
+
+  @@id([commentId, reporterId])
+  @@map("comment_report")
+}
+
+// Everything the team does, with who did it, to what, why and when. Rows are
+// only ever added: nothing in the application changes or deletes one.
+model AuditLog {
+  id          String   @id @default(cuid())
+  actorId     String?
+  // Kept apart from the account, so the record still names its author if the account goes.
+  actorName   String
+  action      String
+  targetType  String
+  targetId    String
+  // What the target was called at the time: a project's name, a person's name.
+  targetLabel String
+  reason      String?
+  createdAt   DateTime @default(now())
+
+  @@index([createdAt])
+  @@index([targetType, targetId])
+  @@map("audit_log")
+}
+
+// Switches the team turns on and off without a deploy. A missing key means the default.
+model Setting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+
+  @@map("setting")
+}
+
+// Something a person should know about, shown behind the bell. The text and
+// the address are written when it happens, so it still reads right after the
+// project or the person it speaks of has changed or gone.
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      String
+  text      String
+  // Always an address inside the site.
+  href      String
+  // Events that add up, such as votes on one project, share a key: while the
+  // notification is unread, the next event updates it instead of adding another.
+  groupKey  String?
+  count     Int       @default(1)
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now())
+
+  @@index([userId, readAt])
+  @@index([userId, updatedAt])
+  @@map("notification")
+}
+
+// One week of the ranking, written when it closes. From then on it is a
+// record: nothing recounts it, whatever happens to its projects afterwards.
+model RankingWeek {
+  // The ISO week in Luanda time, such as "2026-W51".
+  key      String         @id
+  startsAt DateTime
+  endsAt   DateTime
+  closedAt DateTime       @default(now())
+  entries  RankingEntry[]
+
+  @@map("ranking_week")
+}
+
+// A project's place in a closed week, with the totals it had at the close.
+// The name and address are kept here so the week still reads right if the
+// project is later renamed, hidden or deleted.
+model RankingEntry {
+  weekKey           String
+  week              RankingWeek @relation(fields: [weekKey], references: [key], onDelete: Cascade)
+  rank              Int
+  projectId         String?
+  project           Project?    @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  projectName       String
+  projectSlug       String?
+  tagline           String?
+  // The announcement that put the project in this week, as it was called then.
+  announcementTitle String      @default("")
+  announcementKind  String      @default("")
+  score             Int
+  upvotes           Int
+  downvotes         Int
+
+  @@id([weekKey, rank])
+  @@index([projectId])
+  @@map("ranking_entry")
+}
+
+// An achievement of a project. It belongs to the project, never to a person.
+// The period is a week ("2026-W51"), a month ("2026-12") or empty for a badge
+// earned once.
+model ProjectBadge {
+  id           String    @id @default(cuid())
+  projectId    String
+  project      Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  badgeKey     String
+  period       String    @default("")
+  // The closing place for a weekly badge; the order of arrival for the pioneer.
+  rank         Int?
+  awardedAt    DateTime  @default(now())
+  // When the owner saw the celebration. Empty until then, so it shows once.
+  celebratedAt DateTime?
+
+  @@unique([projectId, badgeKey, period])
+  // No two projects share a place in a week, or a pioneer number.
+  @@unique([badgeKey, period, rank])
+  @@index([projectId])
+  @@map("project_badge")
+}
+
+// A report against a project or a profile. One per person and target, so
+// nobody can inflate the count. Comments have their own table.
+model Report {
+  id         String    @id @default(cuid())
+  // "project" or "profile".
+  targetType String
+  // The project's id, or the id of the user the profile belongs to.
+  targetId   String
+  reporterId String
+  reason     String
+  // What the person wanted to add, in their own words.
+  note       String?
+  createdAt  DateTime  @default(now())
+  // Set when the team has dealt with the target, whatever it decided.
+  resolvedAt DateTime?
+
+  @@unique([targetType, targetId, reporterId])
+  @@index([targetType, targetId, resolvedAt])
+  @@index([reporterId])
+  @@map("report")
+}
+
+// Changes an owner wants to make to the fields that define a published
+// project. The page stays as approved until the team accepts them. A project
+// has at most one: "draft" while the owner works on it, "pending" once sent,
+// "rejected" when the team sent it back with a note.
+model ProjectRevision {
+  id        String    @id @default(cuid())
+  projectId String    @unique
+  project   Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status    String    @default("draft")
+  // Only the fields that differ from the published page, as they would be stored.
+  changes   Json
+  // Why the team sent it back. Shown to the owner only.
+  note      String?
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+
+  @@index([status, sentAt])
+  @@map("project_revision")
+}
+
+// An announcement to the community: a project's presentation, first version
+// or important update. Publishing a project does not declare it new; this
+// does, and it is what puts a project in a week's ranking.
+// status: "in-review", "published", "rejected", or "hidden" by the team.
+model Announcement {
+  id           String                @id @default(cuid())
+  projectId    String
+  project      Project               @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // "presentation", "first-version" or "major-update".
+  kind         String
+  title        String
+  body         String
+  status       String                @default("in-review")
+  // Why the team did not accept it, or hid it. Shown to the owner only.
+  reviewNote   String?
+  // The week it competes in: the one it became public in, never the one it
+  // was sent in. Empty until then.
+  weekKey      String?
+  // The valid supports, recounted from announcement_support whenever one changes.
+  supportCount Int                   @default(0)
+  submittedAt  DateTime              @default(now())
+  publishedAt  DateTime?
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
+  supports     AnnouncementSupport[]
+
+  // One public announcement per project per week.
+  @@unique([projectId, weekKey])
+  @@index([status, weekKey])
+  @@index([status, publishedAt])
+  @@map("announcement")
+}
+
+// One person's support for one announcement. Apart from the vote on the
+// project: supporting an announcement says nothing about the project's score.
+model AnnouncementSupport {
+  announcementId String
+  announcement   Announcement @relation(fields: [announcementId], references: [id], onDelete: Cascade)
+  userId         String
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  valid          Boolean      @default(true)
+  createdAt      DateTime     @default(now())
+
+  @@id([announcementId, userId])
+  @@index([userId])
+  @@map("announcement_support")
+}
+
+// One visit to a published project's page: one per visitor per day, in
+// Luanda's days. `visitor` is a keyed hash that only holds for that day (see
+// MetricSalt), so the table never holds an address, a browser or an account.
+// source: where the visit came from, such as "ranking" or "site:example.com".
+model ProjectVisit {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  day       String
+  visitor   String
+  source    String
+  createdAt DateTime @default(now())
+
+  @@id([projectId, day, visitor])
+  @@index([day])
+  @@map("project_visit")
+}
+
+// One click on one of a project's links: one per visitor per link per day.
+// link: "main", "store", "source", "demo", "docs", "other" or "video".
+model ProjectClick {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  day       String
+  visitor   String
+  link      String
+  createdAt DateTime @default(now())
+
+  @@id([projectId, day, visitor, link])
+  @@index([day])
+  @@map("project_click")
+}
+
+// The secret that turns a visitor into a hash, one per day. Yesterday's is
+// deleted, so nobody can be followed from one day to the next.
+model MetricSalt {
+  day  String @id
+  salt String
+
+  @@map("metric_salt")
+}
+
+// A project someone saved to come back to. The list is private: only its
+// owner sees it, and a project's owner only ever sees how many saved it.
+model Favorite {
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@id([userId, projectId])
+  @@index([projectId])
+  @@index([userId, createdAt])
+  @@map("favorite")
+}
+
+// A paid or house message in one of the site's spaces: the line above every
+// page ("banner"), the slides on the home page ("carousel") or a card among
+// the projects ("card"). Never part of a ranking. When `sponsored` is true it
+// is labelled as such wherever it shows.
+model Promotion {
+  id         String    @id @default(cuid())
+  slot       String
+  sponsored  Boolean   @default(true)
+  // Who pays for it, shown beside the label. Empty for Plura's own notices.
+  advertiser String    @default("")
+  title      String
+  text       String    @default("")
+  // The words on the link, such as "Saber mais".
+  cta        String    @default("")
+  url        String
+  imageUrl   String?
+  imageKey   String?
+  startsAt   DateTime  @default(now())
+  endsAt     DateTime?
+  active     Boolean   @default(true)
+  position   Int       @default(0)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+
+  @@index([slot, active])
+  @@map("promotion")
+}
+
+// An organisation that supports the platform, or one of its categories.
+model Sponsor {
+  id        String   @id @default(cuid())
+  name      String
+  url       String
+  logoUrl   String?
+  logoKey   String?
+  // The category it supports. Empty for a sponsor of the whole platform.
+  category  String?
+  active    Boolean  @default(true)
+  position  Int      @default(0)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([active, category])
+  @@map("sponsor")
+}
+
+// One person seeing or clicking a promotion or a sponsor: one per visitor
+// per day for each. `targetId` is the id of a Promotion or of a Sponsor.
+// `visitor` is the same daily hash as in project_visit: never an address.
+// kind: "view" or "click".
+model PromotionHit {
+  targetId  String
+  kind      String
+  day       String
+  visitor   String
+  createdAt DateTime @default(now())
+
+  @@id([targetId, kind, day, visitor])
+  @@index([targetId, day])
+  @@map("promotion_hit")
+}
+
+// A project shown in the featured spaces for a period: paid presence, always
+// labelled, never part of a ranking. The owner asks, the payment is settled
+// with the team outside the site, and the team approves with the dates.
+// status: "requested", "approved", "rejected" or "cancelled" by the owner.
+// An approved one is scheduled, running or ended according to its dates.
+model Feature {
+  id          String    @id @default(cuid())
+  projectId   String
+  project     Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status      String    @default("requested")
+  // How long the owner asked for, in days.
+  days        Int
+  // What the owner told the team with the request.
+  note        String    @default("")
+  reviewNote  String?
+  startsAt    DateTime?
+  endsAt      DateTime?
+  requestedAt DateTime  @default(now())
+  decidedAt   DateTime?
+  // When the owner was told that the period ended. Empty while it is owed.
+  endNoticeAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([projectId])
+  @@index([status, endsAt])
+  @@map("feature")
+}
+
+// An address left on the countdown page before the site opened, to be told
+// when it does. Nothing else is asked for and it is used for that one email.
+model WaitlistEntry {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  createdAt  DateTime  @default(now())
+  // When the opening email went out. Empty until then.
+  notifiedAt DateTime?
+
+  @@index([notifiedAt])
+  @@map("waitlist_entry")
+}

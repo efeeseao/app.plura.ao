@@ -5,3 +5,4 @@ pnpm-lock.yaml
 src/generated
 prisma/migrations
 next-env.d.ts
+public/vendor

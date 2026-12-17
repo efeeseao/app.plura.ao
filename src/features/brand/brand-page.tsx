@@ -7,10 +7,10 @@
 import { Cancel01Icon, Download01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
-import Link from "next/link";
 import { type ReactNode } from "react";
 
 import { Logo, LogoMark, MARK_PATHS } from "@/components/brand/logo";
+import { Link } from "@/components/link";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { BadgeShowcase } from "@/features/brand/badge-showcase";
 import { BannerShowcase } from "@/features/brand/banner-showcase";
