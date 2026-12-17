@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { Button } from "@/components/ui/button";
+import { weekSummaries } from "@/features/metrics/queries";
+import { countLabel } from "@/features/metrics/rules";
 import {
   answerCredit,
   cancelSubmission,
@@ -74,7 +76,12 @@ const revisionHelp: Record<string, string> = {
   rejected: "A equipa devolveu as alterações que propôs. Abra o projecto para ver porquê.",
 };
 
-function OwnProject({ project }: { project: ProjectCardData }) {
+interface WeekNumbers {
+  visits: number;
+  clicks: number;
+}
+
+function OwnProject({ project, week }: { project: ProjectCardData; week?: WeekNumbers }) {
   const name = project.name || "Projecto sem nome";
   const published = project.status === "published";
   return (
@@ -87,6 +94,12 @@ function OwnProject({ project }: { project: ProjectCardData }) {
       {published && (
         <p className="mt-2 text-sm text-muted-foreground">
           Votos: {project.upvotes} a favor, {project.downvotes} contra (saldo {project.score}).
+        </p>
+      )}
+      {published && week && (
+        <p className="mt-1 text-sm text-muted-foreground" data-metrics>
+          Últimos 7 dias: {countLabel(week.visits, "visita", "visitas")} e{" "}
+          {countLabel(week.clicks, "clique", "cliques")} nas ligações.
         </p>
       )}
       {published && project.revision && (
@@ -111,6 +124,13 @@ function OwnProject({ project }: { project: ProjectCardData }) {
           <Button asChild variant="outline" size="sm">
             <Link href={`/publicar/${project.id}/anunciar`}>
               Anunciar<span className="sr-only"> {name}</span>
+            </Link>
+          </Button>
+        )}
+        {published && (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/publicar/${project.id}/metricas`}>
+              Métricas<span className="sr-only"> de {name}</span>
             </Link>
           </Button>
         )}
@@ -154,6 +174,9 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
     listPendingCredits(user.id),
   ]);
   const notice = typeof aviso === "string" ? notices[aviso] : undefined;
+  const weeks = await weekSummaries(
+    projects.filter((project) => project.status === "published").map((project) => project.id),
+  );
 
   return (
     <>
@@ -216,7 +239,7 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
         <ul className="flex flex-col gap-4">
           {projects.map((project) => (
             <li key={project.id}>
-              <OwnProject project={project} />
+              <OwnProject project={project} week={weeks.get(project.id)} />
             </li>
           ))}
         </ul>
