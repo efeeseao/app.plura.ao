@@ -432,6 +432,19 @@ Every such page uses `StatusPage`, so they look and read alike.
 - **Loading**: the fallbacks are skeletons from `src/components/skeleton.tsx`,
   shaped like what is coming and announced once to screen readers.
 
+## Before the launch, and deploying
+
+Until the site opens, everyone but the team is sent to `/em-breve`: a
+countdown and a waiting list. The moment comes from the administration or,
+before anyone set one there, from `LAUNCH_AT`. `src/proxy.ts` compares it
+with the clock on every request, so the site opens by itself. The rules are
+in `src/features/launch/rules.ts`.
+
+[DEPLOY.md](DEPLOY.md) has the steps for production: the variables, the
+first deploy on Vercel, the domain and the scheduler. `pnpm preflight`
+checks the environment, and `/api/health` says whether the application
+reaches its database.
+
 ## Search engines and assistants
 
 - **Metadata**: every public page builds its title, description, canonical
