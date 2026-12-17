@@ -453,6 +453,17 @@ first deploy on Vercel, the domain and the scheduler. `pnpm preflight`
 checks the environment, and `/api/health` says whether the application
 reaches its database.
 
+## Terms and privacy
+
+`/termos` and `/privacidade` are written in the two pages, over one layout
+(`src/features/legal`). They describe what the code does: what is collected,
+where it is kept, who it is shared with and what deleting an account
+removes. A change to any of that means changing the text and
+`LEGAL_UPDATED` in the same commit. The contact address is `LEGAL_CONTACT`.
+
+The site sets no advertising or tracking cookies, which is why it has no
+cookie banner. Adding a third party that does would change that.
+
 ## Search engines and assistants
 
 - **Metadata**: every public page builds its title, description, canonical
