@@ -11,7 +11,7 @@ import { consume, sweepRateLimits } from "@/lib/rate-limit";
  * sets. Without that setting there is no address to trust: any client can
  * send `x-forwarded-for` itself.
  */
-async function clientIp(): Promise<string | null> {
+export async function clientIp(): Promise<string | null> {
   const header = env().CLIENT_IP_HEADER;
   if (!header) {
     return null;

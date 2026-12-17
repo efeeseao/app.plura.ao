@@ -32,7 +32,8 @@ const schema = z
     /**
      * The request header in which the hosting proxy puts the visitor's
      * address, such as `x-forwarded-for` on Vercel. Set it only when a proxy
-     * you trust overwrites it: without it, attempts are limited per email only.
+     * you trust overwrites it: without it, attempts are limited per email only
+     * and project metrics count signed-in members only.
      */
     CLIENT_IP_HEADER: z
       .string()
