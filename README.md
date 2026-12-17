@@ -185,6 +185,34 @@ was launched today.
 A project can also declare the month it became **available** ("Disponível
 desde"), shown beside the date it was published on Plura.
 
+## Publicity and sponsors
+
+Publishing a project is free. The platform is paid for by sponsors and by
+publicity in a few fixed spaces, all managed by the administration at
+`/admin/publicidade`.
+
+- **Banner**: one line above every page.
+- **Carousel**: slides at the top of the home page. They stop moving for
+  whoever asked for less motion, while pointed at or focused, and on pause.
+- **Card**: one card after the third project of the explore and category
+  lists, and beside each project. With several on air, one is picked per
+  visit.
+- **Sponsors**: of the whole platform (in the foot of every page and at
+  `/patrocinadores`) or of one category (also at the top of that category).
+- A promotion has a first day, an optional last day (in Luanda's days), a
+  position and a pause. Each change is written to the audit log.
+- Paid content is always labelled "Patrocinado" with the name of who pays,
+  and its links carry `rel="sponsored"`. Plura's own notices use the same
+  spaces without the label.
+- Publicity never enters a ranking and never changes the order of projects.
+- The administration sees, for each promotion and sponsor, how many people
+  saw it, how many clicked and the click rate, for 7 days, 30 days and all
+  time. It is counted like project metrics: once per person per day, with
+  no cookie and no stored address, without the team and without robots. A
+  space counts as seen once half of it has been on screen; a slide of the
+  carousel counts when it is the one showing.
+- Images are sent through UploadThing or given by an https address.
+
 ## Favourites
 
 Anyone signed in can save a published project to a private list and come
