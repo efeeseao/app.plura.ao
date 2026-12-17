@@ -1,8 +1,8 @@
 "use client";
 
 import { Avatar } from "@/components/avatar";
-import { Button } from "@/components/ui/button";
-import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
+import { FormButton } from "@/components/form-button";
+import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { useActionForm } from "@/features/auth/use-action-form";
 import { addCredit, removeCredit } from "@/features/projects/actions";
 import { creditSchema, MAX_CREDITS } from "@/features/projects/schema";
@@ -25,14 +25,13 @@ const statusText: Record<string, string> = {
 };
 
 function AddCreditForm({ projectId }: { projectId: string }) {
-  const { register, errors, pending, formError, onSubmit } = useActionForm(
+  const { register, errors, pending, onSubmit } = useActionForm(
     creditSchema,
     (input) => addCredit(projectId, input),
     { username: "", role: "" },
   );
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <FormError>{formError}</FormError>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label="Nome de utilizador"
@@ -83,10 +82,10 @@ export function CreditsEditor({ projectId, credits }: CreditsEditorProps) {
               </div>
               <form action={removeCredit}>
                 <input type="hidden" name="creditId" value={credit.id} />
-                <Button type="submit" variant="ghost" size="sm">
+                <FormButton variant="ghost" size="sm">
                   Remover
                   <span className="sr-only"> {credit.name}</span>
-                </Button>
+                </FormButton>
               </form>
             </li>
           ))}

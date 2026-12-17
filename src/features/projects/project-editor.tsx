@@ -12,11 +12,12 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
 import { type ReactNode, useCallback, useEffect, useId, useRef, useState } from "react";
 import { type Path, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FormError } from "@/features/auth/form-parts";
+import { Field } from "@/features/auth/form-parts";
 import { Choice } from "@/features/onboarding/choice";
 import { SelectField } from "@/features/onboarding/onboarding-flow";
 import { saveProject, submitProject } from "@/features/projects/actions";
@@ -118,8 +119,9 @@ export function ProjectEditor({
   const errors = formState.errors;
   const [step, setStep] = useState(0);
   const [saveState, setSaveState] = useState<SaveState>("idle");
-  const [formError, setFormError] = useState<string>();
-  const [submitting, setSubmitting] = useState(false);
+  // Which of the step's buttons is running, so that only that one shows it.
+  const [busy, setBusy] = useState<"submit" | "send" | "cancel" | "discard">();
+  const submitting = busy !== undefined;
   const heading = useRef<HTMLHeadingElement>(null);
   const descriptionId = useId();
   const taglineId = useId();
@@ -129,7 +131,6 @@ export function ProjectEditor({
   const locked = status === "in-review";
   const published = status === "published";
   const [proposal, setProposal] = useState(initialProposal?.status ?? null);
-  const [proposalNotice, setProposalNotice] = useState<string>();
   const material = locked || proposal === "pending";
 
   const [name, tagline, description, secondary, availability, baseCountry] = useWatch({
@@ -166,7 +167,7 @@ export function ProjectEditor({
         }
         setSaveState(saved ? "saved" : state.fieldErrors ? "invalid" : "error");
         if (state.error) {
-          setFormError(state.error);
+          toast.error(state.error);
         }
       } catch {
         setSaveState("error");
@@ -201,8 +202,7 @@ export function ProjectEditor({
   };
 
   const submit = async () => {
-    setFormError(undefined);
-    setSubmitting(true);
+    setBusy("submit");
     window.clearTimeout(timer.current);
     // Send what is on the screen, not what was saved a moment ago.
     if (await save()) {
@@ -210,25 +210,25 @@ export function ProjectEditor({
       for (const [field, message] of Object.entries(state.fieldErrors ?? {})) {
         setError(field as Path<ProjectValues>, { message });
       }
-      setFormError(state.error);
+      if (state.error) {
+        toast.error(state.error);
+      }
       if (state.step !== undefined) {
         goTo(state.step);
       }
     } else {
-      setFormError("Corrija os campos assinalados antes de enviar.");
+      toast.error("Corrija os campos assinalados antes de enviar.");
     }
-    setSubmitting(false);
+    setBusy(undefined);
   };
 
   /** Sends, takes back or throws away the changes proposed to a published project. */
   const decideProposal = async (what: "send" | "cancel" | "discard") => {
-    setFormError(undefined);
-    setProposalNotice(undefined);
-    setSubmitting(true);
+    setBusy(what);
     window.clearTimeout(timer.current);
     try {
       if (what === "send" && !(await save())) {
-        setFormError("Corrija os campos assinalados antes de enviar.");
+        toast.error("Corrija os campos assinalados antes de enviar.");
         return;
       }
       const state = await (what === "send"
@@ -239,7 +239,9 @@ export function ProjectEditor({
       for (const [field, message] of Object.entries(state.fieldErrors ?? {})) {
         setError(field as Path<ProjectValues>, { message });
       }
-      setFormError(state.error);
+      if (state.error) {
+        toast.error(state.error);
+      }
       if (state.step !== undefined) {
         goTo(state.step);
       }
@@ -250,7 +252,7 @@ export function ProjectEditor({
       }
       if (state.outcome) {
         setProposal(state.outcome === "applied" ? null : state.outcome);
-        setProposalNotice(
+        toast.success(
           state.outcome === "applied"
             ? "Alterações publicadas. Já estão na página do projecto."
             : state.outcome === "pending"
@@ -259,9 +261,9 @@ export function ProjectEditor({
         );
       }
     } catch {
-      setFormError("Não foi possível concluir. Tente outra vez.");
+      toast.error("Não foi possível concluir. Tente outra vez.");
     } finally {
-      setSubmitting(false);
+      setBusy(undefined);
     }
   };
 
@@ -331,8 +333,6 @@ export function ProjectEditor({
 
         {/* Every answer typed or picked in here bubbles up, after the form has taken it in. */}
         <div className="mt-5 flex flex-col gap-6" onChange={scheduleSave}>
-          <FormError>{formError}</FormError>
-
           {step === 0 && (
             <>
               {published && (
@@ -666,18 +666,13 @@ export function ProjectEditor({
                           ? "As suas alterações estão em revisão. A página pública fica como está até a equipa decidir."
                           : "Tem alterações por enviar ao nome, às descrições, às categorias ou aos links. A página pública fica como está até a equipa as aprovar."}
                     </p>
-                    {proposalNotice && (
-                      <p role="status" className="text-sm font-medium">
-                        {proposalNotice}
-                      </p>
-                    )}
                     {proposal !== null && (
                       <div className="flex flex-wrap gap-3">
                         {proposal === "pending" ? (
                           <Button
                             type="button"
                             variant="outline"
-                            disabled={submitting}
+                            pending={busy === "cancel"}
                             onClick={() => {
                               void decideProposal("cancel");
                             }}
@@ -690,14 +685,12 @@ export function ProjectEditor({
                               type="button"
                               size="lg"
                               className="h-11"
-                              disabled={submitting}
+                              pending={busy === "send"}
+                              disabled={submitting && busy !== "send"}
                               onClick={() => {
                                 void decideProposal("send");
                               }}
                             >
-                              {submitting && (
-                                <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
-                              )}
                               Enviar alterações para revisão
                             </Button>
                             <Button
@@ -705,7 +698,8 @@ export function ProjectEditor({
                               variant="outline"
                               size="lg"
                               className="h-11"
-                              disabled={submitting}
+                              pending={busy === "discard"}
+                              disabled={submitting && busy !== "discard"}
                               onClick={() => {
                                 void decideProposal("discard");
                               }}
@@ -729,16 +723,11 @@ export function ProjectEditor({
                         type="button"
                         size="lg"
                         className="h-11"
-                        aria-disabled={submitting}
+                        pending={busy === "submit"}
                         onClick={() => {
-                          if (!submitting) {
-                            void submit();
-                          }
+                          void submit();
                         }}
                       >
-                        {submitting && (
-                          <HugeiconsIcon icon={Loading03Icon} className="animate-spin" />
-                        )}
                         Enviar para revisão
                       </Button>
                       <Button asChild variant="outline" size="lg" className="h-11">

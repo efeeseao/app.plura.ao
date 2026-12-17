@@ -4,6 +4,8 @@ import { type Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { FlashToast } from "@/components/flash-toast";
+import { FormButton } from "@/components/form-button";
 import { Button } from "@/components/ui/button";
 import { weekSummaries } from "@/features/metrics/queries";
 import { countLabel } from "@/features/metrics/rules";
@@ -62,9 +64,9 @@ function Action({
   return (
     <form action={action}>
       <input type="hidden" name="projectId" value={projectId} />
-      <Button type="submit" variant="ghost" size="sm">
+      <FormButton variant="ghost" size="sm">
         {children}
-      </Button>
+      </FormButton>
     </form>
   );
 }
@@ -190,18 +192,14 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
       <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-3xl font-extrabold tracking-tight">Os meus projectos</h1>
         <form action={createProject}>
-          <Button type="submit" size="lg" className="h-11">
+          <FormButton size="lg" className="h-11">
             <HugeiconsIcon icon={Add01Icon} />
             Publicar projecto
-          </Button>
+          </FormButton>
         </form>
       </div>
 
-      {notice && (
-        <p role="status" className="rounded-xl border bg-lime/25 px-4 py-3 text-sm font-medium">
-          {notice}
-        </p>
-      )}
+      {notice && <FlashToast message={notice} tone={aviso === "rascunhos" ? "error" : "success"} />}
 
       {invites.length > 0 && (
         <section className="rounded-2xl border bg-card px-5 py-5 sm:px-6">
@@ -221,12 +219,12 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
                 </p>
                 <form action={answerCredit} className="flex gap-2">
                   <input type="hidden" name="creditId" value={invite.id} />
-                  <Button type="submit" name="answer" value="accepted" size="sm">
+                  <FormButton name="answer" value="accepted" size="sm">
                     Aceitar
-                  </Button>
-                  <Button type="submit" name="answer" value="declined" variant="outline" size="sm">
+                  </FormButton>
+                  <FormButton name="answer" value="declined" variant="outline" size="sm">
                     Recusar
-                  </Button>
+                  </FormButton>
                 </form>
               </li>
             ))}

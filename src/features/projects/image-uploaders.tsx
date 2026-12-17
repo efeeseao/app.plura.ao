@@ -1,15 +1,10 @@
 "use client";
 
-import {
-  Cancel01Icon,
-  Delete02Icon,
-  Image01Icon,
-  Loading03Icon,
-  StarIcon,
-} from "@hugeicons/core-free-icons";
+import { Cancel01Icon, Delete02Icon, Image01Icon, StarIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
-import { useRef, useState, useTransition } from "react";
+import { useRef, useTransition } from "react";
+import { toast } from "sonner";
 
 import { ProjectLogo } from "@/components/project-logo";
 import { Button } from "@/components/ui/button";
@@ -52,13 +47,12 @@ function usePicker(
 ) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [error, setError] = useState<string>();
   const { startUpload, isUploading } = useUploadThing(route, {
     onClientUploadComplete: () => {
       router.refresh();
     },
     onUploadError: (uploadError) => {
-      setError(uploadError.message || "Não foi possível enviar. Tente outra vez.");
+      toast.error(uploadError.message || "Não foi possível enviar. Tente outra vez.");
     },
   });
   const field = (
@@ -77,14 +71,15 @@ function usePicker(
           return;
         }
         const problem = imagesProblem(files, limits());
-        setError(problem);
-        if (!problem) {
+        if (problem) {
+          toast.error(problem);
+        } else {
           void startUpload(files, { projectId });
         }
       }}
     />
   );
-  return { field, error, setError, isUploading, open: () => input.current?.click() };
+  return { field, isUploading, open: () => input.current?.click() };
 }
 
 interface LogoUploaderProps extends UploaderProps {
@@ -95,7 +90,6 @@ interface LogoUploaderProps extends UploaderProps {
 export function LogoUploader({ projectId, enabled, name, logoUrl }: LogoUploaderProps) {
   const picker = usePicker("projectLogo", projectId, () => ({ maxBytes: 2 * MB, room: 1 }));
   const [removing, startRemoving] = useTransition();
-  const busy = picker.isUploading || removing;
 
   return (
     <div className="flex items-center gap-4">
@@ -103,36 +97,35 @@ export function LogoUploader({ projectId, enabled, name, logoUrl }: LogoUploader
       <div className="flex min-w-0 flex-col gap-2">
         <div className="flex flex-wrap gap-2">
           {picker.field}
-          <Button type="button" variant="outline" disabled={!enabled || busy} onClick={picker.open}>
-            <HugeiconsIcon
-              icon={picker.isUploading ? Loading03Icon : Image01Icon}
-              className={picker.isUploading ? "animate-spin" : undefined}
-            />
-            {picker.isUploading ? "A enviar…" : logoUrl ? "Mudar logótipo" : "Enviar logótipo"}
+          <Button
+            type="button"
+            variant="outline"
+            pending={picker.isUploading}
+            disabled={!enabled || removing}
+            onClick={picker.open}
+          >
+            {!picker.isUploading && <HugeiconsIcon icon={Image01Icon} />}
+            {logoUrl ? "Mudar logótipo" : "Enviar logótipo"}
           </Button>
           {logoUrl && (
             <Button
               type="button"
               variant="ghost"
-              disabled={!enabled || busy}
+              pending={removing}
+              disabled={!enabled || picker.isUploading}
               onClick={() => {
-                picker.setError(undefined);
                 startRemoving(async () => {
                   await removeLogo(projectId);
                 });
               }}
             >
-              <HugeiconsIcon icon={Delete02Icon} />
+              {!removing && <HugeiconsIcon icon={Delete02Icon} />}
               Remover logótipo
             </Button>
           )}
         </div>
-        <p role="status" className="text-sm text-muted-foreground">
-          {picker.error ? (
-            <span className="font-medium text-destructive">{picker.error}</span>
-          ) : (
-            "Opcional. JPG, PNG ou WebP, quadrado, até 2 MB."
-          )}
+        <p className="text-sm text-muted-foreground">
+          Opcional. JPG, PNG ou WebP, quadrado, até 2 MB.
         </p>
       </div>
     </div>
@@ -211,21 +204,15 @@ export function GalleryUploader({ projectId, enabled, images }: GalleryUploaderP
         <Button
           type="button"
           variant="outline"
-          disabled={!enabled || busy || room <= 0}
+          pending={picker.isUploading}
+          disabled={!enabled || changing || room <= 0}
           onClick={picker.open}
         >
-          <HugeiconsIcon
-            icon={picker.isUploading ? Loading03Icon : Image01Icon}
-            className={picker.isUploading ? "animate-spin" : undefined}
-          />
-          {picker.isUploading ? "A enviar…" : "Adicionar imagens"}
+          {!picker.isUploading && <HugeiconsIcon icon={Image01Icon} />}
+          Adicionar imagens
         </Button>
-        <p role="status" className="text-sm text-muted-foreground">
-          {picker.error ? (
-            <span className="font-medium text-destructive">{picker.error}</span>
-          ) : (
-            `${images.length} de ${MAX_IMAGES}. A primeira é a capa. JPG, PNG ou WebP, até 4 MB cada.`
-          )}
+        <p className="text-sm text-muted-foreground">
+          {images.length} de {MAX_IMAGES}. A primeira é a capa. JPG, PNG ou WebP, até 4 MB cada.
         </p>
       </div>
     </div>
