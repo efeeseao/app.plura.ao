@@ -2,6 +2,7 @@ import { type MetadataRoute } from "next";
 import { connection } from "next/server";
 
 import { publicAddresses } from "@/features/projects/queries";
+import { closedWeekKeys } from "@/features/ranking/queries";
 import { categoryGroups } from "@/lib/categories";
 import { env } from "@/lib/env";
 
@@ -10,10 +11,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   // Read from the database on each request, never at build time.
   await connection();
   const base = env().BETTER_AUTH_URL.replace(/\/$/, "");
-  const { projects, profiles } = await publicAddresses();
+  const [{ projects, profiles }, weeks] = await Promise.all([publicAddresses(), closedWeekKeys()]);
 
   return [
-    ...["", "/projectos", "/projectos/categorias", "/mapa"].map((path) => ({
+    ...["", "/projectos", "/projectos/categorias", "/mapa", "/ranking"].map((path) => ({
       url: `${base}${path}`,
     })),
     ...categoryGroups.flatMap((group) =>
@@ -21,6 +22,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         url: `${base}/projectos/categorias/${category.key}`,
       })),
     ),
+    ...weeks.map((week) => ({
+      url: `${base}/ranking/${week.key}`,
+      lastModified: week.closedAt,
+    })),
     ...projects.map((project) => ({
       url: `${base}/projectos/${project.slug ?? ""}`,
       lastModified: project.updatedAt,

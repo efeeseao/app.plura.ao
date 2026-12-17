@@ -18,6 +18,8 @@ import {
   relatedProjects,
 } from "@/features/projects/queries";
 import { looksLikeSlug } from "@/features/projects/slug";
+import { Achievements } from "@/features/ranking/achievements";
+import { badgesOf } from "@/features/ranking/queries";
 import { supportersOf, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { getCurrentUser } from "@/lib/session";
@@ -69,6 +71,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
     ...project.credits.filter((credit) => credit.status === "accepted").map((c) => c.userId),
   ];
   const isCreator = viewer !== null && creatorIds.includes(viewer.id);
+  const awards = published ? await badgesOf(project) : [];
   const comments = published ? await listComments(project.id, viewer?.id ?? null, creatorIds) : [];
 
   return (
@@ -141,6 +144,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
         </p>
       )}
       <ProjectView project={project} />
+      {published && <Achievements awards={awards} />}
       {published && (
         <section
           id="comentarios"

@@ -17,6 +17,15 @@ import {
   type ProjectRowData,
 } from "@/features/projects/queries";
 import { exploreHref } from "@/features/projects/search";
+import { ClosedList } from "@/features/ranking/closed-list";
+import { ensureWeeksClosed, lastWinners } from "@/features/ranking/queries";
+import {
+  RANKING_TIME_ZONE_LABEL,
+  timeLeft,
+  weekDates,
+  weekOf,
+  weekTitle,
+} from "@/features/ranking/week";
 import { type VoteContext, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
@@ -77,8 +86,10 @@ function ProjectSection({
 }
 
 async function Projects() {
-  const { week, top, recent } = await homeProjects();
-  if (week.length === 0 && top.length === 0 && recent.length === 0) {
+  await ensureWeeksClosed();
+  const [{ week, top, recent }, winners] = await Promise.all([homeProjects(), lastWinners()]);
+  const now = weekOf(new Date());
+  if (week.length === 0 && top.length === 0 && recent.length === 0 && !winners) {
     return (
       <section className="rounded-2xl border border-dashed px-5 py-14 text-center">
         <h2 className="font-heading text-xl font-bold">Ainda não há projectos publicados</h2>
@@ -96,12 +107,32 @@ async function Projects() {
     <>
       {week.length > 0 && (
         <ProjectSection
-          title="Os mais apoiados da semana"
-          description="Os projectos que chegaram à Plura nos últimos sete dias, pela ordem dos votos da comunidade."
+          title="Ranking da semana"
+          description={`Os projectos publicados de ${weekDates(now)}, pela ordem dos votos. Fecha daqui a ${timeLeft(now, new Date())}, ${RANKING_TIME_ZONE_LABEL}.`}
           projects={week}
           ranked
           context={context}
+          more={{ href: "/ranking", label: "Ver o ranking e as regras" }}
         />
+      )}
+      {winners && (
+        <section>
+          <h2 className="font-heading text-2xl font-bold tracking-tight">
+            Vencedores da {weekTitle(winners.week).toLowerCase()}
+          </h2>
+          <p className="mt-1 mb-3 text-muted-foreground">
+            A última semana fechada: {weekDates(winners.week)}.
+          </p>
+          <ClosedList entries={winners.entries} />
+          <p className="mt-2">
+            <Link
+              href={`/ranking/${winners.week.key}`}
+              className="font-medium underline underline-offset-4"
+            >
+              Ver a semana completa
+            </Link>
+          </p>
+        </section>
       )}
       {top.length > 0 && (
         <ProjectSection
@@ -110,7 +141,7 @@ async function Projects() {
           projects={top}
           ranked
           context={context}
-          more={{ href: exploreHref({ ordem: "apoiados" }), label: "Ver o ranking completo" }}
+          more={{ href: exploreHref({ ordem: "apoiados" }), label: "Ver todos por apoios" }}
         />
       )}
       {recent.length > 0 && (

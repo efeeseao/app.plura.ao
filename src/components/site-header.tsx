@@ -66,6 +66,14 @@ export function SiteHeader() {
                   Explorar
                 </Link>
               </li>
+              <li>
+                <Link
+                  href="/ranking"
+                  className="rounded-sm text-muted-foreground outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  Ranking
+                </Link>
+              </li>
               <li className="hidden sm:block">
                 <Link
                   href="/projectos/categorias"
