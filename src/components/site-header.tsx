@@ -11,6 +11,7 @@ import { ensureProfile } from "@/features/profile/queries";
 import { Celebrations } from "@/features/project-badges/celebrations";
 import { pendingCelebrations } from "@/features/project-badges/queries";
 import { BannerSlot } from "@/features/promotions/display";
+import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { getCurrentUser } from "@/lib/session";
 
 async function Account() {
@@ -115,13 +116,16 @@ export function SiteHeader() {
             </nav>
           </div>
           <HeaderSearch className="hidden max-w-xs flex-1 md:block" />
-          <Suspense
-            fallback={
-              <div aria-hidden="true" className="size-10 animate-pulse rounded-full bg-muted" />
-            }
-          >
-            <Account />
-          </Suspense>
+          <div className="flex items-center gap-1.5">
+            <ThemeToggle />
+            <Suspense
+              fallback={
+                <div aria-hidden="true" className="size-10 animate-pulse rounded-full bg-muted" />
+              }
+            >
+              <Account />
+            </Suspense>
+          </div>
         </div>
       </header>
     </>

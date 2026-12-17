@@ -10,14 +10,17 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CSSProperties } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
+import { useTheme } from "@/features/theme/use-theme";
+
 /**
  * Where the site's short messages show: what was done and what could not be
  * done. Problems with one field of a form stay next to that field.
  */
 function Toaster(props: ToasterProps) {
+  const { dark } = useTheme();
   return (
     <Sonner
-      theme="light"
+      theme={dark ? "dark" : "light"}
       position="bottom-right"
       closeButton
       containerAriaLabel="Avisos"
