@@ -188,7 +188,9 @@ Badges belong to the project and are shown on its page, under "Conquistas".
 - **Team's choice** and **project of the month**: given and taken back by an
   administrator in the administration area. One project per month.
 
-The owner is notified of every badge.
+The owner is notified of every badge, and on their next visit sees it
+celebrated over the page, once. Several badges are shown one after the
+other, oldest first.
 
 ## Notifications
 
@@ -256,7 +258,12 @@ read as a comment. A team account skips the welcome steps and lands in
   origin. Addresses are compared and never shown. Both are signals, not
   proof: a household or an office shares an origin too. A suspicious vote
   is invalidated, never deleted, and can be restored.
-- **Accounts**: hiding takes the public profile away and can be undone.
+- **Accounts**: hiding takes the public profile away and can be undone. The
+  account's published projects and its comments go out of sight with it,
+  marked so that exactly those come back when the account is restored; what
+  the team had hidden one by one stays hidden. While hidden, the person can
+  sign in and see their content, but cannot publish or comment, and a
+  project of theirs cannot be restored on its own.
   Banning ends every session and stops the account signing in; it cannot be
   undone from the interface. Accounts are never deleted from here.
 - Nobody is sanctioned in secret: every decision that touches a person is
