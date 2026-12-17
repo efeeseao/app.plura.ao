@@ -11,11 +11,13 @@ import { isUniqueViolation, publication } from "@/features/announcements/store";
 import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
+import { featurePeriodSchema, featureState, isOpen } from "@/features/featured/rules";
 import {
   announcementPublished,
   projectBadgeEarned,
   teamDecided,
 } from "@/features/notifications/events";
+import { endOfDay, startOfDay } from "@/features/promotions/rules";
 import { awardPioneers } from "@/features/ranking/store";
 import { monthKeyOf } from "@/features/ranking/week";
 import { type ReportTarget, reportTargets } from "@/features/reports/rules";
@@ -1057,5 +1059,214 @@ export async function setAnnouncementHidden(_: AdminState, form: FormData): Prom
           },
     );
     return { done: hide ? "Anúncio ocultado." : "Anúncio reposto." };
+  });
+}
+
+// ------------------------------------------------------------- features
+
+const featureWithOwner = {
+  project: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      status: true,
+      owner: { select: { id: true, email: true, name: true } },
+      features: { select: { id: true, status: true, startsAt: true, endsAt: true } },
+    },
+  },
+} as const;
+
+const featureDay = new Intl.DateTimeFormat("pt-PT", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+  timeZone: "Africa/Luanda",
+});
+
+/** The dates of a feature that starts on a day and lasts some days, in Luanda's days. */
+function periodOf(form: FormData): { startsAt: Date; endsAt: Date } | { error: string } {
+  const parsed = featurePeriodSchema.safeParse({
+    startsOn: form.get("startsOn"),
+    days: form.get("days"),
+  });
+  if (!parsed.success) {
+    return { error: parsed.error.issues[0]?.message ?? FAILED };
+  }
+  const startsAt = startOfDay(parsed.data.startsOn);
+  const endsAt = new Date(
+    endOfDay(parsed.data.startsOn).getTime() + (parsed.data.days - 1) * 24 * 60 * 60 * 1000,
+  );
+  return endsAt <= new Date() ? { error: "Este período já terminou." } : { startsAt, endsAt };
+}
+
+/** Approves a request with its dates, or refuses it with a reason. Commercial, so the administration's alone. */
+export async function reviewFeature(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const approve = form.get("decision") === "approve";
+  if (!id) {
+    return { error: FAILED };
+  }
+  const given = approve ? { reason: undefined } : reasonOf(form);
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  const period = approve ? periodOf(form) : null;
+  if (period && "error" in period) {
+    return { error: period.error };
+  }
+  return run("review a feature request", async () => {
+    const result = await db().$transaction(async (tx) => {
+      const found = await tx.feature.findFirst({
+        where: { id, status: "requested" },
+        include: featureWithOwner,
+      });
+      if (!found) {
+        return { error: "Este pedido já não está à espera." };
+      }
+      if (approve && found.project.status !== "published") {
+        return { error: "O projecto deste pedido já não está publicado." };
+      }
+      await tx.feature.update({
+        where: { id },
+        data: period
+          ? { status: "approved", ...period, decidedAt: new Date(), reviewNote: null }
+          : { status: "rejected", decidedAt: new Date(), reviewNote: given.reason ?? null },
+      });
+      await record(tx, actor, {
+        action: approve ? "feature.approved" : "feature.rejected",
+        targetType: "project",
+        targetId: found.project.id,
+        targetLabel: found.project.name,
+        reason: given.reason,
+      });
+      return { found };
+    }, patientTransaction);
+    if ("error" in result) {
+      return { error: result.error };
+    }
+    const { project } = result.found;
+    await tell(
+      project.owner,
+      period
+        ? {
+            subject: `O destaque do projecto ${project.name} foi aprovado`,
+            message: `O projecto fica em destaque de ${featureDay.format(period.startsAt)} a ${featureDay.format(new Date(period.endsAt.getTime() - 1))}, identificado como patrocinado.`,
+            path: `/publicar/${project.id}/destacar`,
+          }
+        : {
+            subject: `O pedido de destaque do projecto ${project.name} não foi aceite`,
+            message: "A equipa da Plura não aceitou o pedido de destaque. Pode enviar outro.",
+            reason: given.reason,
+            path: `/publicar/${project.id}/destacar`,
+          },
+    );
+    return { done: approve ? "Destaque aprovado." : "Pedido recusado." };
+  });
+}
+
+/** Features a published project without a request, as agreed with its owner outside the site. */
+export async function createFeature(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const slug = form.get("slug");
+  const period = periodOf(form);
+  if ("error" in period) {
+    return { error: period.error };
+  }
+  if (typeof slug !== "string" || slug.trim() === "") {
+    return { error: "Indique o projecto." };
+  }
+  return run("feature a project", async () => {
+    const now = new Date();
+    const project = await db().project.findFirst({
+      where: { slug: slug.trim().toLowerCase(), status: "published" },
+      select: featureWithOwner.project.select,
+    });
+    if (!project) {
+      return { error: "Não há nenhum projecto publicado com esse endereço." };
+    }
+    if (project.features.some((feature) => isOpen(featureState(feature, now)))) {
+      return { error: "Este projecto já tem um destaque no ar, agendado ou pedido." };
+    }
+    const days = Math.round((period.endsAt.getTime() - period.startsAt.getTime()) / 86_400_000);
+    await db().$transaction(async (tx) => {
+      await tx.feature.create({
+        data: { projectId: project.id, status: "approved", days, ...period, decidedAt: now },
+      });
+      await record(tx, actor, {
+        action: "feature.created",
+        targetType: "project",
+        targetId: project.id,
+        targetLabel: project.name,
+      });
+    }, patientTransaction);
+    await tell(project.owner, {
+      subject: `O projecto ${project.name} vai estar em destaque`,
+      message: `O projecto fica em destaque de ${featureDay.format(period.startsAt)} a ${featureDay.format(new Date(period.endsAt.getTime() - 1))}, identificado como patrocinado.`,
+      path: `/publicar/${project.id}/destacar`,
+    });
+    return { done: "Projecto posto em destaque." };
+  });
+}
+
+/** Ends a feature that is on air or scheduled, from this instant. */
+export async function endFeature(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  if (!id) {
+    return { error: FAILED };
+  }
+  const given = reasonOf(form);
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  return run("end a feature", async () => {
+    const now = new Date();
+    const found = await db().$transaction(async (tx) => {
+      const feature = await tx.feature.findFirst({
+        where: { id, status: "approved", endsAt: { gt: now } },
+        include: featureWithOwner,
+      });
+      if (!feature) {
+        return null;
+      }
+      // One that had not started leaves no period behind: it never ran.
+      const started = feature.startsAt !== null && feature.startsAt <= now;
+      await tx.feature.update({
+        where: { id },
+        data: started
+          ? // The owner hears of it from this decision, so no end notice is owed.
+            { endsAt: now, endNoticeAt: now, reviewNote: given.reason }
+          : { status: "cancelled", reviewNote: given.reason },
+      });
+      await record(tx, actor, {
+        action: "feature.ended",
+        targetType: "project",
+        targetId: feature.project.id,
+        targetLabel: feature.project.name,
+        reason: given.reason,
+      });
+      return feature;
+    }, patientTransaction);
+    if (!found) {
+      return { error: "Este destaque já terminou." };
+    }
+    await tell(found.project.owner, {
+      subject: `O destaque do projecto ${found.project.name} terminou`,
+      message: "A equipa da Plura terminou o destaque antes do fim previsto.",
+      reason: given.reason,
+      path: `/publicar/${found.project.id}/destacar`,
+    });
+    return { done: "Destaque terminado." };
   });
 }

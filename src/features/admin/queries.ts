@@ -17,9 +17,11 @@ export async function adminCounts() {
     db().user.count(),
   ]);
   const announcements = await db().announcement.count({ where: { status: "in-review" } });
+  const features = await db().feature.count({ where: { status: "requested" } });
   return {
     queue: queue + proposals,
     announcements,
+    features,
     targetReports: targets.length,
     reports: reports.length,
     hiddenProjects,
