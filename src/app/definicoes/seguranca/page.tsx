@@ -2,7 +2,7 @@ import { ComputerIcon, SmartPhone01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
+import { FormButton } from "@/components/form-button";
 import { revokeOtherSessions, revokeSession } from "@/features/profile/actions";
 import { ChangePasswordForm } from "@/features/profile/change-password-form";
 import { hasPassword, listOpenSessions } from "@/features/profile/queries";
@@ -83,10 +83,10 @@ async function Content() {
               {!session.current && (
                 <form action={revokeSession}>
                   <input type="hidden" name="sessionId" value={session.id} />
-                  <Button type="submit" variant="outline" size="sm">
+                  <FormButton variant="outline" size="sm">
                     Terminar
                     <span className="sr-only"> a sessão em {session.device.label}</span>
-                  </Button>
+                  </FormButton>
                 </form>
               )}
             </li>
@@ -94,9 +94,7 @@ async function Content() {
         </ul>
         {devices.length > 1 && (
           <form action={revokeOtherSessions} className="mt-4">
-            <Button type="submit" variant="outline">
-              Terminar todas as outras sessões
-            </Button>
+            <FormButton variant="outline">Terminar todas as outras sessões</FormButton>
           </form>
         )}
       </SettingsSection>

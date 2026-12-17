@@ -1,9 +1,10 @@
 "use client";
 
-import { Camera01Icon, Delete02Icon, Loading03Icon } from "@hugeicons/core-free-icons";
+import { Camera01Icon, Delete02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
-import { useId, useRef, useState, useTransition } from "react";
+import { useId, useRef, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
@@ -35,17 +36,15 @@ export function AvatarUploader({ name, image, enabled }: AvatarUploaderProps) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const statusId = useId();
-  const [error, setError] = useState<string>();
   const [removing, startRemoving] = useTransition();
   const { startUpload, isUploading } = useUploadThing("avatar", {
     onClientUploadComplete: () => {
       router.refresh();
     },
     onUploadError: (uploadError) => {
-      setError(uploadError.message || "Não foi possível enviar a fotografia. Tente outra vez.");
+      toast.error(uploadError.message || "Não foi possível enviar a fotografia. Tente outra vez.");
     },
   });
-  const busy = isUploading || removing;
 
   return (
     <div className="flex items-center gap-4">
@@ -66,8 +65,9 @@ export function AvatarUploader({ name, image, enabled }: AvatarUploaderProps) {
                 return;
               }
               const problem = avatarProblem(file);
-              setError(problem);
-              if (!problem) {
+              if (problem) {
+                toast.error(problem);
+              } else {
                 void startUpload([file]);
               }
             }}
@@ -75,41 +75,35 @@ export function AvatarUploader({ name, image, enabled }: AvatarUploaderProps) {
           <Button
             type="button"
             variant="outline"
-            disabled={!enabled || busy}
+            pending={isUploading}
+            disabled={!enabled || removing}
             aria-describedby={statusId}
             onClick={() => input.current?.click()}
           >
-            <HugeiconsIcon
-              icon={isUploading ? Loading03Icon : Camera01Icon}
-              className={isUploading ? "animate-spin" : undefined}
-            />
-            {isUploading ? "A enviar…" : image ? "Mudar fotografia" : "Enviar fotografia"}
+            {!isUploading && <HugeiconsIcon icon={Camera01Icon} />}
+            {image ? "Mudar fotografia" : "Enviar fotografia"}
           </Button>
           {image && (
             <Button
               type="button"
               variant="ghost"
-              disabled={busy}
+              pending={removing}
+              disabled={isUploading}
               onClick={() => {
-                setError(undefined);
                 startRemoving(async () => {
                   await removeAvatar();
                 });
               }}
             >
-              <HugeiconsIcon icon={Delete02Icon} />
+              {!removing && <HugeiconsIcon icon={Delete02Icon} />}
               Remover
             </Button>
           )}
         </div>
-        <p id={statusId} role="status" className="text-sm text-muted-foreground">
-          {error ? (
-            <span className="font-medium text-destructive">{error}</span>
-          ) : enabled ? (
-            "JPG, PNG ou WebP, até 2 MB."
-          ) : (
-            "O envio de fotografias não está configurado neste servidor."
-          )}
+        <p id={statusId} className="text-sm text-muted-foreground">
+          {enabled
+            ? "JPG, PNG ou WebP, até 2 MB."
+            : "O envio de fotografias não está configurado neste servidor."}
         </p>
       </div>
     </div>

@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { updateNotifications } from "@/features/comments/actions";
-import { Saved } from "@/features/profile/saved";
 
 interface NotificationsFormProps {
   defaults: { comments: boolean; replies: boolean };
@@ -13,8 +13,6 @@ interface NotificationsFormProps {
 /** Which emails about comments the person wants. */
 export function NotificationsForm({ defaults }: NotificationsFormProps) {
   const [values, setValues] = useState(defaults);
-  const [saved, setSaved] = useState(false);
-  const [error, setError] = useState<string>();
   const [pending, startTransition] = useTransition();
 
   const options = [
@@ -26,12 +24,12 @@ export function NotificationsForm({ defaults }: NotificationsFormProps) {
       className="flex flex-col gap-4"
       onSubmit={(event) => {
         event.preventDefault();
-        setError(undefined);
         startTransition(async () => {
           const result = await updateNotifications(values);
-          setSaved(result.ok);
-          if (!result.ok) {
-            setError(result.error);
+          if (result.ok) {
+            toast.success("Preferências de email guardadas.");
+          } else {
+            toast.error(result.error);
           }
         });
       }}
@@ -45,7 +43,6 @@ export function NotificationsForm({ defaults }: NotificationsFormProps) {
               checked={values[option.name]}
               className="size-5 accent-navy"
               onChange={(event) => {
-                setSaved(false);
                 setValues({ ...values, [option.name]: event.currentTarget.checked });
               }}
             />
@@ -53,16 +50,10 @@ export function NotificationsForm({ defaults }: NotificationsFormProps) {
           </label>
         ))}
       </fieldset>
-      {error && (
-        <p role="alert" className="text-sm font-medium text-destructive">
-          {error}
-        </p>
-      )}
-      <div className="flex items-center gap-3">
-        <Button type="submit" disabled={pending}>
+      <div>
+        <Button type="submit" pending={pending}>
           Guardar
         </Button>
-        <Saved when={saved}>Preferências de email guardadas.</Saved>
       </div>
     </form>
   );

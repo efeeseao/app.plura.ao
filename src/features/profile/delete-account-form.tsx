@@ -1,6 +1,6 @@
 "use client";
 
-import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
+import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { useActionForm } from "@/features/auth/use-action-form";
 import { deleteAccount } from "@/features/profile/actions";
 import { deleteAccountSchema } from "@/features/profile/schema";
@@ -12,7 +12,7 @@ interface DeleteAccountFormProps {
 }
 
 export function DeleteAccountForm({ username, askPassword }: DeleteAccountFormProps) {
-  const { register, errors, pending, formError, onSubmit } = useActionForm(
+  const { register, errors, pending, onSubmit } = useActionForm(
     deleteAccountSchema,
     deleteAccount,
     { confirmation: "", password: "" },
@@ -20,7 +20,6 @@ export function DeleteAccountForm({ username, askPassword }: DeleteAccountFormPr
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-4">
-      <FormError>{formError}</FormError>
       <Field
         label={`Para confirmar, escreva ${username}`}
         autoComplete="off"

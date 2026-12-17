@@ -3,6 +3,7 @@
 import { Copy01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useState } from "react";
+import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 
@@ -15,6 +16,7 @@ export function CopyLinkButton() {
       variant="outline"
       onClick={() => {
         void navigator.clipboard.writeText(window.location.href).then(() => {
+          toast.success("Link copiado.");
           setCopied(true);
           window.setTimeout(() => {
             setCopied(false);
@@ -23,7 +25,7 @@ export function CopyLinkButton() {
       }}
     >
       <HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} />
-      <span role="status">{copied ? "Link copiado" : "Copiar link"}</span>
+      Copiar link
     </Button>
   );
 }

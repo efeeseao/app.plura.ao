@@ -5,10 +5,9 @@ import { useWatch } from "react-hook-form";
 
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Field, FormError, SubmitButton } from "@/features/auth/form-parts";
+import { Field, SubmitButton } from "@/features/auth/form-parts";
 import { useActionForm } from "@/features/auth/use-action-form";
 import { updateProfile } from "@/features/profile/actions";
-import { Saved } from "@/features/profile/saved";
 import { BIO_MAX, HEADLINE_MAX, type ProfileInput, profileSchema } from "@/features/profile/schema";
 
 interface ProfileFormProps {
@@ -18,17 +17,19 @@ interface ProfileFormProps {
 }
 
 export function ProfileForm({ defaults, usernameLockedUntil }: ProfileFormProps) {
-  const { register, control, errors, pending, formError, done, onSubmit } = useActionForm(
+  const { register, control, errors, pending, onSubmit } = useActionForm(
     profileSchema,
     updateProfile,
     defaults,
+    {
+      saved: "Perfil guardado.",
+    },
   );
   const bioId = useId();
   const bio = useWatch({ control, name: "bio" });
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
-      <FormError>{formError}</FormError>
       <Field
         label="Nome"
         autoComplete="name"
@@ -122,7 +123,6 @@ export function ProfileForm({ defaults, usernameLockedUntil }: ProfileFormProps)
         <SubmitButton pending={pending} className="sm:w-auto">
           Guardar perfil
         </SubmitButton>
-        <Saved when={done && !pending}>Perfil guardado.</Saved>
       </div>
     </form>
   );

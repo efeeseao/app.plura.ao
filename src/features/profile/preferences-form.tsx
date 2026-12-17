@@ -2,7 +2,7 @@
 
 import { useWatch } from "react-hook-form";
 
-import { FormError, SubmitButton } from "@/features/auth/form-parts";
+import { SubmitButton } from "@/features/auth/form-parts";
 import { useActionForm } from "@/features/auth/use-action-form";
 import { Choice } from "@/features/onboarding/choice";
 import { SelectField } from "@/features/onboarding/onboarding-flow";
@@ -17,7 +17,6 @@ import {
   preferencesSchema,
 } from "@/features/onboarding/schema";
 import { updatePreferences } from "@/features/profile/actions";
-import { Saved } from "@/features/profile/saved";
 import { type CountryOption } from "@/lib/countries";
 import { provinces } from "@/lib/provinces";
 
@@ -45,10 +44,13 @@ interface PreferencesFormProps {
 }
 
 export function PreferencesForm({ defaults, countries }: PreferencesFormProps) {
-  const { register, control, errors, pending, formError, done, onSubmit } = useActionForm(
+  const { register, control, errors, pending, onSubmit } = useActionForm(
     preferencesSchema,
     updatePreferences,
     defaults,
+    {
+      saved: "Preferências guardadas.",
+    },
   );
   const [profiles, objectives, residence] = useWatch({
     control,
@@ -59,7 +61,6 @@ export function PreferencesForm({ defaults, countries }: PreferencesFormProps) {
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-7">
-      <FormError>{formError}</FormError>
       <Question
         title="Com que perfis se identifica?"
         hint="Até dois. Aparecem no seu perfil público."
@@ -155,7 +156,6 @@ export function PreferencesForm({ defaults, countries }: PreferencesFormProps) {
         <SubmitButton pending={pending} className="sm:w-auto">
           Guardar preferências
         </SubmitButton>
-        <Saved when={done && !pending}>Preferências guardadas.</Saved>
       </div>
     </form>
   );
