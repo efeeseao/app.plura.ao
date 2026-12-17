@@ -715,3 +715,16 @@ model Feature {
   @@index([status, endsAt])
   @@map("feature")
 }
+
+// An address left on the countdown page before the site opened, to be told
+// when it does. Nothing else is asked for and it is used for that one email.
+model WaitlistEntry {
+  id         String    @id @default(cuid())
+  email      String    @unique
+  createdAt  DateTime  @default(now())
+  // When the opening email went out. Empty until then.
+  notifiedAt DateTime?
+
+  @@index([notifiedAt])
+  @@map("waitlist_entry")
+}
