@@ -728,3 +728,16 @@ model WaitlistEntry {
   @@index([notifiedAt])
   @@map("waitlist_entry")
 }
+
+// An address the team invited to come in before the site opens: the first
+// creators, who publish so that the site does not open empty. The invitation
+// is to the address, so it exists before the person has an account.
+model EarlyAccess {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  // When the invitation email went out. Empty when the team chose not to send one.
+  sentAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@map("early_access")
+}
