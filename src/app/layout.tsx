@@ -3,6 +3,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Inter, Manrope } from "next/font/google";
 
+import { OfflineNotice } from "@/components/offline-notice";
 import { Toaster } from "@/components/ui/sonner";
 import { OriginTracker, PromotionTracker } from "@/features/metrics/beacon";
 
@@ -23,6 +24,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <OriginTracker />
         <PromotionTracker />
         <Toaster />
+        <OfflineNotice />
         {children}
       </body>
     </html>
