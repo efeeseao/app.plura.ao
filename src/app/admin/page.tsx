@@ -12,7 +12,16 @@ async function Content() {
   const user = await requireStaff();
   const [counts, reviewOn] = await Promise.all([adminCounts(), reviewIsOn()]);
   const tiles = [
-    { href: "/admin/revisao", value: counts.queue, label: "projectos à espera de revisão" },
+    {
+      href: "/admin/revisao",
+      value: counts.queue,
+      label: "projectos e alterações à espera de revisão",
+    },
+    {
+      href: "/admin/denuncias",
+      value: counts.targetReports,
+      label: "projectos e perfis denunciados",
+    },
     { href: "/admin/comentarios", value: counts.reports, label: "comentários denunciados" },
     ...(user.role === "admin"
       ? [

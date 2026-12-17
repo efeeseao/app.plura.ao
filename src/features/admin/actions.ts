@@ -12,6 +12,9 @@ import { recountComments, removeComment } from "@/features/comments/store";
 import { projectBadgeEarned, teamDecided } from "@/features/notifications/events";
 import { awardPioneers } from "@/features/ranking/store";
 import { monthKeyOf } from "@/features/ranking/week";
+import { type ReportTarget, reportTargets } from "@/features/reports/rules";
+import { changedLabels, hasChanges, readChanges } from "@/features/revisions/rules";
+import { applyRevision } from "@/features/revisions/store";
 import { recount } from "@/features/votes/store";
 import { db, patientTransaction } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
@@ -195,6 +198,7 @@ export async function hideProject(_: AdminState, form: FormData): Promise<AdminS
         where: { id },
         data: { status: "hidden", reviewNote: given.reason },
       });
+      await closeReports(tx, "project", id);
       await record(tx, actor, {
         action: "project.hidden",
         targetType: "project",
@@ -513,6 +517,15 @@ const personSelect = { id: true, name: true, email: true, role: true, bannedAt: 
 
 type Tx = Parameters<Parameters<ReturnType<typeof db>["$transaction"]>[0]>[0];
 
+/** The team has dealt with the target: its open reports leave the list. */
+async function closeReports(tx: Tx, targetType: ReportTarget, targetId: string) {
+  const { count } = await tx.report.updateMany({
+    where: { targetType, targetId, resolvedAt: null },
+    data: { resolvedAt: new Date() },
+  });
+  return count;
+}
+
 /** The account an administrator wants to change, and why they may not, if so. */
 async function target(tx: Tx, actor: CurrentUser, userId: string) {
   const [person, admins] = await Promise.all([
@@ -553,6 +566,9 @@ export async function setUserHidden(_: AdminState, form: FormData): Promise<Admi
         where: { id },
         data: { hiddenAt: hide ? new Date() : null, hiddenReason: given.reason ?? null },
       });
+      if (hide) {
+        await closeReports(tx, "profile", id);
+      }
       await record(tx, actor, {
         action: hide ? "user.hidden" : "user.unhidden",
         targetType: "user",
@@ -622,6 +638,7 @@ export async function banUser(_: AdminState, form: FormData): Promise<AdminState
       });
       // Every device is signed out at once.
       await tx.session.deleteMany({ where: { userId: id } });
+      await closeReports(tx, "profile", id);
       await record(tx, actor, {
         action: "user.banned",
         targetType: "user",
@@ -743,5 +760,117 @@ export async function setReview(_: AdminState, form: FormData): Promise<AdminSta
       });
     }, patientTransaction);
     return { done: value === "on" ? "Revisão ligada." : "Revisão desligada." };
+  });
+}
+
+// ----------------------------------------------------------------- reports
+
+/** Closes the reports against a project or a profile without acting on it. */
+export async function dismissReports(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("moderator");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const targetId = idOf(form, "targetId");
+  const targetType = z.enum(reportTargets).safeParse(form.get("targetType")).data;
+  if (!targetId || !targetType) {
+    return { error: FAILED };
+  }
+  return run("dismiss reports", async () => {
+    const closed = await db().$transaction(async (tx) => {
+      const count = await closeReports(tx, targetType, targetId);
+      if (count === 0) {
+        return 0;
+      }
+      const label =
+        targetType === "project"
+          ? (await tx.project.findUnique({ where: { id: targetId }, select: { name: true } }))?.name
+          : (await tx.user.findUnique({ where: { id: targetId }, select: { name: true } }))?.name;
+      await record(tx, actor, {
+        action: "target-reports.dismissed",
+        targetType: targetType === "project" ? "project" : "user",
+        targetId,
+        targetLabel: `${label ?? targetId} (${count === 1 ? "1 denúncia" : `${count} denúncias`})`,
+      });
+      return count;
+    }, patientTransaction);
+    return closed === 0
+      ? { error: "Estas denúncias já foram tratadas." }
+      : { done: "Denúncias arquivadas." };
+  });
+}
+
+// --------------------------------------------------------------- proposals
+
+/** Accepts or sends back the changes an owner proposed to a published project. */
+export async function reviewRevision(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("moderator");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const approve = form.get("decision") === "approve";
+  if (!id) {
+    return { error: FAILED };
+  }
+  const given = approve ? { reason: undefined } : reasonOf(form);
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  return run("review a proposal", async () => {
+    const result = await db().$transaction(async (tx) => {
+      const revision = await tx.projectRevision.findFirst({
+        where: { id, status: "pending" },
+        include: { project: { include: { owner: { select: personSelect } } } },
+      });
+      if (!revision) {
+        return { error: "Esta proposta já não está à espera." };
+      }
+      const { project } = revision;
+      const changes = readChanges(revision.changes);
+      if (approve) {
+        if (project.status !== "published") {
+          return { error: "Este projecto já não está publicado." };
+        }
+        if (!hasChanges(changes)) {
+          return { error: "Esta proposta não tem alterações que se possam aplicar." };
+        }
+        await applyRevision(tx, project, changes);
+      } else {
+        await tx.projectRevision.update({
+          where: { id },
+          data: { status: "rejected", note: given.reason ?? null },
+        });
+      }
+      await record(tx, actor, {
+        action: approve ? "revision.approved" : "revision.rejected",
+        targetType: "project",
+        targetId: project.id,
+        // Which fields were at stake stays on the record with the name.
+        targetLabel: `${project.name} (${changedLabels(changes)})`,
+        reason: given.reason,
+      });
+      return { project };
+    }, patientTransaction);
+    if ("error" in result) {
+      return { error: result.error };
+    }
+    const { project } = result;
+    await tell(
+      project.owner,
+      approve
+        ? {
+            subject: `As alterações ao projecto ${project.name} foram aprovadas`,
+            message: `A equipa da Plura aprovou as alterações que propôs ao projecto ${project.name}. Já estão na página pública.`,
+            path: project.slug ? `/projectos/${project.slug}` : "/projectos/meus",
+          }
+        : {
+            subject: `As alterações ao projecto ${project.name} não foram aceites`,
+            message: `A equipa da Plura não aceitou as alterações que propôs ao projecto ${project.name}. A página pública continua como estava. Pode corrigir a proposta e enviá-la outra vez.`,
+            reason: given.reason,
+            path: `/publicar/${project.id}`,
+          },
+    );
+    return { done: approve ? "Alterações aprovadas e publicadas." : "Proposta devolvida." };
   });
 }

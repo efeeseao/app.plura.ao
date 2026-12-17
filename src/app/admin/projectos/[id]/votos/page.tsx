@@ -23,7 +23,9 @@ async function Votes({ params }: Pick<PageProps<"/admin/projectos/[id]/votos">, 
   if (!project) {
     notFound();
   }
-  const young = project.votes.filter((vote) => vote.age.young).length;
+  const quick = project.votes.filter((vote) => vote.age.quick).length;
+  const young = project.votes.filter((vote) => vote.age.young && !vote.age.quick).length;
+  const sharing = project.votes.filter((vote) => vote.origin).length;
   return (
     <>
       <Panel className="mb-5">
@@ -32,6 +34,21 @@ async function Votes({ params }: Pick<PageProps<"/admin/projectos/[id]/votos">, 
           Saldo {project.score}: {project.upvotes} a favor, {project.downvotes} contra. Os votos
           invalidados não entram nesta conta.
         </p>
+        {quick > 0 && (
+          <p className="mt-2 text-sm">
+            <span className="font-semibold">Sinal a ver:</span>{" "}
+            {quick === 1
+              ? "1 voto veio de uma conta criada minutos antes."
+              : `${quick} votos vieram de contas criadas minutos antes.`}
+          </p>
+        )}
+        {sharing > 0 && (
+          <p className="mt-2 text-sm">
+            <span className="font-semibold">Sinal a ver:</span> {sharing} votantes partilham a
+            origem com outros. Pode ser uma casa, uma escola ou um escritório: é um sinal, não uma
+            prova.
+          </p>
+        )}
         {young > 0 && (
           <p className="mt-2 text-sm">
             <span className="font-semibold">Sinal a ver:</span>{" "}
@@ -54,7 +71,16 @@ async function Votes({ params }: Pick<PageProps<"/admin/projectos/[id]/votos">, 
                     <Tag tone={vote.value > 0 ? "good" : "plain"}>
                       {vote.value > 0 ? "A favor" : "Contra"}
                     </Tag>
-                    {vote.age.young && <Tag tone="bad">Conta nova</Tag>}
+                    {vote.age.quick ? (
+                      <Tag tone="bad">Votou minutos depois de criar a conta</Tag>
+                    ) : (
+                      vote.age.young && <Tag tone="bad">Conta nova</Tag>
+                    )}
+                    {vote.origin && (
+                      <Tag tone="bad">
+                        Origem {vote.origin.group}, partilhada por {vote.origin.size}
+                      </Tag>
+                    )}
                     {!vote.valid && <Tag tone="bad">Invalidado</Tag>}
                   </div>
                 </div>

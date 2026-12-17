@@ -26,6 +26,7 @@ async function Nav() {
         items={[
           { href: "/admin", label: "Resumo" },
           { href: "/admin/revisao", label: "Fila de revisão", count: counts.queue },
+          { href: "/admin/denuncias", label: "Denúncias", count: counts.targetReports },
           { href: "/admin/comentarios", label: "Comentários", count: counts.reports },
           ...(admin
             ? [

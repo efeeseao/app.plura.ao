@@ -62,6 +62,9 @@ export const actionLabels: Record<string, string> = {
   "comment.shown": "Repôs o comentário",
   "comment.deleted": "Apagou o comentário",
   "reports.dismissed": "Arquivou as denúncias do comentário",
+  "target-reports.dismissed": "Arquivou as denúncias de",
+  "revision.approved": "Aprovou alterações ao projecto",
+  "revision.rejected": "Recusou alterações ao projecto",
   "vote.invalidated": "Invalidou o voto",
   "vote.restored": "Repôs o voto",
   "user.hidden": "Ocultou a conta",
@@ -85,13 +88,81 @@ export function needsReview(reviewOn: boolean, ownerTrusted: boolean): boolean {
   return reviewOn && !ownerTrusted;
 }
 
+const MINUTE = 60_000;
 const DAY = 86_400_000;
+/** An account that votes this soon after being created was probably made to vote. */
+export const QUICK_VOTE_MINUTES = 10;
 
-/** "menos de 1 dia", "12 dias": how old the account was when it voted. A young account is a signal, not proof. */
+/**
+ * "8 minutos", "menos de 1 dia", "12 dias": how old the account was when it
+ * voted. A young account is a signal, not proof.
+ */
 export function accountAgeAt(createdAt: Date, votedAt: Date) {
-  const days = Math.floor((votedAt.getTime() - createdAt.getTime()) / DAY);
+  const elapsed = votedAt.getTime() - createdAt.getTime();
+  const days = Math.floor(elapsed / DAY);
+  const minutes = Math.max(0, Math.floor(elapsed / MINUTE));
+  const quick = minutes < QUICK_VOTE_MINUTES;
   return {
-    label: days < 1 ? "menos de 1 dia" : days === 1 ? "1 dia" : `${days} dias`,
+    label: quick
+      ? minutes === 1
+        ? "1 minuto"
+        : `${minutes} minutos`
+      : days < 1
+        ? "menos de 1 dia"
+        : days === 1
+          ? "1 dia"
+          : `${days} dias`,
     young: days < 1,
+    quick,
   };
+}
+
+/**
+ * Which voters of one project came from the same place. Each voter brings the
+ * origins of their sessions; two voters who share any of them, directly or
+ * through a third, land in the same group. Groups are lettered by size, and a
+ * voter alone has none. A shared origin is a signal, not proof: a family, a
+ * school or an office shares one too.
+ */
+export function sharedOrigins(
+  voters: { userId: string; origins: string[] }[],
+): Map<string, { group: string; size: number }> {
+  const parent = new Map<string, string>();
+  const find = (id: string): string => {
+    const up = parent.get(id) ?? id;
+    if (up === id) {
+      return id;
+    }
+    const root = find(up);
+    parent.set(id, root);
+    return root;
+  };
+  const firstAt = new Map<string, string>();
+  for (const voter of voters) {
+    parent.set(voter.userId, find(voter.userId));
+    for (const origin of new Set(voter.origins)) {
+      const first = firstAt.get(origin);
+      if (first === undefined) {
+        firstAt.set(origin, voter.userId);
+      } else {
+        parent.set(find(voter.userId), find(first));
+      }
+    }
+  }
+  const members = new Map<string, string[]>();
+  for (const voter of voters) {
+    const root = find(voter.userId);
+    members.set(root, [...(members.get(root) ?? []), voter.userId]);
+  }
+  const groups = [...members.values()]
+    .filter((ids) => ids.length > 1)
+    .sort((a, b) => b.length - a.length);
+  const result = new Map<string, { group: string; size: number }>();
+  groups.forEach((ids, index) => {
+    const group = index < 26 ? String.fromCharCode(65 + index) : String(index + 1);
+    for (const id of ids) {
+      result.set(id, { group, size: ids.length });
+    }
+  });
+  return result;
 }
