@@ -374,6 +374,7 @@ export async function adminUsers(search: string) {
       bannedAt: true,
       banReason: true,
       createdAt: true,
+      badges: { select: { badgeKey: true } },
       profile: { select: { username: true } },
       _count: { select: { projects: true } },
     },

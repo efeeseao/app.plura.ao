@@ -28,6 +28,7 @@ import { type ReportTarget, reportTargets } from "@/features/reports/rules";
 import { changedLabels, hasChanges, readChanges } from "@/features/revisions/rules";
 import { applyRevision } from "@/features/revisions/store";
 import { recount } from "@/features/votes/store";
+import { manualBadges } from "@/lib/badges";
 import { db, patientTransaction } from "@/lib/db";
 import { EMAIL_BATCH, sendEmail, sendEmails } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -724,6 +725,72 @@ export async function setUserTrusted(_: AdminState, form: FormData): Promise<Adm
       return { done: trusted ? "Marcado como criador de confiança." : "Marca retirada." };
     }, patientTransaction);
   });
+}
+
+/** Gives someone one of the badges only the team gives, or takes it back. The person is told. */
+export async function setUserBadge(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const badge = manualBadges.find((item) => item.key === form.get("badge"));
+  const grant = form.get("grant") === "true";
+  if (!id || !badge) {
+    return { error: FAILED };
+  }
+  let told: string | undefined;
+  const state = await run("change a person's badge", async () => {
+    return db().$transaction(async (tx): Promise<AdminState> => {
+      const person = await tx.user.findUnique({
+        where: { id },
+        select: {
+          name: true,
+          bannedAt: true,
+          profile: { select: { username: true, shownBadge: true } },
+          badges: { where: { badgeKey: badge.key }, select: { id: true } },
+        },
+      });
+      const held = person?.badges[0];
+      if (!person || person.bannedAt || Boolean(held) === grant) {
+        return { error: "Esta conta já está nesse estado." };
+      }
+      if (grant) {
+        await tx.userBadge.create({ data: { userId: id, badgeKey: badge.key } });
+      } else if (held) {
+        await tx.userBadge.delete({ where: { id: held.id } });
+        // A name never keeps pointing at a badge that was taken back.
+        if (person.profile?.shownBadge === badge.key) {
+          await tx.profile.update({ where: { userId: id }, data: { shownBadge: null } });
+        }
+      }
+      await record(tx, actor, {
+        action: grant ? "badge.granted" : "badge.revoked",
+        targetType: "user",
+        targetId: id,
+        targetLabel: person.name,
+        reason: badge.name,
+      });
+      told = person.profile ? `/@${person.profile.username}` : "/definicoes/perfil";
+      return {
+        done: grant ? `Distintivo ${badge.name} atribuído.` : `Distintivo ${badge.name} retirado.`,
+      };
+    }, patientTransaction);
+  });
+  if (state.done && told) {
+    try {
+      await teamDecided(
+        id,
+        grant
+          ? `A equipa da Plura atribuiu-lhe o distintivo ${badge.name}.`
+          : `A equipa da Plura retirou-lhe o distintivo ${badge.name}.`,
+        told,
+      );
+    } catch (error) {
+      console.error("Could not tell the person about the badge", error);
+    }
+  }
+  return state;
 }
 
 /** Gives someone a place in the team, or takes it away. */
