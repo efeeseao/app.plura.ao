@@ -73,6 +73,13 @@ the page:
 - With review off, or for a trusted creator, sending applies the changes at
   once.
 
+A project that shares a link with another one gets a warning, never a
+refusal. `linkKey` in `src/features/projects/links.ts` reduces a link to
+where it leads, so that "http", "www.", capitals, a last slash and tracking
+parameters make no difference. The owner sees the public projects with the
+same link in the editor, and the reviewer sees those and the ones waiting
+in the queue.
+
 ## Exploring projects
 
 Anyone can explore published projects, with or without an account. Drafts and
