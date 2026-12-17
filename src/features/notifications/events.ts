@@ -197,6 +197,19 @@ export async function announcementQueued(project: { name: string }, sentBy: stri
   }
 }
 
+/** An owner asked for a project to be featured: the team has a request to answer. */
+export async function featureRequested(project: { name: string }, sentBy: string) {
+  try {
+    await notify(await staffIds(sentBy), {
+      kind: "queue",
+      text: `O projecto ${project.name} pediu um destaque.`,
+      href: "/admin/destaques",
+    });
+  } catch (error) {
+    console.error("Could not notify the team about a feature request", error);
+  }
+}
+
 /**
  * An announcement went public: the people who support the project are told.
  * Only those whose vote in favour still counts, and never the owner.
