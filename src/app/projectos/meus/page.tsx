@@ -107,6 +107,13 @@ function OwnProject({ project }: { project: ProjectCardData }) {
             </Link>
           </Button>
         )}
+        {published && (
+          <Button asChild variant="outline" size="sm">
+            <Link href={`/publicar/${project.id}/anunciar`}>
+              Anunciar<span className="sr-only"> {name}</span>
+            </Link>
+          </Button>
+        )}
         <Button asChild variant="ghost" size="sm">
           <Link
             href={

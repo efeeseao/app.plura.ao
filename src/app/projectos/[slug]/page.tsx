@@ -5,6 +5,8 @@ import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { Button } from "@/components/ui/button";
+import { AnnouncementRow } from "@/features/announcements/announcement-row";
+import { announcementsOf, supportContext } from "@/features/announcements/queries";
 import { Comments } from "@/features/comments/comments";
 import { listComments } from "@/features/comments/queries";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
@@ -73,6 +75,8 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
   ];
   const isCreator = viewer !== null && creatorIds.includes(viewer.id);
   const awards = published ? await badgesOf(project) : [];
+  const announcements = published ? await announcementsOf(project.id) : [];
+  const supports = await supportContext(announcements.map((announcement) => announcement.id));
   const comments = published ? await listComments(project.id, viewer?.id ?? null, creatorIds) : [];
 
   return (
@@ -106,6 +110,11 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
             {isOwner && (
               <Button asChild>
                 <Link href={`/publicar/${project.id}`}>Editar projecto</Link>
+              </Button>
+            )}
+            {isOwner && published && (
+              <Button asChild variant="outline">
+                <Link href={`/publicar/${project.id}/anunciar`}>Anunciar</Link>
               </Button>
             )}
             <CopyLinkButton />
@@ -154,6 +163,24 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
       )}
       <ProjectView project={project} />
       {published && <Achievements awards={awards} />}
+      {announcements.length > 0 && (
+        <section
+          id="anuncios"
+          aria-labelledby="anuncios-titulo"
+          className="scroll-mt-24 rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7"
+        >
+          <h2 id="anuncios-titulo" className="font-heading text-xl font-bold tracking-tight">
+            Anúncios
+          </h2>
+          <ul className="mt-1 divide-y">
+            {announcements.map((announcement) => (
+              <li key={announcement.id}>
+                <AnnouncementRow announcement={announcement} context={supports} onProjectPage />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {published && (
         <section
           id="comentarios"
