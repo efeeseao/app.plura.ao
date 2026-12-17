@@ -92,6 +92,11 @@ export async function requireStaff(
 ): Promise<CurrentUser> {
   const user = await getCurrentUser();
   const allowed = user?.role === "admin" || (minimum === "moderator" && user?.role === "moderator");
+  // A moderator already knows the administration exists, so is told plainly
+  // that this page is not theirs. Anyone else finds nothing here.
+  if (user?.role === "moderator" && !allowed) {
+    redirect("/admin/sem-permissao");
+  }
   if (!user || !allowed) {
     notFound();
   }
