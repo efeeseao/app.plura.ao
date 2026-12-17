@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { favoriteTotals } from "@/features/favorites/queries";
 import { projectMetrics, type Totals } from "@/features/metrics/queries";
 import { linkOfField, sourceLabel } from "@/features/metrics/rules";
 import { VisitsChart } from "@/features/metrics/visits-chart";
@@ -54,7 +55,10 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
   if (!project) {
     notFound();
   }
-  const metrics = await projectMetrics(project.id);
+  const [metrics, favorites] = await Promise.all([
+    projectMetrics(project.id),
+    favoriteTotals(project.id),
+  ]);
   const shown = new Set(
     Object.entries(linkOfField)
       .filter(([field]) => Boolean(project[field as keyof typeof linkOfField]))
@@ -83,6 +87,7 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Tile label="Visitas à página" totals={metrics.visits} />
         <Tile label="Cliques nas ligações" totals={metrics.clicks} />
+        <Tile label="Guardado nos favoritos" totals={favorites} />
       </div>
 
       <section className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
@@ -175,6 +180,10 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
             Não guardamos endereços nem cookies: quem visita é reduzido a um código que muda todos
             os dias. Por isso várias pessoas na mesma rede e com o mesmo navegador podem contar como
             uma.
+          </li>
+          <li>
+            Dos favoritos vê só quantas pessoas guardaram o projecto, nunca quem: a lista de cada
+            pessoa é privada.
           </li>
           <li>A contagem começou quando as métricas chegaram à Plura; não há números de antes.</li>
         </ul>

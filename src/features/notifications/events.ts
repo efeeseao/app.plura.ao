@@ -218,12 +218,28 @@ export async function announcementPublished(announcement: {
       select: { userId: true },
       take: 5000,
     });
+    const href = project.slug ? `/projectos/${project.slug}#anuncios` : "/anuncios";
     await notify(
       supporters.map((vote) => vote.userId),
       {
         kind: "announcement",
         text: `${project.name}, que você apoia, anunciou: ${announcement.title}`,
-        href: project.slug ? `/projectos/${project.slug}#anuncios` : "/anuncios",
+        href,
+      },
+    );
+    // The people who saved it and do not support it: nobody is told twice.
+    const told = new Set(supporters.map((vote) => vote.userId));
+    const savers = await db().favorite.findMany({
+      where: { projectId: project.id, userId: { not: project.ownerId }, user: { bannedAt: null } },
+      select: { userId: true },
+      take: 5000,
+    });
+    await notify(
+      savers.map((favorite) => favorite.userId).filter((userId) => !told.has(userId)),
+      {
+        kind: "announcement",
+        text: `${project.name}, que você guardou, anunciou: ${announcement.title}`,
+        href,
       },
     );
   } catch (error) {
