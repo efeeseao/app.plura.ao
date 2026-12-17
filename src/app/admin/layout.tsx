@@ -45,6 +45,7 @@ async function Nav() {
                 { href: "/admin/utilizadores", label: "Utilizadores" },
                 { href: "/admin/destaques", label: "Destaques", count: counts.features },
                 { href: "/admin/publicidade", label: "Publicidade" },
+                { href: "/admin/lista-de-espera", label: "Lista de espera" },
               ]
             : []),
           { href: "/admin/registo", label: "Registo de acções" },

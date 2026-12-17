@@ -12,6 +12,9 @@ import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
 import { featurePeriodSchema, featureState, isOpen } from "@/features/featured/rules";
+import { launchEmail } from "@/features/launch/emails";
+import { fromLuandaInput, isBeforeLaunch, luandaLabel, OPEN_NOW } from "@/features/launch/rules";
+import { LAUNCH_KEY, launchDate } from "@/features/launch/settings";
 import {
   announcementPublished,
   projectBadgeEarned,
@@ -25,7 +28,7 @@ import { changedLabels, hasChanges, readChanges } from "@/features/revisions/rul
 import { applyRevision } from "@/features/revisions/store";
 import { recount } from "@/features/votes/store";
 import { db, patientTransaction } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { EMAIL_BATCH, sendEmail, sendEmails } from "@/lib/email";
 import { env } from "@/lib/env";
 import { type CurrentUser, getCurrentUser } from "@/lib/session";
 
@@ -822,6 +825,107 @@ export async function setMaintenance(_: AdminState, form: FormData): Promise<Adm
         value === "on"
           ? "Site em manutenção. Só a equipa entra."
           : "Manutenção terminada. O site está aberto.",
+    };
+  });
+}
+
+// ------------------------------------------------------------------ launch
+
+/**
+ * Sets when the site opens to everyone, or opens it now. Until that moment
+ * only the team gets in and everyone else sees the countdown.
+ */
+export async function setLaunch(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const openNow = form.get("open") === "now";
+  const field = form.get("launchAt");
+  const given = typeof field === "string" ? field : "";
+  const moment = openNow ? null : fromLuandaInput(given);
+  if (!openNow && !moment) {
+    return { error: "Escolha o dia e a hora da abertura." };
+  }
+  if (moment && moment.getTime() <= Date.now()) {
+    return { error: "Essa data já passou. Escolha uma data futura, ou abra o site agora." };
+  }
+  const value = moment ? moment.toISOString() : OPEN_NOW;
+  return run("change the launch date", async () => {
+    await db().$transaction(async (tx) => {
+      await tx.setting.upsert({
+        where: { key: LAUNCH_KEY },
+        create: { key: LAUNCH_KEY, value },
+        update: { value },
+      });
+      await record(tx, actor, {
+        action: "setting.changed",
+        targetType: "setting",
+        targetId: LAUNCH_KEY,
+        targetLabel: "Abertura do site",
+        reason: moment ? `Marcada para ${luandaLabel(moment)}` : "Aberto agora",
+      });
+    }, patientTransaction);
+    return {
+      done: moment
+        ? `Abertura marcada para ${luandaLabel(moment)}, hora de Luanda. Até lá só a equipa entra.`
+        : "O site está aberto a todos.",
+    };
+  });
+}
+
+/**
+ * Tells the waiting list that the site opened, one batch at a time. Only
+ * once it has: the email says so. Each address is written to exactly once.
+ */
+export async function notifyWaitlist(_: AdminState, _form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  if (isBeforeLaunch(await launchDate(), new Date())) {
+    return { error: "O site ainda não abriu. O aviso só se envia depois da abertura." };
+  }
+  return run("notify the waiting list", async () => {
+    const waiting = await db().waitlistEntry.findMany({
+      where: { notifiedAt: null },
+      orderBy: { createdAt: "asc" },
+      take: EMAIL_BATCH,
+      select: { id: true, email: true },
+    });
+    if (waiting.length === 0) {
+      return { done: "Não há ninguém por avisar." };
+    }
+    const ids = waiting.map((entry) => entry.id);
+    // Marked first: if the send fails they are put back, and nobody is ever written to twice.
+    await db().waitlistEntry.updateMany({
+      where: { id: { in: ids }, notifiedAt: null },
+      data: { notifiedAt: new Date() },
+    });
+    try {
+      await sendEmails(waiting.map((entry) => launchEmail(entry.email, env().BETTER_AUTH_URL)));
+    } catch (error) {
+      await db().waitlistEntry.updateMany({
+        where: { id: { in: ids } },
+        data: { notifiedAt: null },
+      });
+      throw error;
+    }
+    const left = await db().waitlistEntry.count({ where: { notifiedAt: null } });
+    await db().$transaction(async (tx) => {
+      await record(tx, actor, {
+        action: "setting.changed",
+        targetType: "setting",
+        targetId: "waitlist",
+        targetLabel: "Lista de espera",
+        reason: `Aviso de abertura enviado a ${waiting.length}`,
+      });
+    }, patientTransaction);
+    return {
+      done:
+        left > 0
+          ? `Aviso enviado a ${waiting.length}. Faltam ${left}: carregue outra vez.`
+          : `Aviso enviado a ${waiting.length}. A lista está toda avisada.`,
     };
   });
 }

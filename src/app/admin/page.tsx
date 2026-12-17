@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
-import { setMaintenance, setReview } from "@/features/admin/actions";
+import { setLaunch, setMaintenance, setReview } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminCounts } from "@/features/admin/queries";
 import {
@@ -11,18 +11,27 @@ import {
   reviewIsOn,
 } from "@/features/admin/settings";
 import { AdminFallback, AdminHeading, Panel, Tag } from "@/features/admin/ui";
+import { LaunchForm } from "@/features/launch/launch-form";
+import { isBeforeLaunch, luandaLabel, toLuandaInput } from "@/features/launch/rules";
+import { launchDate } from "@/features/launch/settings";
 import { platformTraffic } from "@/features/metrics/queries";
+import { db } from "@/lib/db";
 import { requireStaff } from "@/lib/session";
 
 async function Content() {
   const user = await requireStaff();
-  const [counts, reviewOn, announcementReviewOn, maintenanceOn, traffic] = await Promise.all([
-    adminCounts(),
-    reviewIsOn(),
-    announcementReviewIsOn(),
-    maintenanceIsOn(),
-    platformTraffic(),
-  ]);
+  const [counts, reviewOn, announcementReviewOn, maintenanceOn, traffic, launch, waiting] =
+    await Promise.all([
+      adminCounts(),
+      reviewIsOn(),
+      announcementReviewIsOn(),
+      maintenanceIsOn(),
+      platformTraffic(),
+      launchDate(),
+      db().waitlistEntry.count(),
+    ]);
+  const now = new Date();
+  const beforeLaunch = isBeforeLaunch(launch, now);
   const tiles = [
     {
       href: "/admin/revisao",
@@ -134,6 +143,42 @@ async function Content() {
                   : "Ligar a revisão de anúncios"
               }
             />
+          </div>
+        )}
+      </Panel>
+
+      <Panel className="mt-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-heading text-lg font-semibold">Abertura do site</h2>
+          <Tag tone={beforeLaunch ? "bad" : "good"}>{beforeLaunch ? "Por abrir" : "Aberto"}</Tag>
+        </div>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          {beforeLaunch && launch
+            ? `O site abre sozinho a ${luandaLabel(launch)}, hora de Luanda. Até lá só a equipa entra: os outros vêem a contagem decrescente e podem deixar o email.`
+            : "O site está aberto a todos. Marcar uma data futura fecha-o até lá a quem não é da equipa."}{" "}
+          {waiting > 0 && (
+            <Link href="/admin/lista-de-espera" className="underline underline-offset-4">
+              {waiting === 1
+                ? "1 pessoa na lista de espera"
+                : `${waiting} pessoas na lista de espera`}
+            </Link>
+          )}
+        </p>
+        {user.role === "admin" && (
+          <div className="mt-4 flex flex-col gap-4">
+            <LaunchForm
+              action={setLaunch}
+              current={beforeLaunch && launch ? toLuandaInput(launch) : undefined}
+              earliest={toLuandaInput(now)}
+            />
+            {beforeLaunch && (
+              <DecisionForm
+                action={setLaunch}
+                fields={{ open: "now" }}
+                label="Abrir o site agora"
+                confirmWord="ABRIR"
+              />
+            )}
           </div>
         )}
       </Panel>
