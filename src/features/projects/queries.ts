@@ -10,6 +10,7 @@ import {
   exploreWhere,
   PAGE_SIZE,
 } from "@/features/projects/search";
+import { weekOf } from "@/features/ranking/week";
 import { db } from "@/lib/db";
 
 /** Everything a project page shows, whoever looks at it. */
@@ -129,7 +130,7 @@ export async function searchProjects(params: ExploreParams) {
   return { total, projects, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
 }
 
-const rowSelect = {
+export const rowSelect = {
   ...cardSelect,
   secondaryCategories: true,
   baseCountry: true,
@@ -140,19 +141,20 @@ const rowSelect = {
 export type ProjectRowData = Awaited<ReturnType<typeof homeProjects>>["week"][number];
 
 /**
- * What the home page lists: the projects of the last seven days ranked by
- * votes, the most supported of all time, and the newest from before this week.
+ * What the home page lists: the projects published this week in the order of
+ * the ranking, the most supported of all time, and the newest from before
+ * this week.
  */
 export async function homeProjects() {
   await io();
-  const since = new Date(Date.now() - 7 * 86_400_000);
+  const since = weekOf(new Date()).start;
   const [week, top, recent] = await Promise.all([
     db().project.findMany({
       where: { status: "published", publishedAt: { gte: since } },
       select: rowSelect,
-      // The week is a ranking: the balance of votes first, the newest breaking ties.
-      orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
-      take: 15,
+      // The order of the ranking: balance, then votes in favour, then the first published.
+      orderBy: [{ score: "desc" }, { upvotes: "desc" }, { publishedAt: "asc" }, { id: "asc" }],
+      take: 10,
     }),
     db().project.findMany({
       // Only projects people actually supported: a list of zeros ranks nothing.

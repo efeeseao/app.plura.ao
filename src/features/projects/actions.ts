@@ -27,6 +27,7 @@ import {
 import { searchTextOf } from "@/features/projects/search";
 import { slugCandidates } from "@/features/projects/slug";
 import { deleteFiles } from "@/features/projects/storage";
+import { awardPioneers } from "@/features/ranking/store";
 import { db } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -206,6 +207,8 @@ export async function submitProject(id: string): Promise<SubmitState> {
   }
   if (waits) {
     await projectQueued({ name: project.name }, user.id);
+  } else {
+    await awardPioneers();
   }
   redirect(`/projectos/meus?aviso=${waits ? "enviado" : "publicado"}`);
 }

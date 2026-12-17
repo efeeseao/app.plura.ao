@@ -1,6 +1,8 @@
-import { projectSupported } from "@/features/notifications/events";
+import { milestonesEarned, projectSupported } from "@/features/notifications/events";
+import { awardMilestones } from "@/features/ranking/store";
 import { tally, voteRefusal, type VoteState } from "@/features/votes/rules";
 import { db, patientTransaction } from "@/lib/db";
+import type { ProjectBadgeKey } from "@/lib/project-badges";
 
 export type VoteResult =
   { ok: true; score: number; vote: VoteState } | { ok: false; error: string };
@@ -15,6 +17,7 @@ export async function applyVote(
   projectId: string,
   value: VoteState,
 ): Promise<VoteResult> {
+  let reached: ProjectBadgeKey[] = [];
   const result = await db().$transaction(async (tx): Promise<VoteResult> => {
     const project = await tx.project.findUnique({
       where: { id: projectId },
@@ -44,10 +47,14 @@ export async function applyVote(
       });
     }
     const totals = await recount(tx, projectId);
+    if (value === 1) {
+      reached = await awardMilestones(tx, projectId, totals.upvotes);
+    }
     return { ok: true, score: totals.score, vote: value };
   }, patientTransaction);
   if (result.ok && value === 1) {
     await projectSupported(projectId);
+    await milestonesEarned(projectId, reached);
   }
   return result;
 }
