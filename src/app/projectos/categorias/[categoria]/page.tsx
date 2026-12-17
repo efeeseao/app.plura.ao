@@ -8,6 +8,7 @@ import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page
 import { countLabel, ProjectList } from "@/features/projects/project-list";
 import { searchProjects } from "@/features/projects/queries";
 import { exploreHref, parseExploreParams } from "@/features/projects/search";
+import { CategorySponsors } from "@/features/promotions/display";
 import { categoryGroups, categoryName } from "@/lib/categories";
 
 type Props = PageProps<"/projectos/categorias/[categoria]">;
@@ -81,6 +82,7 @@ async function Category({ params, searchParams }: Props) {
           {group && ` · ${group.name}`}
         </p>
         <h1 className="mt-1 font-heading text-3xl font-extrabold tracking-tight">{name}</h1>
+        <CategorySponsors category={categoria} />
         <p role="status" className="mt-1.5 text-muted-foreground">
           {countLabel(total)}
         </p>
@@ -109,6 +111,7 @@ async function Category({ params, searchParams }: Props) {
           pages={pages}
           params={{ pagina, ordem }}
           base={base}
+          promoted
         />
       ) : (
         <div className="rounded-2xl border border-dashed px-5 py-12 text-center">

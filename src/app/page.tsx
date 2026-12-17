@@ -21,6 +21,7 @@ import {
   type ProjectRowData,
 } from "@/features/projects/queries";
 import { exploreHref } from "@/features/projects/search";
+import { CarouselSlot } from "@/features/promotions/display";
 import { ClosedList } from "@/features/ranking/closed-list";
 import { ensureWeeksClosed, lastWinners } from "@/features/ranking/queries";
 import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/features/ranking/week";
@@ -334,6 +335,9 @@ export default function Home() {
         <main className="flex min-w-0 flex-col gap-10">
           <h1 className="sr-only">Plura: ideias que conectam</h1>
           <WelcomeBanner />
+          <Suspense fallback={null}>
+            <CarouselSlot />
+          </Suspense>
           <Suspense fallback={<div aria-hidden="true" className={`h-[32rem] ${pulse}`} />}>
             <Projects />
           </Suspense>

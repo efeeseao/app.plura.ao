@@ -23,6 +23,7 @@ import {
   relatedProjects,
 } from "@/features/projects/queries";
 import { looksLikeSlug } from "@/features/projects/slug";
+import { CardSlot } from "@/features/promotions/display";
 import { Achievements } from "@/features/ranking/achievements";
 import { badgesOf } from "@/features/ranking/queries";
 import { ReportButton } from "@/features/reports/report-button";
@@ -166,6 +167,11 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
                 </p>
               )}
             </section>
+          )}
+          {published && (
+            <Suspense fallback={null}>
+              <CardSlot />
+            </Suspense>
           )}
         </>
       }

@@ -1,6 +1,7 @@
 import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Link from "next/link";
+import { Fragment } from "react";
 
 import { Button } from "@/components/ui/button";
 import { CommentCount } from "@/features/comments/comment-count";
@@ -22,6 +23,7 @@ import {
   filterNames,
   periodOptions,
 } from "@/features/projects/search";
+import { pickCard, PromotionCard } from "@/features/promotions/display";
 import { voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
@@ -100,6 +102,8 @@ interface ProjectListProps {
   params?: ExploreParams;
   /** The address the pages are under, when it is not /projectos. */
   base?: string;
+  /** Leaves room for one sponsored card among the projects, when one is on air. */
+  promoted?: boolean;
 }
 
 /** Published projects as cards with their votes, and links to the pages before and after. */
@@ -109,38 +113,49 @@ export async function ProjectList({
   pages = 1,
   params = {},
   base,
+  promoted = false,
 }: ProjectListProps) {
+  const promotion = promoted ? await pickCard() : undefined;
+  // After the third project, or at the end of a shorter list.
+  const promotionAfter = Math.min(projects.length, 3) - 1;
   const ids = projects.map((project) => project.id);
   const [{ viewerId, votes }, saved] = await Promise.all([voteContext(ids), savedAmong(ids)]);
   return (
     <>
       <ul className="flex flex-col gap-4">
-        {projects.map((project) => (
-          <li key={project.id}>
-            <ProjectCard
-              project={project}
-              href={project.slug ? `/projectos/${project.slug}` : undefined}
-              vote={
-                <>
-                  {project.ownerId !== viewerId && (
-                    <FavoriteButton
+        {projects.map((project, index) => (
+          <Fragment key={project.id}>
+            <li>
+              <ProjectCard
+                project={project}
+                href={project.slug ? `/projectos/${project.slug}` : undefined}
+                vote={
+                  <>
+                    {project.ownerId !== viewerId && (
+                      <FavoriteButton
+                        projectId={project.id}
+                        projectName={project.name}
+                        saved={saved.has(project.id)}
+                      />
+                    )}
+                    <CommentCount slug={project.slug} count={project.commentCount} />
+                    <VoteControl
                       projectId={project.id}
                       projectName={project.name}
-                      saved={saved.has(project.id)}
+                      score={project.score}
+                      vote={votes.get(project.id) ?? 0}
+                      own={project.ownerId === viewerId}
                     />
-                  )}
-                  <CommentCount slug={project.slug} count={project.commentCount} />
-                  <VoteControl
-                    projectId={project.id}
-                    projectName={project.name}
-                    score={project.score}
-                    vote={votes.get(project.id) ?? 0}
-                    own={project.ownerId === viewerId}
-                  />
-                </>
-              }
-            />
-          </li>
+                  </>
+                }
+              />
+            </li>
+            {promotion && index === promotionAfter && (
+              <li>
+                <PromotionCard promotion={promotion} />
+              </li>
+            )}
+          </Fragment>
         ))}
       </ul>
       {pages > 1 && (

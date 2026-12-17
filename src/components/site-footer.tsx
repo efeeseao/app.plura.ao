@@ -1,4 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
+
+import { SponsorStrip } from "@/features/promotions/display";
 
 const links = [
   { href: "/projectos", label: "Explorar" },
@@ -7,6 +10,7 @@ const links = [
   { href: "/projectos/categorias", label: "Categorias" },
   { href: "/mapa", label: "Mapa" },
   { href: "/projectos/meus", label: "Publicar" },
+  { href: "/patrocinadores", label: "Patrocinadores" },
   { href: "/brand", label: "Marca" },
 ];
 
@@ -14,6 +18,9 @@ const links = [
 export function SiteFooter() {
   return (
     <footer className="mt-10 border-t">
+      <Suspense fallback={null}>
+        <SponsorStrip />
+      </Suspense>
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <p>Plura. Ideias que conectam. Código aberto, sob a licença AGPL-3.0.</p>
         <nav aria-label="Rodapé">

@@ -38,7 +38,7 @@ async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchPa
         <ActiveFilters params={params} />
       </div>
       {projects.length > 0 ? (
-        <ProjectList projects={projects} page={page} pages={pages} params={params} />
+        <ProjectList projects={projects} page={page} pages={pages} params={params} promoted />
       ) : (
         <div className="rounded-2xl border border-dashed px-5 py-12 text-center">
           <p className="font-heading text-lg font-semibold">
