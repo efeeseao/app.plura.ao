@@ -53,10 +53,25 @@ the team trusts, it is published at once.
 
 An approved project is public at `/projectos/<slug>` and listed on the
 profiles of its owner and of the creators who accepted a credit. On a
-published page the owner can change the optional details at once; the name,
-descriptions, categories and links stay as approved until change proposals
-with review exist. The owner can withdraw a project, and delete one that is
-not public.
+published page the owner can change the optional details at once. The owner
+can withdraw a project, and delete one that is not public.
+
+### Changing a published project
+
+The name, descriptions, categories and links define what the team approved,
+so a change to them is a **proposal** (`project_revision`), kept apart from
+the page:
+
+- The form saves the proposal by itself and shows it to the owner; the
+  public keeps reading the approved page.
+- The owner sends it from the last step. While the team has it those fields
+  are locked; the owner can take it back, or discard it.
+- The team sees each changed field as it is now and as proposed, then
+  approves or sends it back with a written reason. Approving makes it the
+  public page. The address never changes, even when the name does.
+- A proposal that would leave the page incomplete is not sent.
+- With review off, or for a trusted creator, sending applies the changes at
+  once.
 
 ## Exploring projects
 
@@ -199,8 +214,8 @@ read and goes to what it speaks of.
 
 The team works at `/admin`. Anyone else who opens it gets "not found".
 
-There are two roles. A **moderator** reviews projects and moderates
-comments. An **administrator** also hides projects, invalidates votes,
+There are two roles. A **moderator** reviews projects and proposed changes,
+moderates comments and archives reports. An **administrator** also hides projects, invalidates votes,
 sanctions accounts, changes roles and turns review on and off.
 
 Create the first administrator with the seed. Put `ADMIN_EMAIL` and
@@ -225,13 +240,22 @@ read as a comment. A team account skips the welcome steps and lands in
 - **Review switch**: on by default. Turning it off publishes new projects
   at once and takes nothing that is already public off the air.
 - **Trusted creators** publish without waiting, even with review on.
+- **Reports**: anyone signed in can report a project or a profile, once
+  each, with a reason and an optional note that only the team reads. Nobody
+  reports what is theirs. The team sees them grouped by target, most
+  reported first. Archiving closes the reports and touches nothing else;
+  hiding the project or the account closes them too.
 - **Comments**: reports are grouped by comment, and one decision closes them
   all. Hiding is reversible and is the default; deleting is for what should
   not stay readable.
 - **Projects**: a published project can be hidden and restored. Its votes,
   comments and dates stay as they were.
 - **Votes**: each vote is listed with the age the account had when it voted.
-  A suspicious vote is invalidated, never deleted, and can be restored.
+  Two signals are flagged: an account that voted within 10 minutes of being
+  created, and voters of the same project who signed in from the same
+  origin. Addresses are compared and never shown. Both are signals, not
+  proof: a household or an office shares an origin too. A suspicious vote
+  is invalidated, never deleted, and can be restored.
 - **Accounts**: hiding takes the public profile away and can be undone.
   Banning ends every session and stops the account signing in; it cannot be
   undone from the interface. Accounts are never deleted from here.
