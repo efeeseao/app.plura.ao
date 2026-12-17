@@ -408,6 +408,30 @@ read as a comment. A team account skips the welcome steps and lands in
 - A message left by a redirect (`?aviso=`) is shown once by `FlashToast`
   and taken out of the address.
 
+## When something is not there or goes wrong
+
+Every such page uses `StatusPage`, so they look and read alike.
+
+- **404**: `src/app/not-found.tsx` for any unknown address, with the site's
+  header and footer. Projects and profiles have their own wording.
+- **500**: `src/app/error.tsx` replaces a page that broke. It offers to try
+  again and shows the reference that matches the server's log, never the
+  cause. `src/app/global-error.tsx` is the last resort, for when the frame
+  of the site itself broke.
+- **403**: a moderator who opens a page that is the administrators' alone
+  goes to `/admin/sem-permissao`. Anyone outside the team still gets a 404
+  there, so the administration is not revealed.
+- **Maintenance**: an administrator closes the site from the summary of the
+  administration; `MAINTENANCE_MODE=on` does the same from the environment,
+  for when the database is what is being worked on. `src/proxy.ts` then
+  answers everyone but the team with the notice and a 503 with
+  `Retry-After`, and refuses anything that is not a page view. Signing in
+  and `/admin` stay open. The switch takes a few seconds to reach every
+  server, as each asks the database at most once in five seconds.
+- **No connection**: a toast stays on screen while the device is offline.
+- **Loading**: the fallbacks are skeletons from `src/components/skeleton.tsx`,
+  shaped like what is coming and announced once to screen readers.
+
 ## Security
 
 `SECURITY.md` describes what protects the app and how to report a problem.
