@@ -6,11 +6,16 @@ import { z } from "zod";
 import { record } from "@/features/admin/audit";
 import { reasonSchema, roleLabel, roleSchema, sanctionRefusal } from "@/features/admin/rules";
 import { contentSummary, hideContentOf, showContentOf } from "@/features/admin/sanctions";
-import { REVIEW_KEY } from "@/features/admin/settings";
+import { ANNOUNCEMENT_REVIEW_KEY, REVIEW_KEY } from "@/features/admin/settings";
+import { isUniqueViolation, publication } from "@/features/announcements/store";
 import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
-import { projectBadgeEarned, teamDecided } from "@/features/notifications/events";
+import {
+  announcementPublished,
+  projectBadgeEarned,
+  teamDecided,
+} from "@/features/notifications/events";
 import { awardPioneers } from "@/features/ranking/store";
 import { monthKeyOf } from "@/features/ranking/week";
 import { type ReportTarget, reportTargets } from "@/features/reports/rules";
@@ -766,18 +771,21 @@ export async function setReview(_: AdminState, form: FormData): Promise<AdminSta
     return { error: NOT_ALLOWED };
   }
   const value = form.get("review") === "on" ? "on" : "off";
+  // Projects and announcements each have a switch of their own.
+  const announcements = form.get("which") === "announcements";
+  const key = announcements ? ANNOUNCEMENT_REVIEW_KEY : REVIEW_KEY;
   return run("change the review switch", async () => {
     await db().$transaction(async (tx) => {
       await tx.setting.upsert({
-        where: { key: REVIEW_KEY },
-        create: { key: REVIEW_KEY, value },
+        where: { key },
+        create: { key, value },
         update: { value },
       });
       await record(tx, actor, {
         action: "setting.changed",
         targetType: "setting",
-        targetId: REVIEW_KEY,
-        targetLabel: "Revisão de projectos",
+        targetId: key,
+        targetLabel: announcements ? "Revisão de anúncios" : "Revisão de projectos",
         reason: value === "on" ? "Ligada" : "Desligada",
       });
     }, patientTransaction);
@@ -894,5 +902,160 @@ export async function reviewRevision(_: AdminState, form: FormData): Promise<Adm
           },
     );
     return { done: approve ? "Alterações aprovadas e publicadas." : "Proposta devolvida." };
+  });
+}
+
+// ------------------------------------------------------------ announcements
+
+const announcementWithOwner = {
+  project: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      status: true,
+      ownerId: true,
+      owner: { select: { id: true, email: true, name: true } },
+    },
+  },
+} as const;
+
+/** Decides an announcement that is waiting. It competes in the week it is approved in. */
+export async function reviewAnnouncement(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("moderator");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const approve = form.get("decision") === "approve";
+  if (!id) {
+    return { error: FAILED };
+  }
+  const given = approve ? { reason: undefined } : reasonOf(form);
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  return run("review an announcement", async () => {
+    let result;
+    try {
+      result = await db().$transaction(async (tx) => {
+        const found = await tx.announcement.findFirst({
+          where: { id, status: "in-review" },
+          include: announcementWithOwner,
+        });
+        if (!found) {
+          return { error: "Este anúncio já não está à espera." };
+        }
+        if (approve && found.project.status !== "published") {
+          return { error: "O projecto deste anúncio já não está publicado." };
+        }
+        await tx.announcement.update({
+          where: { id },
+          data: approve
+            ? publication(new Date())
+            : { status: "rejected", reviewNote: given.reason ?? null },
+        });
+        await record(tx, actor, {
+          action: approve ? "announcement.approved" : "announcement.rejected",
+          targetType: "project",
+          targetId: found.project.id,
+          targetLabel: `"${found.title}" de ${found.project.name}`,
+          reason: given.reason,
+        });
+        return { found };
+      }, patientTransaction);
+    } catch (error) {
+      // The project made another announcement public in this same week.
+      if (isUniqueViolation(error)) {
+        return { error: "Este projecto já tem um anúncio público nesta semana." };
+      }
+      throw error;
+    }
+    if ("error" in result) {
+      return { error: result.error };
+    }
+    const { found } = result;
+    const { project } = found;
+    await tell(
+      project.owner,
+      approve
+        ? {
+            subject: `O anúncio do projecto ${project.name} está publicado`,
+            message: `A equipa da Plura aprovou o anúncio "${found.title}". Já está no ranking desta semana.`,
+            path: "/ranking",
+          }
+        : {
+            subject: `O anúncio do projecto ${project.name} não foi aceite`,
+            message: `A equipa da Plura não aceitou o anúncio "${found.title}". Pode enviar outro.`,
+            reason: given.reason,
+            path: `/publicar/${project.id}/anunciar`,
+          },
+    );
+    if (approve) {
+      await announcementPublished({ title: found.title, project });
+    }
+    return { done: approve ? "Anúncio aprovado e publicado." : "Anúncio devolvido." };
+  });
+}
+
+/** Takes a public announcement out of sight, or puts it back. Its supports are kept. */
+export async function setAnnouncementHidden(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("moderator");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const hide = form.get("hidden") === "true";
+  if (!id) {
+    return { error: FAILED };
+  }
+  const given = hide ? reasonOf(form) : { reason: undefined };
+  if ("error" in given) {
+    return { error: given.error };
+  }
+  return run("hide an announcement", async () => {
+    const found = await db().$transaction(async (tx) => {
+      const announcement = await tx.announcement.findFirst({
+        where: { id, status: hide ? "published" : "hidden" },
+        include: announcementWithOwner,
+      });
+      if (!announcement) {
+        return null;
+      }
+      // The week it competed in stays with it: hiding does not free the week for another.
+      await tx.announcement.update({
+        where: { id },
+        data: hide
+          ? { status: "hidden", reviewNote: given.reason ?? null }
+          : { status: "published", reviewNote: null },
+      });
+      await record(tx, actor, {
+        action: hide ? "announcement.hidden" : "announcement.restored",
+        targetType: "project",
+        targetId: announcement.project.id,
+        targetLabel: `"${announcement.title}" de ${announcement.project.name}`,
+        reason: given.reason,
+      });
+      return announcement;
+    }, patientTransaction);
+    if (!found) {
+      return { error: "Este anúncio já não está nesse estado." };
+    }
+    await tell(
+      found.project.owner,
+      hide
+        ? {
+            subject: `O anúncio do projecto ${found.project.name} foi ocultado`,
+            message: `A equipa da Plura ocultou o anúncio "${found.title}". Deixou de aparecer no ranking e na página do projecto.`,
+            reason: given.reason,
+            path: `/publicar/${found.project.id}/anunciar`,
+          }
+        : {
+            subject: `O anúncio do projecto ${found.project.name} voltou a estar público`,
+            message: `A equipa da Plura repôs o anúncio "${found.title}".`,
+            path: `/publicar/${found.project.id}/anunciar`,
+          },
+    );
+    return { done: hide ? "Anúncio ocultado." : "Anúncio reposto." };
   });
 }

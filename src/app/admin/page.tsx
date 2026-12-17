@@ -4,19 +4,24 @@ import { Suspense } from "react";
 import { setReview } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminCounts } from "@/features/admin/queries";
-import { reviewIsOn } from "@/features/admin/settings";
+import { announcementReviewIsOn, reviewIsOn } from "@/features/admin/settings";
 import { AdminFallback, AdminHeading, Panel, Tag } from "@/features/admin/ui";
 import { requireStaff } from "@/lib/session";
 
 async function Content() {
   const user = await requireStaff();
-  const [counts, reviewOn] = await Promise.all([adminCounts(), reviewIsOn()]);
+  const [counts, reviewOn, announcementReviewOn] = await Promise.all([
+    adminCounts(),
+    reviewIsOn(),
+    announcementReviewIsOn(),
+  ]);
   const tiles = [
     {
       href: "/admin/revisao",
       value: counts.queue,
       label: "projectos e alterações à espera de revisão",
     },
+    { href: "/admin/anuncios", value: counts.announcements, label: "anúncios à espera de revisão" },
     {
       href: "/admin/denuncias",
       value: counts.targetReports,
@@ -65,6 +70,34 @@ async function Content() {
               action={setReview}
               fields={{ review: reviewOn ? "off" : "on" }}
               label={reviewOn ? "Desligar a revisão" : "Ligar a revisão"}
+            />
+          </div>
+        )}
+      </Panel>
+
+      <Panel className="mt-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h2 className="font-heading text-lg font-semibold">Revisão de anúncios</h2>
+          <Tag tone={announcementReviewOn ? "good" : "bad"}>
+            {announcementReviewOn ? "Ligada" : "Desligada"}
+          </Tag>
+        </div>
+        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          {announcementReviewOn
+            ? "Um anúncio espera pela equipa antes de entrar no ranking, excepto os de criadores de confiança. Conta para a semana em que é aprovado."
+            : "Um anúncio entra no ranking da semana assim que é enviado."}{" "}
+          Este interruptor é independente do dos projectos.
+        </p>
+        {user.role === "admin" && (
+          <div className="mt-4">
+            <DecisionForm
+              action={setReview}
+              fields={{ which: "announcements", review: announcementReviewOn ? "off" : "on" }}
+              label={
+                announcementReviewOn
+                  ? "Desligar a revisão de anúncios"
+                  : "Ligar a revisão de anúncios"
+              }
             />
           </div>
         )}

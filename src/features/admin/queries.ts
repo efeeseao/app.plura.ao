@@ -16,8 +16,10 @@ export async function adminCounts() {
     db().project.count({ where: { status: "hidden" } }),
     db().user.count(),
   ]);
+  const announcements = await db().announcement.count({ where: { status: "in-review" } });
   return {
     queue: queue + proposals,
+    announcements,
     targetReports: targets.length,
     reports: reports.length,
     hiddenProjects,
@@ -48,6 +50,47 @@ export async function reviewQueue() {
       },
     },
   });
+}
+
+const announcementRow = {
+  id: true,
+  kind: true,
+  title: true,
+  body: true,
+  status: true,
+  reviewNote: true,
+  weekKey: true,
+  supportCount: true,
+  submittedAt: true,
+  publishedAt: true,
+  project: {
+    select: {
+      id: true,
+      name: true,
+      slug: true,
+      status: true,
+      availability: true,
+      owner: { select: { name: true } },
+    },
+  },
+} as const;
+
+/** Announcements waiting for the team, oldest first, then the latest public and hidden ones. */
+export async function adminAnnouncements() {
+  const [waiting, decided] = await Promise.all([
+    db().announcement.findMany({
+      where: { status: "in-review" },
+      orderBy: { submittedAt: "asc" },
+      select: announcementRow,
+    }),
+    db().announcement.findMany({
+      where: { status: { in: ["published", "hidden"] } },
+      orderBy: { publishedAt: "desc" },
+      take: 50,
+      select: announcementRow,
+    }),
+  ]);
+  return { waiting, decided };
 }
 
 /** Changes proposed to published projects, oldest first, with the page as it is now. */
