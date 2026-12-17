@@ -9,7 +9,9 @@ import { REVIEW_KEY } from "@/features/admin/settings";
 import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
-import { teamDecided } from "@/features/notifications/events";
+import { projectBadgeEarned, teamDecided } from "@/features/notifications/events";
+import { awardPioneers } from "@/features/ranking/store";
+import { monthKeyOf } from "@/features/ranking/week";
 import { recount } from "@/features/votes/store";
 import { db, patientTransaction } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
@@ -139,6 +141,9 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
     if (!project) {
       return { error: "Este projecto já não está à espera de revisão." };
     }
+    if (decision === "approve") {
+      await awardPioneers();
+    }
 
     const messages = {
       approve: {
@@ -253,6 +258,89 @@ export async function restoreProject(_: AdminState, form: FormData): Promise<Adm
       path: `/projectos/${project.slug ?? ""}`,
     });
     return { done: "Projecto reposto." };
+  });
+}
+
+// ------------------------------------------------------------------ badges
+
+const editorial = {
+  "staff-pick": "Escolha da equipa",
+  "project-of-month": "Projecto do mês",
+} as const;
+
+/**
+ * Gives or takes back one of the two badges the team chooses by hand. They
+ * are editorial and say so: popularity has the ranking, this is a choice.
+ */
+export async function setEditorialBadge(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = idOf(form);
+  const badgeKey = z.enum(["staff-pick", "project-of-month"]).safeParse(form.get("badge")).data;
+  const grant = form.get("grant") === "true";
+  if (!id || !badgeKey) {
+    return { error: FAILED };
+  }
+  // The project of the month belongs to the month it is chosen in.
+  const period = badgeKey === "project-of-month" ? monthKeyOf(new Date()) : "";
+  return run("change an editorial badge", async () => {
+    const result = await db().$transaction(async (tx) => {
+      const project = await tx.project.findFirst({
+        where: { id, status: "published" },
+        select: { name: true, slug: true, ownerId: true },
+      });
+      if (!project) {
+        return { error: "Este projecto já não está publicado." };
+      }
+      const held = await tx.projectBadge.findFirst({
+        where: { projectId: id, badgeKey, ...(grant && { period }) },
+        orderBy: { awardedAt: "desc" },
+        select: { id: true },
+      });
+      if (grant === Boolean(held)) {
+        return {
+          error: grant
+            ? "Este projecto já tem este distintivo."
+            : "Este projecto não tem este distintivo.",
+        };
+      }
+      if (grant && badgeKey === "project-of-month") {
+        const other = await tx.projectBadge.findFirst({
+          where: { badgeKey, period },
+          select: { project: { select: { name: true } } },
+        });
+        if (other) {
+          return { error: `O projecto deste mês já é ${other.project.name}. Retire-lho primeiro.` };
+        }
+      }
+      if (grant) {
+        await tx.projectBadge.create({ data: { projectId: id, badgeKey, period } });
+      } else if (held) {
+        await tx.projectBadge.delete({ where: { id: held.id } });
+      }
+      await record(tx, actor, {
+        action: grant ? "badge.granted" : "badge.revoked",
+        targetType: "project",
+        targetId: id,
+        targetLabel: project.name,
+        reason: editorial[badgeKey],
+      });
+      return { project };
+    }, patientTransaction);
+    if ("error" in result) {
+      return { error: result.error };
+    }
+    if (grant) {
+      await projectBadgeEarned(result.project.ownerId, {
+        badgeKey,
+        project: result.project.name,
+        slug: result.project.slug,
+        period: period || null,
+      });
+    }
+    return { done: grant ? "Distintivo atribuído." : "Distintivo retirado." };
   });
 }
 

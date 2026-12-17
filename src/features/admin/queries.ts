@@ -95,6 +95,10 @@ export async function adminProjects(search: string) {
       downvotes: true,
       publishedAt: true,
       owner: { select: { name: true } },
+      badges: {
+        where: { badgeKey: { in: ["staff-pick", "project-of-month"] } },
+        select: { badgeKey: true, period: true },
+      },
     },
   });
 }

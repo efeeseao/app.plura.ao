@@ -71,6 +71,9 @@ export const actionLabels: Record<string, string> = {
   "user.untrusted": "Retirou a marca de criador de confiança",
   "role.changed": "Mudou o papel",
   "setting.changed": "Mudou uma definição",
+  "ranking.closed": "Fechou o ranking da",
+  "badge.granted": "Atribuiu um distintivo a",
+  "badge.revoked": "Retirou um distintivo a",
 };
 
 export function actionLabel(action: string): string {

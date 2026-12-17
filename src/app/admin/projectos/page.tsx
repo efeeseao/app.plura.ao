@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { hideProject, restoreProject } from "@/features/admin/actions";
+import { hideProject, restoreProject, setEditorialBadge } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminProjects } from "@/features/admin/queries";
 import {
@@ -14,7 +14,13 @@ import {
   SearchForm,
   Tag,
 } from "@/features/admin/ui";
+import { monthKeyOf } from "@/features/ranking/week";
 import { requireStaff } from "@/lib/session";
+
+const editorialBadges = [
+  { key: "staff-pick", name: "Escolha da equipa" },
+  { key: "project-of-month", name: "Projecto do mês" },
+] as const;
 
 const searchOf = (value: string | string[] | undefined) =>
   typeof value === "string" ? value.trim().slice(0, 80) : "";
@@ -23,6 +29,7 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
   await requireStaff("admin");
   const search = searchOf((await searchParams).q);
   const projects = await adminProjects(search);
+  const month = monthKeyOf(new Date());
   return (
     <>
       <SearchForm
@@ -76,6 +83,35 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
                       Ver os votos
                     </Link>
                   </p>
+                  {project.status === "published" && (
+                    <Fold summary="Distintivos da equipa">
+                      <p className="mb-3 text-sm text-muted-foreground">
+                        Escolhas editoriais, identificadas como tal na página do projecto. O
+                        projecto do mês vale para o mês em curso e só um projecto o pode ter.
+                      </p>
+                      <div className="flex flex-col gap-2">
+                        {editorialBadges.map((badge) => {
+                          const held = project.badges.some((item) =>
+                            badge.key === "project-of-month"
+                              ? item.badgeKey === badge.key && item.period === month
+                              : item.badgeKey === badge.key,
+                          );
+                          return (
+                            <DecisionForm
+                              key={badge.key}
+                              action={setEditorialBadge}
+                              fields={{
+                                id: project.id,
+                                badge: badge.key,
+                                grant: held ? "false" : "true",
+                              }}
+                              label={held ? `Retirar "${badge.name}"` : `Atribuir "${badge.name}"`}
+                            />
+                          );
+                        })}
+                      </div>
+                    </Fold>
+                  )}
                   {project.status === "hidden" ? (
                     <DecisionForm
                       action={restoreProject}
