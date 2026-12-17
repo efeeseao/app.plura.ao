@@ -39,6 +39,13 @@ const schema = z
       .regex(/^[a-z0-9-]+$/, { error: "must be a header name in lower case" })
       .optional(),
 
+    /**
+     * Lets a scheduler close the ranking week on time, by calling
+     * `/api/cron/ranking` with `Authorization: Bearer <secret>`. Without it
+     * the week still closes, on the first visit after it ends.
+     */
+    CRON_SECRET: z.string().min(24, { error: "must have at least 24 characters" }).optional(),
+
     /** Each sign-in provider is offered only when both of its values are set. */
     GOOGLE_CLIENT_ID: optional,
     GOOGLE_CLIENT_SECRET: optional,
