@@ -80,7 +80,7 @@ projects in review are never listed.
 
 | Address                          | What it shows                                                        |
 | -------------------------------- | -------------------------------------------------------------------- |
-| `/`                              | This week's projects, the earlier ones, and a side column of numbers |
+| `/`                              | The week's ranking, the most supported, the newest, and some numbers |
 | `/projectos`                     | Search and filters, 12 projects to a page, newest first by default   |
 | `/projectos/categorias`          | Every category, with how many projects each has                      |
 | `/projectos/categorias/[key]`    | The projects of one category, main or secondary                      |
@@ -156,19 +156,50 @@ Replies go one level deep.
 - When an account is deleted its comments go with it, by the same rule as
   deleting them one by one.
 
+## Announcements
+
+Publishing a project gives it a permanent page and does not declare it new.
+**Announcing** is a separate, optional act: it tells the community there is
+something new, and it is what puts a project in a week's ranking. A product
+that is three years old can join the directory today without pretending it
+was launched today.
+
+- Three kinds: **presentation** (also for an idea or a waiting list),
+  **first version** (once per project, and only for something people can
+  try) and **important update**.
+- The owner of a published project announces from "Os meus projectos". One
+  public announcement per project per week; the database enforces it.
+- Announcements have their own review switch, on by default and apart from
+  the one for projects. A trusted creator's announcement is public at once.
+  An announcement competes in the week it is **approved** in, never the one
+  it was sent in: a slow review does not cost the creator their week.
+- Anyone signed in supports an announcement, once, and can take the support
+  back. Supporting an announcement and voting on a project are separate:
+  one never changes the other. A project's own people cannot support it.
+  Supports close with the week.
+- When an announcement goes public, the people who support the project are
+  notified.
+- `/anuncios` lists the newest of every project; each project's page lists
+  its own. The team can hide an announcement and restore it.
+
+A project can also declare the month it became **available** ("Disponível
+desde"), shown beside the date it was published on Plura.
+
 ## Weekly ranking
 
-Each week has a ranking of the projects published in it. `/ranking` shows
-the week in progress and `/ranking/2026-W51` a closed one.
+Each week has a ranking of the projects that announced in it. `/ranking`
+shows the week in progress and `/ranking/2026-W51` a closed one.
 
 - A week runs from Monday 00:00 to Sunday 23:59 in Luanda time, and is named
   by its ISO week. The time zone is shown wherever the ranking is.
-- The order is the balance of valid votes. Between equals, the project with
-  more votes in favour comes first, then the one published first.
+- The order is the valid supports of each announcement, which start from
+  zero for everyone: votes a project gathered before do not count. Between
+  equals, the one announced first comes first.
 - Closing a week writes its first 20 places to `ranking_week` and
-  `ranking_entry`, with the name and the totals each project had when the
-  week ended. Votes cast after the end do not count. From then on the week
-  is a record: later votes, renames, hiding or deleting change nothing in it.
+  `ranking_entry`, with the project, the announcement and the supports it
+  had when the week ended. Supports given after the end do not count. From
+  then on the week is a record: renames, hiding or deleting change nothing
+  in it.
 - The week closes by itself on the first visit after it ends, exactly once.
   To close it on time, set `CRON_SECRET` and have a scheduler call
   `/api/cron/ranking` with `Authorization: Bearer <secret>` just after
@@ -179,8 +210,8 @@ the week in progress and `/ranking/2026-W51` a closed one.
 
 Badges belong to the project and are shown on its page, under "Conquistas".
 
-- **1st, top 3 and top 10 of the week**: given at the close, to projects with
-  at least 5 votes in favour.
+- **1st, top 3 and top 10 of the week**: given at the close, to projects
+  whose announcement has at least 5 supports.
 - **10, 50, 100 and 500 supports**: given with the vote that reaches the
   mark, and kept even if votes are taken back later.
 - **Pioneer**: the first 100 projects published, numbered in order. A number
