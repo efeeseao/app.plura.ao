@@ -10,7 +10,6 @@ import {
   exploreWhere,
   PAGE_SIZE,
 } from "@/features/projects/search";
-import { weekOf } from "@/features/ranking/week";
 import { db } from "@/lib/db";
 
 /** Everything a project page shows, whoever looks at it. */
@@ -141,24 +140,15 @@ export const rowSelect = {
   publishedAt: true,
 } as const;
 
-export type ProjectRowData = Awaited<ReturnType<typeof homeProjects>>["week"][number];
+export type ProjectRowData = Awaited<ReturnType<typeof homeProjects>>["top"][number];
 
 /**
- * What the home page lists: the projects published this week in the order of
- * the ranking, the most supported of all time, and the newest from before
- * this week.
+ * The projects the home page lists: the most supported of all time and the
+ * newest. The week's ranking is made of announcements and comes from there.
  */
 export async function homeProjects() {
   await io();
-  const since = weekOf(new Date()).start;
-  const [week, top, recent] = await Promise.all([
-    db().project.findMany({
-      where: { status: "published", publishedAt: { gte: since } },
-      select: rowSelect,
-      // The order of the ranking: balance, then votes in favour, then the first published.
-      orderBy: [{ score: "desc" }, { upvotes: "desc" }, { publishedAt: "asc" }, { id: "asc" }],
-      take: 10,
-    }),
+  const [top, recent] = await Promise.all([
     db().project.findMany({
       // Only projects people actually supported: a list of zeros ranks nothing.
       where: { status: "published", score: { gt: 0 } },
@@ -167,13 +157,13 @@ export async function homeProjects() {
       take: 5,
     }),
     db().project.findMany({
-      where: { status: "published", OR: [{ publishedAt: { lt: since } }, { publishedAt: null }] },
+      where: { status: "published" },
       select: rowSelect,
       orderBy: { publishedAt: "desc" },
       take: 5,
     }),
   ]);
-  return { week, top, recent };
+  return { top, recent };
 }
 
 /** The published projects someone voted for, most recent vote first. Votes against stay private. */

@@ -1,6 +1,7 @@
 import Link from "next/link";
 
 import { ProjectLogo } from "@/components/project-logo";
+import { kindLabel, supportsLabel } from "@/features/announcements/rules";
 import type { ClosedEntry } from "@/features/ranking/queries";
 import { placeLabel } from "@/features/ranking/rules";
 import { cn } from "@/lib/utils";
@@ -11,7 +12,7 @@ const medals: Record<number, string> = {
   3: "bg-orange-400/25",
 };
 
-/** A closed week as it ended: places, names and the votes each had at the close. */
+/** A closed week as it ended: places, names, and the supports each announcement had at the close. */
 export function ClosedList({ entries }: { entries: ClosedEntry[] }) {
   return (
     <ol className="divide-y overflow-hidden rounded-xl border bg-card">
@@ -40,8 +41,14 @@ export function ClosedList({ entries }: { entries: ClosedEntry[] }) {
                 entry.name
               )}
             </h3>
-            {entry.tagline && (
-              <p className="line-clamp-1 text-sm text-muted-foreground">{entry.tagline}</p>
+            {entry.title ? (
+              <p className="line-clamp-1 text-sm text-muted-foreground">
+                {kindLabel(entry.kind)}: {entry.title}
+              </p>
+            ) : (
+              entry.tagline && (
+                <p className="line-clamp-1 text-sm text-muted-foreground">{entry.tagline}</p>
+              )
             )}
             {!entry.href && (
               <p className="text-sm text-muted-foreground">Este projecto já não está público.</p>
@@ -50,7 +57,7 @@ export function ClosedList({ entries }: { entries: ClosedEntry[] }) {
           <p className="shrink-0 text-right">
             <span className="block font-heading text-lg font-bold tabular-nums">{entry.score}</span>
             <span className="block text-xs text-muted-foreground">
-              {entry.upvotes} a favor, {entry.downvotes} contra
+              {supportsLabel(entry.score).replace(/^\d+ /, "")}
             </span>
           </p>
         </li>

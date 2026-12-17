@@ -6,6 +6,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { WelcomeBanner } from "@/components/welcome-banner";
+import { AnnouncementRow } from "@/features/announcements/announcement-row";
+import { supportContext, weekAnnouncements } from "@/features/announcements/queries";
 import { CommentCount } from "@/features/comments/comment-count";
 import { labelOf, requestOptions } from "@/features/projects/options";
 import { ProjectRow } from "@/features/projects/project-row";
@@ -19,13 +21,7 @@ import {
 import { exploreHref } from "@/features/projects/search";
 import { ClosedList } from "@/features/ranking/closed-list";
 import { ensureWeeksClosed, lastWinners } from "@/features/ranking/queries";
-import {
-  RANKING_TIME_ZONE_LABEL,
-  timeLeft,
-  weekDates,
-  weekOf,
-  weekTitle,
-} from "@/features/ranking/week";
+import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/features/ranking/week";
 import { type VoteContext, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
@@ -87,9 +83,12 @@ function ProjectSection({
 
 async function Projects() {
   await ensureWeeksClosed();
-  const [{ week, top, recent }, winners] = await Promise.all([homeProjects(), lastWinners()]);
-  const now = weekOf(new Date());
-  if (week.length === 0 && top.length === 0 && recent.length === 0 && !winners) {
+  const [{ top, recent }, winners, { week, announcements }] = await Promise.all([
+    homeProjects(),
+    lastWinners(),
+    weekAnnouncements(10),
+  ]);
+  if (top.length === 0 && recent.length === 0 && !winners) {
     return (
       <section className="rounded-2xl border border-dashed px-5 py-14 text-center">
         <h2 className="font-heading text-xl font-bold">Ainda não há projectos publicados</h2>
@@ -102,19 +101,40 @@ async function Projects() {
       </section>
     );
   }
-  const context = await voteContext([...week, ...top, ...recent].map((project) => project.id));
+  const [context, supports] = await Promise.all([
+    voteContext([...top, ...recent].map((project) => project.id)),
+    supportContext(announcements.map((announcement) => announcement.id)),
+  ]);
   return (
     <>
-      {week.length > 0 && (
-        <ProjectSection
-          title="Ranking da semana"
-          description={`Os projectos publicados de ${weekDates(now)}, pela ordem dos votos. Fecha daqui a ${timeLeft(now, new Date())}, ${RANKING_TIME_ZONE_LABEL}.`}
-          projects={week}
-          ranked
-          context={context}
-          more={{ href: "/ranking", label: "Ver o ranking e as regras" }}
-        />
-      )}
+      <section>
+        <h2 className="font-heading text-2xl font-bold tracking-tight">Ranking da semana</h2>
+        <p className="mt-1 text-muted-foreground">
+          Os anúncios de {weekDates(week)}, pela ordem dos apoios. Fecha daqui a{" "}
+          {timeLeft(week, new Date())}, {RANKING_TIME_ZONE_LABEL}.
+        </p>
+        {announcements.length === 0 ? (
+          <p className="mt-3 rounded-xl border border-dashed px-5 py-8 text-center text-muted-foreground">
+            Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.
+          </p>
+        ) : (
+          <ol className="mt-3 flex flex-col">
+            {announcements.map((announcement, index) => (
+              <li key={announcement.id}>
+                <AnnouncementRow announcement={announcement} context={supports} rank={index + 1} />
+              </li>
+            ))}
+          </ol>
+        )}
+        <p className="mt-2 flex flex-wrap gap-x-5 gap-y-1">
+          <Link href="/ranking" className="font-medium underline underline-offset-4">
+            Ver o ranking e as regras
+          </Link>
+          <Link href="/anuncios" className="font-medium underline underline-offset-4">
+            Todos os anúncios
+          </Link>
+        </p>
+      </section>
       {winners && (
         <section>
           <h2 className="font-heading text-2xl font-bold tracking-tight">
@@ -146,7 +166,7 @@ async function Projects() {
       )}
       {recent.length > 0 && (
         <ProjectSection
-          title={week.length > 0 ? "Publicados antes desta semana" : "Publicados recentemente"}
+          title="Publicados recentemente"
           projects={recent}
           context={context}
           more={{ href: "/projectos", label: "Ver todos os projectos" }}

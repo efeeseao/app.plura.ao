@@ -26,7 +26,7 @@ export async function generateMetadata({
   }
   return {
     title: `Ranking da ${weekTitle(week).toLowerCase()} · Plura`,
-    description: `Os projectos mais apoiados na Plura de ${weekDates(week)}.`,
+    description: `Os anúncios mais apoiados na Plura de ${weekDates(week)}.`,
     alternates: { canonical: `/ranking/${week.key}` },
   };
 }
@@ -73,7 +73,7 @@ async function Week({ params }: Pick<PageProps<"/ranking/[semana]">, "params">) 
         <ClosedList entries={ranking.entries} />
       ) : (
         <p className="rounded-xl border border-dashed px-5 py-10 text-center text-muted-foreground">
-          Nesta semana não houve projectos no ranking.
+          Nesta semana não houve anúncios no ranking.
         </p>
       )}
       <nav aria-label="Outras semanas" className="flex flex-wrap justify-between gap-3 text-sm">

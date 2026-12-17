@@ -30,8 +30,8 @@ export async function closeDueWeeks(now = new Date()): Promise<string[]> {
     const closed = weekFromKey(latest.key);
     week = closed ? nextWeek(closed) : null;
   } else {
-    // Nothing closed yet: the ranking starts with the first project ever published.
-    const first = await db().project.findFirst({
+    // Nothing closed yet: the ranking starts with the first announcement ever published.
+    const first = await db().announcement.findFirst({
       where: { publishedAt: { not: null } },
       orderBy: { publishedAt: "asc" },
       select: { publishedAt: true },
@@ -58,9 +58,9 @@ export async function closeDueWeeks(now = new Date()): Promise<string[]> {
 }
 
 /**
- * Freezes one week: the projects published in it, in order, with the votes
- * they had when it ended, and the badges of the first places. False when the
- * week was already closed.
+ * Freezes one week: the projects that announced in it, in order of the
+ * supports their announcement had when it ended, and the badges of the first
+ * places. False when the week was already closed.
  */
 async function closeWeek(week: Week): Promise<boolean> {
   try {
@@ -69,40 +69,41 @@ async function closeWeek(week: Week): Promise<boolean> {
       await tx.rankingWeek.create({
         data: { key: week.key, startsAt: week.start, endsAt: week.end },
       });
-      const projects = await tx.project.findMany({
-        where: { status: "published", publishedAt: { gte: week.start, lt: week.end } },
+      // One public announcement per project per week, so one candidate each.
+      const announcements = await tx.announcement.findMany({
+        where: { weekKey: week.key, status: "published", project: { status: "published" } },
         select: {
           id: true,
-          name: true,
-          slug: true,
-          tagline: true,
+          title: true,
+          kind: true,
           publishedAt: true,
-          ownerId: true,
+          project: { select: { id: true, name: true, slug: true, tagline: true, ownerId: true } },
         },
       });
-      // Counted from the votes themselves, and only those cast before the week ended.
-      const votes = await tx.projectVote.groupBy({
-        by: ["projectId", "value"],
+      // Counted from the supports themselves, and only those given before the week ended.
+      const supports = await tx.announcementSupport.groupBy({
+        by: ["announcementId"],
         where: {
-          projectId: { in: projects.map((project) => project.id) },
+          announcementId: { in: announcements.map((announcement) => announcement.id) },
           valid: true,
           createdAt: { lt: week.end },
         },
         _count: true,
       });
-      const count = (projectId: string, value: number) =>
-        votes.find((row) => row.projectId === projectId && row.value === value)?._count ?? 0;
+      const count = (announcementId: string) =>
+        supports.find((row) => row.announcementId === announcementId)?._count ?? 0;
 
       const order = rank(
-        projects.map((project) => {
-          const upvotes = count(project.id, 1);
-          const downvotes = count(project.id, -1);
+        announcements.map((announcement) => {
+          const upvotes = count(announcement.id);
           return {
-            ...project,
+            ...announcement.project,
+            title: announcement.title,
+            kind: announcement.kind,
             upvotes,
-            downvotes,
-            score: upvotes - downvotes,
-            publishedAt: project.publishedAt ?? week.start,
+            downvotes: 0,
+            score: upvotes,
+            publishedAt: announcement.publishedAt ?? week.start,
           };
         }),
       ).slice(0, RANKING_SIZE);
@@ -116,6 +117,8 @@ async function closeWeek(week: Week): Promise<boolean> {
             projectName: entry.name,
             projectSlug: entry.slug,
             tagline: entry.tagline,
+            announcementTitle: entry.title,
+            announcementKind: entry.kind,
             score: entry.score,
             upvotes: entry.upvotes,
             downvotes: entry.downvotes,

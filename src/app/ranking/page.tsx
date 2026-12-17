@@ -2,19 +2,17 @@ import { type Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 
-import { CommentCount } from "@/features/comments/comment-count";
+import { AnnouncementRow } from "@/features/announcements/announcement-row";
+import { supportContext, weekAnnouncements } from "@/features/announcements/queries";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
-import { ProjectRow } from "@/features/projects/project-row";
-import { closedWeeks, ensureWeeksClosed, liveRanking } from "@/features/ranking/queries";
+import { closedWeeks, ensureWeeksClosed } from "@/features/ranking/queries";
 import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/features/ranking/week";
-import { voteContext } from "@/features/votes/queries";
-import { VoteControl } from "@/features/votes/vote-control";
 import { WEEKLY_BADGE_MIN_UPVOTES } from "@/lib/project-badges";
 
 export const metadata: Metadata = {
   title: "Ranking semanal · Plura",
   description:
-    "Os projectos publicados esta semana na Plura, pela ordem dos votos da comunidade, e as semanas anteriores.",
+    "Os projectos que anunciaram esta semana na Plura, pela ordem dos apoios da comunidade, e as semanas anteriores.",
   alternates: { canonical: "/ranking" },
 };
 
@@ -25,7 +23,7 @@ async function Past() {
       <h2 className="font-heading text-lg font-bold tracking-tight">Semanas anteriores</h2>
       {weeks.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          Ainda não fechou nenhuma semana com projectos.
+          Ainda não fechou nenhuma semana com anúncios.
         </p>
       ) : (
         <ul className="-mx-2 mt-2">
@@ -51,16 +49,22 @@ function Rules() {
     <section>
       <h2 className="font-heading text-lg font-bold tracking-tight">Como funciona</h2>
       <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-pretty text-muted-foreground">
-        <li>Entram os projectos publicados de segunda a domingo, {RANKING_TIME_ZONE_LABEL}.</li>
         <li>
-          A ordem é o saldo dos votos. Em caso de empate, ganha quem tem mais votos a favor e,
-          depois, quem foi publicado primeiro.
+          Entra quem anuncia: um projecto publicado concorre na semana em que faz um anúncio, de
+          segunda a domingo, {RANKING_TIME_ZONE_LABEL}. Um por semana.
+        </li>
+        <li>
+          A ordem são os apoios ao anúncio, que partem do zero para todos. Em caso de empate, ganha
+          quem anunciou primeiro.
+        </li>
+        <li>
+          Apoiar um anúncio é diferente de votar no projecto: os votos do projecto não contam aqui.
         </li>
         <li>
           No fecho, os dez primeiros ganham um distintivo, desde que tenham pelo menos{" "}
-          {WEEKLY_BADGE_MIN_UPVOTES} votos a favor.
+          {WEEKLY_BADGE_MIN_UPVOTES} apoios.
         </li>
-        <li>Uma semana fechada não volta a mudar.</li>
+        <li>Uma semana fechada não volta a mudar, e os apoios fecham com ela.</li>
       </ul>
     </section>
   );
@@ -68,8 +72,8 @@ function Rules() {
 
 async function Live() {
   await ensureWeeksClosed();
-  const { week, projects } = await liveRanking();
-  const context = await voteContext(projects.map((project) => project.id));
+  const { week, announcements } = await weekAnnouncements();
+  const context = await supportContext(announcements.map((announcement) => announcement.id));
   return (
     <>
       <header>
@@ -79,34 +83,32 @@ async function Live() {
           {RANKING_TIME_ZONE_LABEL}.
         </p>
       </header>
-      {projects.length === 0 ? (
-        <p className="rounded-xl border border-dashed px-5 py-10 text-center text-muted-foreground">
-          Ainda não foi publicado nenhum projecto esta semana. O primeiro a chegar abre o ranking.
-        </p>
+      {announcements.length === 0 ? (
+        <div className="rounded-xl border border-dashed px-5 py-10 text-center text-muted-foreground">
+          <p>Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.</p>
+          <p className="mt-2">
+            <Link
+              href="/projectos/meus"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              Anunciar um projecto meu
+            </Link>
+          </p>
+        </div>
       ) : (
         <ol className="flex flex-col">
-          {projects.map((project, index) => (
-            <li key={project.id}>
-              <ProjectRow
-                project={project}
-                rank={index + 1}
-                vote={
-                  <>
-                    <CommentCount slug={project.slug} count={project.commentCount} />
-                    <VoteControl
-                      projectId={project.id}
-                      projectName={project.name}
-                      score={project.score}
-                      vote={context.votes.get(project.id) ?? 0}
-                      own={project.ownerId === context.viewerId}
-                    />
-                  </>
-                }
-              />
+          {announcements.map((announcement, index) => (
+            <li key={announcement.id}>
+              <AnnouncementRow announcement={announcement} context={context} rank={index + 1} />
             </li>
           ))}
         </ol>
       )}
+      <p>
+        <Link href="/anuncios" className="font-medium underline underline-offset-4">
+          Ver todos os anúncios
+        </Link>
+      </p>
     </>
   );
 }

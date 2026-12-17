@@ -2,10 +2,8 @@ import "server-only";
 
 import { io } from "next/cache";
 
-import { rowSelect } from "@/features/projects/queries";
-import { compareCandidates } from "@/features/ranking/rules";
 import { closeDueWeeks } from "@/features/ranking/store";
-import { type Week, weekFromKey, weekOf } from "@/features/ranking/week";
+import { type Week, weekFromKey } from "@/features/ranking/week";
 import { db } from "@/lib/db";
 import {
   type ProjectBadgeAward,
@@ -26,32 +24,15 @@ export async function ensureWeeksClosed(): Promise<void> {
   }
 }
 
-/** The week in progress: the projects published in it, in today's order. */
-export async function liveRanking(take = 50) {
-  await io();
-  const week = weekOf(new Date());
-  const projects = await db().project.findMany({
-    where: { status: "published", publishedAt: { gte: week.start, lt: week.end } },
-    select: rowSelect,
-  });
-  const order = projects
-    .sort((a, b) =>
-      compareCandidates(
-        { ...a, publishedAt: a.publishedAt ?? week.start },
-        { ...b, publishedAt: b.publishedAt ?? week.start },
-      ),
-    )
-    .slice(0, take);
-  return { week, projects: order };
-}
-
 export interface ClosedEntry {
   rank: number;
   name: string;
   tagline: string | null;
+  /** The announcement that ranked, as it was called at the close. Empty in the oldest records. */
+  title: string;
+  kind: string;
+  /** The supports the announcement had when the week ended. */
   score: number;
-  upvotes: number;
-  downvotes: number;
   /** The project's page, when it is still public. */
   href: string | null;
   logoUrl: string | null;
@@ -76,9 +57,9 @@ export async function closedRanking(
           rank: true,
           projectName: true,
           tagline: true,
+          announcementTitle: true,
+          announcementKind: true,
           score: true,
-          upvotes: true,
-          downvotes: true,
           project: { select: { slug: true, status: true, logoUrl: true } },
         },
       },
@@ -97,9 +78,9 @@ export async function closedRanking(
         rank: entry.rank,
         name: entry.projectName,
         tagline: entry.tagline,
+        title: entry.announcementTitle,
+        kind: entry.announcementKind,
         score: entry.score,
-        upvotes: entry.upvotes,
-        downvotes: entry.downvotes,
         href: live?.slug ? `/projectos/${live.slug}` : null,
         logoUrl: live?.logoUrl ?? null,
       };
