@@ -410,6 +410,20 @@ read as a comment. A team account skips the welcome steps and lands in
   transaction as the action, with who, what, why and when. The application
   has no way to change or delete an entry.
 
+### The team's numbers
+
+"Números" in the administration answers whether the directory is alive,
+over 7, 30 or 90 days. The main measure is published projects with real
+interaction: a valid support, a comment or a click on one of their links.
+Beside it are the activation funnel of new accounts, the answers to "how
+did you find us", what visitors did on project pages, and how the review
+is going. The arithmetic is in `src/features/insights/rules.ts`, and the
+page shows counts only: no name, email or text.
+
+The time to a decision runs from when a project was sent to the decision
+in the audit log. A project sent again afterwards keeps only its last
+sending date, so the earlier round is left out, not guessed.
+
 ## Feedback in the interface
 
 - A button whose action is running shows a spinner and ignores another
