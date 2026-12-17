@@ -97,6 +97,9 @@ team signs in at `/entrar` and uses the whole site.
 
 - The date can be moved, or the site opened at once, under Administration,
   Summary, "Abertura do site". What is set there wins over `LAUNCH_AT`.
+- Invite the first creators under Administration, "Convites". Only invited
+  addresses can create an account before the opening, and those accounts
+  use the whole site, so the first projects are there on the first day.
 - The site opens by itself at the moment set. Nobody needs to be awake.
 - After it opens, send the notice to the waiting list under Administration,
   "Lista de espera". It goes out 100 addresses at a time, once per address.

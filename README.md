@@ -440,6 +440,14 @@ before anyone set one there, from `LAUNCH_AT`. `src/proxy.ts` compares it
 with the clock on every request, so the site opens by itself. The rules are
 in `src/features/launch/rules.ts`.
 
+The first creators come in earlier. An administrator invites addresses in
+"Convites", and until the opening an account can only be created for an
+invited address, by the form or through Google and GitHub
+(`maySignUp` in `src/features/launch/settings.ts`). An invited person who
+signs in uses the whole site, so the first projects are published before
+the public arrives. Taking an invitation back sends that account to the
+countdown again.
+
 [DEPLOY.md](DEPLOY.md) has the steps for production: the variables, the
 first deploy on Vercel, the domain and the scheduler. `pnpm preflight`
 checks the environment, and `/api/health` says whether the application
