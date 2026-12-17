@@ -432,6 +432,21 @@ Every such page uses `StatusPage`, so they look and read alike.
 - **Loading**: the fallbacks are skeletons from `src/components/skeleton.tsx`,
   shaped like what is coming and announced once to screen readers.
 
+## Themes
+
+The site follows the device's theme until the person chooses light or dark
+with the button in the header. The choice is kept in the browser
+(`localStorage`, key `plura-tema`), so it holds for that device and is not
+tied to the account.
+
+- A small script in `<head>` (`themeScript`) sets the `dark` class before
+  the page is painted, so there is no flash of the wrong theme.
+- Colours come from the tokens in `globals.css`. Use `bg-primary`,
+  `text-foreground` and the like; `bg-navy` and `text-navy` stay the same in
+  both themes and are only for surfaces that carry their own pair, such as
+  lime with navy text.
+- The map keeps its light tiles in both themes.
+
 ## Security
 
 `SECURITY.md` describes what protects the app and how to report a problem.
