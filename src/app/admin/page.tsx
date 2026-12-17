@@ -154,7 +154,7 @@ async function Content() {
         </div>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {beforeLaunch && launch
-            ? `O site abre sozinho a ${luandaLabel(launch)}, hora de Luanda. Até lá só a equipa entra: os outros vêem a contagem decrescente e podem deixar o email.`
+            ? `O site abre sozinho a ${luandaLabel(launch)}, hora de Luanda. Até lá só entram a equipa e quem foi convidado: os outros vêem a contagem decrescente e podem deixar o email.`
             : "O site está aberto a todos. Marcar uma data futura fecha-o até lá a quem não é da equipa."}{" "}
           {waiting > 0 && (
             <Link href="/admin/lista-de-espera" className="underline underline-offset-4">

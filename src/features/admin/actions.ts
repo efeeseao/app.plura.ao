@@ -12,8 +12,9 @@ import { teamNoticeEmail } from "@/features/auth/emails";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
 import { featurePeriodSchema, featureState, isOpen } from "@/features/featured/rules";
-import { launchEmail } from "@/features/launch/emails";
+import { inviteEmail, launchEmail } from "@/features/launch/emails";
 import { fromLuandaInput, isBeforeLaunch, luandaLabel, OPEN_NOW } from "@/features/launch/rules";
+import { INVITES_AT_ONCE, parseAddresses } from "@/features/launch/schema";
 import { LAUNCH_KEY, launchDate } from "@/features/launch/settings";
 import {
   announcementPublished,
@@ -871,6 +872,96 @@ export async function setLaunch(_: AdminState, form: FormData): Promise<AdminSta
         ? `Abertura marcada para ${luandaLabel(moment)}, hora de Luanda. Até lá só a equipa entra.`
         : "O site está aberto a todos.",
     };
+  });
+}
+
+/**
+ * Invites addresses to come in before the site opens: the first creators.
+ * An address already invited is left as it is, and is not written to again.
+ */
+export async function inviteCreators(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const text = form.get("emails");
+  const { valid, invalid } = parseAddresses(typeof text === "string" ? text : "");
+  if (invalid.length > 0) {
+    return { error: `Não são endereços de email: ${invalid.slice(0, 5).join(", ")}.` };
+  }
+  if (valid.length === 0) {
+    return { error: "Escreva pelo menos um endereço de email." };
+  }
+  if (valid.length > INVITES_AT_ONCE) {
+    return { error: `Convide no máximo ${INVITES_AT_ONCE} endereços de cada vez.` };
+  }
+  const send = form.get("send") === "on";
+  return run("invite creators", async () => {
+    const known = await db().earlyAccess.findMany({
+      where: { email: { in: valid } },
+      select: { email: true },
+    });
+    const already = new Set(known.map((entry) => entry.email));
+    const fresh = valid.filter((email) => !already.has(email));
+    if (fresh.length === 0) {
+      return { done: "Esses endereços já estavam convidados." };
+    }
+    await db().$transaction(async (tx) => {
+      await tx.earlyAccess.createMany({
+        data: fresh.map((email) => ({ email })),
+        skipDuplicates: true,
+      });
+      await record(tx, actor, {
+        action: "setting.changed",
+        targetType: "setting",
+        targetId: "early-access",
+        targetLabel: "Convites antes da abertura",
+        reason: `${fresh.length} ${fresh.length === 1 ? "endereço convidado" : "endereços convidados"}`,
+      });
+    }, patientTransaction);
+    const count = fresh.length === 1 ? "1 convite guardado" : `${fresh.length} convites guardados`;
+    if (!send) {
+      return { done: `${count}. Não foi enviado email.` };
+    }
+    try {
+      await sendEmails(fresh.map((email) => inviteEmail(email, env().BETTER_AUTH_URL)));
+      await db().earlyAccess.updateMany({
+        where: { email: { in: fresh } },
+        data: { sentAt: new Date() },
+      });
+    } catch (error) {
+      console.error("Could not send the invitations", error);
+      // The invitations stand: the people can already create their accounts.
+      return { error: `${count}, mas o email não saiu. Avise as pessoas por outro meio.` };
+    }
+    return { done: `${count} e email enviado.` };
+  });
+}
+
+/** Takes an invitation back. An account already created stays, but no longer gets in before the opening. */
+export async function removeInvite(_: AdminState, form: FormData): Promise<AdminState> {
+  const actor = await staff("admin");
+  if (!actor) {
+    return { error: NOT_ALLOWED };
+  }
+  const id = form.get("id");
+  if (typeof id !== "string" || !id) {
+    return { error: "Convite não encontrado." };
+  }
+  return run("remove an invitation", async () => {
+    await db().$transaction(async (tx) => {
+      const removed = await tx.earlyAccess.deleteMany({ where: { id } });
+      if (removed.count > 0) {
+        await record(tx, actor, {
+          action: "setting.changed",
+          targetType: "setting",
+          targetId: "early-access",
+          targetLabel: "Convites antes da abertura",
+          reason: "1 convite retirado",
+        });
+      }
+    }, patientTransaction);
+    return { done: "Convite retirado." };
   });
 }
 
