@@ -4,9 +4,11 @@
 import { useMemo, useState } from "react";
 
 import { Link } from "@/components/link";
+import { PaginationBar } from "@/components/list-pagination";
 import { ProjectLogo } from "@/components/project-logo";
 import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "@/features/i18n/use-translations";
 import {
   type LngLat,
   type MapFilters,
@@ -20,6 +22,7 @@ import {
 import { type MapCamera, ProjectMap } from "@/features/map/project-map";
 import { categoryGroups } from "@/lib/categories";
 import { countryCentres } from "@/lib/country-centres";
+import { slicePage } from "@/lib/pagination";
 import { angolaBounds, provinceCentres } from "@/lib/province-centres";
 import { provinces } from "@/lib/provinces";
 import { cn } from "@/lib/utils";
@@ -53,6 +56,8 @@ interface MapExplorerProps {
 
 /** The map page: Angola or the world, filters, the map and the projects on it. */
 export function MapExplorer({ projects, countries }: MapExplorerProps) {
+  const t = useTranslations();
+
   const [filters, setFilters] = useState<MapFilters>({
     world: false,
     country: "",
@@ -62,6 +67,7 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [group, setGroup] = useState<MapMarker | null>(null);
   const [far, setFar] = useState(false);
+  const [page, setPage] = useState(1);
 
   const countryName = useMemo(() => {
     const names = new Map(countries.map((country) => [country.code, country.name]));
@@ -85,12 +91,14 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
   const selectedKey = markers.find((marker) => selectedId && marker.ids.includes(selectedId))?.key;
   const unplaced = visible.filter((project) => !positionOf(project)).length;
   const listed = group ? visible.filter((project) => group.ids.includes(project.id)) : visible;
+  const listing = slicePage(listed, page);
   const activeFilters = [
     filters.world ? filters.country : filters.province,
     filters.category,
   ].filter(Boolean).length;
 
   const change = (next: Partial<MapFilters>) => {
+    setPage(1);
     setFilters((current) => ({ ...current, ...next }));
     setSelectedId(null);
     setGroup(null);
@@ -99,10 +107,12 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
   return (
     <div className="grid lg:h-[calc(100dvh-4rem-1px)] lg:grid-cols-[24rem_minmax(0,1fr)] lg:grid-rows-[auto_minmax(0,1fr)] xl:grid-cols-[27rem_minmax(0,1fr)]">
       <div className="flex flex-col gap-3 border-b p-4 lg:border-r lg:border-b-0 lg:pb-2">
-        <h1 className="font-heading text-xl font-extrabold tracking-tight">Mapa dos projectos</h1>
+        <h1 className="font-heading text-xl font-extrabold tracking-tight">
+          {t("Mapa dos projectos")}
+        </h1>
         <div
           role="group"
-          aria-label="Região do mapa"
+          aria-label={t("Região do mapa")}
           className="flex gap-1 rounded-xl border bg-background p-1"
         >
           <Button
@@ -125,14 +135,14 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
               change({ world: true, province: "" });
             }}
           >
-            Mundo e diáspora
+            {t("Mundo e diáspora")}
           </Button>
         </div>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-1">
           {filters.world ? (
             <SelectField
-              label="País"
-              placeholder="Todos os países"
+              label={t("País")}
+              placeholder={t("Todos os países")}
               value={filters.country}
               onChange={(event) => {
                 change({ country: event.currentTarget.value });
@@ -146,8 +156,8 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
             </SelectField>
           ) : (
             <SelectField
-              label="Província"
-              placeholder="Todas as províncias"
+              label={t("Província")}
+              placeholder={t("Todas as províncias")}
               value={filters.province}
               onChange={(event) => {
                 change({ province: event.currentTarget.value });
@@ -161,18 +171,18 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
             </SelectField>
           )}
           <SelectField
-            label="Categoria"
-            placeholder="Todas as categorias"
+            label={t("Categoria")}
+            placeholder={t("Todas as categorias")}
             value={filters.category}
             onChange={(event) => {
               change({ category: event.currentTarget.value });
             }}
           >
             {categoryGroups.map((item) => (
-              <optgroup key={item.key} label={item.name}>
+              <optgroup key={item.key} label={t(item.name)}>
                 {item.categories.map((category) => (
                   <option key={category.key} value={category.key}>
-                    {category.name}
+                    {t(category.name)}
                   </option>
                 ))}
               </optgroup>
@@ -186,9 +196,12 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
           markers={markers}
           selectedKey={selectedKey ?? null}
           camera={cameraFor(filters, selected)}
-          label={filters.world ? "Mapa mundial dos projectos" : "Mapa dos projectos em Angola"}
+          label={
+            filters.world ? t("Mapa mundial dos projectos") : t("Mapa dos projectos em Angola")
+          }
           onFarChange={setFar}
           onPick={(marker) => {
+            setPage(1);
             setGroup(marker);
             setSelectedId(marker.ids.length === 1 ? (marker.ids[0] ?? null) : null);
           }}
@@ -196,28 +209,28 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
       </div>
 
       <section
-        aria-label="Projectos no mapa"
+        aria-label={t("Projectos no mapa")}
         className="flex flex-col gap-3 p-4 lg:overflow-y-auto lg:border-r lg:pt-2"
       >
         <div role="status" className="text-sm text-muted-foreground">
           {visible.length === 0 ? (
             <p>
               {activeFilters > 0
-                ? "Nenhum projecto corresponde a estes filtros."
+                ? t("Nenhum projecto corresponde a estes filtros.")
                 : filters.world
-                  ? "Ainda não há projectos publicados."
-                  : "Ainda não há projectos com base em Angola."}
+                  ? t("Ainda não há projectos publicados.")
+                  : t("Ainda não há projectos com base em Angola.")}
             </p>
           ) : group ? (
             <p>
               <span className="font-semibold text-foreground">{group.place}</span>
               {" · "}
-              {listed.length === 1 ? "1 projecto" : `${listed.length} projectos`}
+              {listed.length === 1 ? t("1 projecto") : t`${listed.length} projectos`}
             </p>
           ) : (
             <p>
-              {visible.length === 1 ? "1 projecto" : `${visible.length} projectos`}
-              {unplaced > 0 && ` · ${unplaced} sem base declarada`}
+              {visible.length === 1 ? t("1 projecto") : t`${visible.length} projectos`}
+              {unplaced > 0 && t` · ${unplaced} sem base declarada`}
             </p>
           )}
         </div>
@@ -229,11 +242,12 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
                 size="sm"
                 variant="outline"
                 onClick={() => {
+                  setPage(1);
                   setGroup(null);
                   setSelectedId(null);
                 }}
               >
-                Ver todos os projectos
+                {t("Ver todos os projectos")}
               </Button>
             )}
             {activeFilters > 0 && (
@@ -245,13 +259,13 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
                   change({ country: "", province: "", category: "" });
                 }}
               >
-                Limpar filtros
+                {t("Limpar filtros")}
               </Button>
             )}
           </div>
         )}
         <ul className="flex flex-col gap-2">
-          {listed.map((project) => {
+          {listing.items.map((project) => {
             const isSelected = project.id === selectedId;
             return (
               <li
@@ -282,15 +296,49 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
                   </p>
                 </div>
                 <Button asChild size="sm" variant="secondary" className="relative z-10 shrink-0">
-                  <Link href={`/projectos/${project.slug}`}>Ver projecto</Link>
+                  <Link href={`/projectos/${project.slug}`}>{t("Ver projecto")}</Link>
                 </Button>
               </li>
             );
           })}
         </ul>
+        <PaginationBar
+          page={listing.page}
+          pages={listing.pages}
+          label={t("Páginas dos projectos no mapa")}
+          previous={
+            listing.page > 1 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage(listing.page - 1);
+                }}
+              >
+                {t("Anterior")}
+              </Button>
+            )
+          }
+          next={
+            listing.page < listing.pages && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage(listing.page + 1);
+                }}
+              >
+                {t("Seguinte")}
+              </Button>
+            )
+          }
+        />
         <p className="mt-auto pt-2 text-xs leading-5 text-muted-foreground">
-          Cada marcador junta os projectos de uma província ou de um país. A posição é aproximada: é
-          a base que cada projecto declarou, não uma morada.
+          {t(
+            "Cada marcador junta os projectos de uma província ou de um país. A posição é aproximada: é a base que cada projecto declarou, não uma morada.",
+          )}
         </p>
       </section>
     </div>

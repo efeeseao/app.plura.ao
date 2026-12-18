@@ -1,9 +1,11 @@
 import { MARK_PATHS } from "@/components/brand/logo";
+import { getTranslations } from "@/features/i18n/server";
 
 const GUIDE = "#FF795F";
 
 /** The mark taken apart: the two modules, the link between them, and X. */
-export function MarkAnatomy() {
+export async function MarkAnatomy() {
+  const t = await getTranslations();
   return (
     <svg
       viewBox="-22 -14 124 96"
@@ -34,13 +36,13 @@ export function MarkAnatomy() {
       </text>
       <g className="fill-muted-foreground text-[4px] font-medium">
         <text x="-18" y="23">
-          1 · Módulo
+          {t("1 · Módulo")}
         </text>
         <text x="66" y="50">
-          2 · Módulo
+          {t("2 · Módulo")}
         </text>
         <text x="66" y="30">
-          3 · Elo
+          {t("3 · Elo")}
         </text>
       </g>
       <line

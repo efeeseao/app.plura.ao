@@ -3,15 +3,26 @@ import { z } from "zod";
 import { optionValues } from "@/features/projects/options";
 import { categoryExists, categoryName } from "@/lib/categories";
 import { isCountryCode } from "@/lib/countries";
+import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { provinces } from "@/lib/provinces";
 
-export const PAGE_SIZE = 12;
-const MAX_PAGE = 500;
+export const PAGE_SIZE = LIST_PAGE_SIZE;
 const MAX_WORDS = 5;
 
 /** Lower case, without accents, with single spaces: "  Saúde  Pública" gives "saude publica". */
 export function normalizeText(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+
+const synonyms = [
+  ["app", "apps", "aplicacao", "aplicacoes"],
+  ["ia", "inteligencia artificial"],
+] as const satisfies readonly (readonly string[])[];
+
+function searchTokens(value: string): string {
+  return normalizeText(value)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
 }
 
 /**
@@ -28,21 +39,23 @@ export function searchTextOf(project: {
   const categories = [project.mainCategory, ...project.secondaryCategories].map((key) =>
     key ? (categoryName(key) ?? "") : "",
   );
-  return normalizeText(
+  const text = searchTokens(
     [project.name, project.tagline, ...categories, project.description].join(" "),
   ).slice(0, 8000);
+  return ` ${text} `;
 }
 
 /** The words of a search, each of which a project must contain. A few short words at most. */
 export function searchWords(query: string | undefined): string[] {
-  return normalizeText(query ?? "")
-    .split(" ")
-    .filter((word) => word.length > 0)
-    .slice(0, MAX_WORDS);
+  return (searchTokens(query ?? "").match(/\binteligencia artificial\b|[^ ]+/g) ?? []).slice(
+    0,
+    MAX_WORDS,
+  );
 }
 
 export const sortOptions = [
   { value: "recentes", label: "Mais recentes" },
+  { value: "para-si", label: "Para si" },
   { value: "apoiados", label: "Mais apoiados" },
   { value: "antigos", label: "Mais antigos" },
   { value: "nome", label: "Nome (A a Z)" },
@@ -88,7 +101,7 @@ export const exploreParamsSchema = z.object({
     .catch(undefined),
   periodo: one(periodOptions.map((option) => option.value)),
   ordem: one(sortOptions.map((option) => option.value)),
-  pagina: z.coerce.number().int().min(1).max(MAX_PAGE).optional().catch(undefined),
+  pagina: z.coerce.number().int().min(1).optional().catch(undefined),
 });
 
 export type ExploreParams = z.infer<typeof exploreParamsSchema>;
@@ -139,7 +152,12 @@ export function exploreWhere(params: ExploreParams, now: Date) {
   return {
     status: "published",
     AND: [
-      ...searchWords(params.q).map((word) => ({ searchText: { contains: word } })),
+      ...searchWords(params.q).map((word) => {
+        const alternatives = synonyms.find((group) => group.some((term) => term === word));
+        return alternatives
+          ? { OR: alternatives.map((term) => ({ searchText: { contains: ` ${term} ` } })) }
+          : { searchText: { contains: word } };
+      }),
       ...(params.categoria
         ? [
             {

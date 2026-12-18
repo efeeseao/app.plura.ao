@@ -4,6 +4,8 @@ import { io } from "next/cache";
 import { cache } from "react";
 
 import { type MapProject } from "@/features/map/markers";
+import { viewerInterests } from "@/features/projects/recommendations/queries";
+import { recommendProjects } from "@/features/projects/recommendations/rules";
 import { emptyProject, type ProjectValues } from "@/features/projects/schema";
 import {
   exploreOrder,
@@ -12,6 +14,7 @@ import {
   PAGE_SIZE,
 } from "@/features/projects/search";
 import { db } from "@/lib/db";
+import { paginate, slicePage } from "@/lib/pagination";
 
 /** A person as a project page names them, with what it takes to know the badge beside the name. */
 const personSelect = {
@@ -115,51 +118,98 @@ const cardSelect = {
   commentCount: true,
 } as const;
 
-export type ProjectCardData = Awaited<ReturnType<typeof listPublishedProjectsOf>>[number] & {
+export type ProjectCardData = Awaited<
+  ReturnType<typeof listPublishedProjectsOf>
+>["items"][number] & {
   /** Only on the owner's own list: the changes proposed to a published project. */
   revision?: { status: string } | null;
 };
 
 /** Every project a person is responsible for, most recently touched first. */
-export async function listOwnProjects(ownerId: string) {
-  return db().project.findMany({
-    where: { ownerId },
-    select: { ...cardSelect, revision: { select: { status: true } } },
-    orderBy: { updatedAt: "desc" },
-  });
+export async function listOwnProjects(ownerId: string, page: number) {
+  const table = db().project;
+  const where = { ownerId };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: { ...cardSelect, revision: { select: { status: true } } },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      }),
+  );
 }
 
 /**
  * The published projects on someone's profile: the ones they are responsible
  * for and the ones where they accepted a creator credit.
  */
-export async function listPublishedProjectsOf(userId: string) {
-  return db().project.findMany({
-    where: {
-      status: "published",
-      OR: [{ ownerId: userId }, { credits: { some: { userId, status: "accepted" } } }],
-    },
-    select: cardSelect,
-    orderBy: { publishedAt: "desc" },
-  });
+export async function listPublishedProjectsOf(userId: string, page: number) {
+  const table = db().project;
+  const where = {
+    status: "published",
+    OR: [{ ownerId: userId }, { credits: { some: { userId, status: "accepted" } } }],
+  };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: cardSelect,
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      }),
+  );
 }
 
 /** One page of the published projects that match the filters, and how many match in all. */
 export async function searchProjects(params: ExploreParams) {
   await io();
   const where = exploreWhere(params, new Date());
-  const page = params.pagina ?? 1;
-  const [total, projects] = await Promise.all([
-    db().project.count({ where }),
-    db().project.findMany({
+  const table = db().project;
+  const orderBy = [...exploreOrder(params), { id: "asc" as const }];
+  const interests = params.ordem === "para-si" ? await viewerInterests() : null;
+  const recommendation = interests?.weights.size ? "personal" : "recent";
+
+  if (interests?.weights.size) {
+    const candidates = await table.findMany({
       where,
-      select: cardSelect,
-      orderBy: exploreOrder(params),
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-  ]);
-  return { total, projects, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+      orderBy,
+      select: { id: true, mainCategory: true, secondaryCategories: true },
+    });
+    const { items, ...result } = slicePage(
+      recommendProjects(candidates, interests),
+      params.pagina ?? 1,
+      PAGE_SIZE,
+    );
+    const ids = items.map(({ id }) => id);
+    const cards = ids.length
+      ? await table.findMany({ where: { ...where, id: { in: ids } }, select: cardSelect })
+      : [];
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    const projects = ids.flatMap((id) => {
+      const card = byId.get(id);
+      return card ? [card] : [];
+    });
+    return { ...result, projects, recommendation };
+  }
+
+  const { items, ...result } = await paginate(
+    params.pagina ?? 1,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: cardSelect,
+        orderBy,
+      }),
+    PAGE_SIZE,
+  );
+  return { ...result, projects: items, recommendation };
 }
 
 export const rowSelect = {
@@ -197,14 +247,21 @@ export async function homeProjects() {
 }
 
 /** The published projects someone voted for, most recent vote first. Votes against stay private. */
-export async function listSupportedProjects(userId: string, take = 12) {
-  const rows = await db().projectVote.findMany({
-    where: { userId, value: 1, valid: true, project: { status: "published" } },
-    select: { project: { select: cardSelect } },
-    orderBy: { createdAt: "desc" },
-    take,
-  });
-  return rows.map((row) => row.project);
+export async function listSupportedProjects(userId: string, page: number) {
+  const table = db().projectVote;
+  const where = { userId, value: 1, valid: true, project: { status: "published" } };
+  const result = await paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: { project: { select: cardSelect } },
+        orderBy: [{ createdAt: "desc" }, { projectId: "asc" }],
+      }),
+  );
+  return { ...result, items: result.items.map((row) => row.project) };
 }
 
 /** The first people to join, in the order they joined. Only what their public profile shows. */
@@ -361,31 +418,38 @@ export async function publicAddresses() {
 }
 
 /** The creator credits waiting for this person's answer. */
-export async function listPendingCredits(userId: string) {
-  return db().projectCredit.findMany({
-    where: { userId, status: "pending" },
-    orderBy: { invitedAt: "desc" },
-    select: {
-      id: true,
-      role: true,
-      project: {
+export async function listPendingCredits(userId: string, page: number) {
+  const table = db().projectCredit;
+  const where = { userId, status: "pending" };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        orderBy: [{ invitedAt: "desc" }, { id: "desc" }],
         select: {
-          name: true,
-          owner: { select: { name: true, profile: { select: { username: true } } } },
+          id: true,
+          role: true,
+          project: {
+            select: {
+              name: true,
+              owner: { select: { name: true, profile: { select: { username: true } } } },
+            },
+          },
         },
-      },
-    },
-  });
+      }),
+  );
 }
 
 /** A stored project as the form holds it: "" where nothing was answered. */
 export function toValues(project: {
-  [Key in keyof ProjectValues]: ProjectValues[Key] extends string[] ? string[] : string | null;
+  [Key in keyof ProjectValues]: ProjectValues[Key] | null;
 }): ProjectValues {
-  const values: Record<string, string | string[]> = {};
-  for (const key of Object.keys(emptyProject)) {
-    const stored = project[key as keyof ProjectValues];
-    values[key] = stored ?? "";
+  const values: Record<string, ProjectValues[keyof ProjectValues]> = {};
+  for (const key of Object.keys(emptyProject) as (keyof ProjectValues)[]) {
+    values[key] = project[key] ?? emptyProject[key];
   }
   return values as ProjectValues;
 }

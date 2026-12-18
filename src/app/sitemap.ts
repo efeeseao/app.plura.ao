@@ -1,6 +1,7 @@
 import { type MetadataRoute } from "next";
 import { connection } from "next/server";
 
+import { localizedHref } from "@/features/i18n/locale";
 import { publicAddresses } from "@/features/projects/queries";
 import { closedWeekKeys } from "@/features/ranking/queries";
 import { categoryGroups } from "@/lib/categories";
@@ -13,7 +14,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const base = env().BETTER_AUTH_URL.replace(/\/$/, "");
   const [{ projects, profiles }, weeks] = await Promise.all([publicAddresses(), closedWeekKeys()]);
 
-  return [
+  const entries = [
     ...[
       "",
       "/projectos",
@@ -47,4 +48,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       lastModified: profile.updatedAt,
     })),
   ];
+  return entries.flatMap((entry) => {
+    const path = new URL(entry.url).pathname;
+    const en = `${base}${localizedHref(path, "en")}`;
+    const alternates = { languages: { "pt-AO": entry.url, en, "x-default": entry.url } };
+    return [
+      { ...entry, alternates },
+      { ...entry, url: en, alternates },
+    ];
+  });
 }

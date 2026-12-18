@@ -14,6 +14,7 @@ import { BadgeReveal } from "@/components/badge/badge-reveal";
 import { ProfileBadge } from "@/components/badge/profile-badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { badgeDefinitions, type BadgeKey } from "@/lib/badges";
 
 const ranges: Record<BadgeKey, string> = {
@@ -25,6 +26,7 @@ const ranges: Record<BadgeKey, string> = {
 };
 
 export function BadgeShowcase() {
+  const t = useTranslations();
   const [run, setRun] = useState(0);
   const [revealing, setRevealing] = useState<BadgeKey | null>(null);
 
@@ -32,7 +34,7 @@ export function BadgeShowcase() {
     <div className="space-y-6">
       <div className="overflow-hidden rounded-2xl border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
-          <p className="text-sm text-muted-foreground">Cinco materiais, um por conquista.</p>
+          <p className="text-sm text-muted-foreground">{t("Cinco materiais, um por conquista.")}</p>
           <Button
             type="button"
             variant="outline"
@@ -42,7 +44,7 @@ export function BadgeShowcase() {
             }}
           >
             <HugeiconsIcon icon={RefreshIcon} />
-            Reproduzir entrada
+            {t("Reproduzir entrada")}
           </Button>
         </div>
         <div key={run} className="grid grid-cols-2 lg:grid-cols-5">
@@ -54,9 +56,9 @@ export function BadgeShowcase() {
             >
               <BadgeMedal badgeKey={badge.key} className="size-28 sm:size-32" />
               <div>
-                <h3 className="font-semibold">{badge.name}</h3>
-                <p className="text-sm text-muted-foreground">{badge.material}</p>
-                <p className="mt-1 text-xs font-medium">{ranges[badge.key]}</p>
+                <h3 className="font-semibold">{t(badge.name)}</h3>
+                <p className="text-sm text-muted-foreground">{t(badge.material)}</p>
+                <p className="mt-1 text-xs font-medium">{t(ranges[badge.key])}</p>
                 <Button
                   type="button"
                   variant="ghost"
@@ -67,8 +69,8 @@ export function BadgeShowcase() {
                   }}
                 >
                   <HugeiconsIcon icon={PartyIcon} />
-                  Revelação
-                  <span className="sr-only"> de {badge.name}</span>
+                  {t("Revelação")}
+                  <span className="sr-only">{t` de ${t(badge.name)}`}</span>
                 </Button>
               </div>
             </article>
@@ -78,11 +80,11 @@ export function BadgeShowcase() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] lg:items-center">
         <div>
-          <h3 className="font-semibold">Escala real</h3>
+          <h3 className="font-semibold">{t("Escala real")}</h3>
           <p className="mt-1 max-w-sm text-sm leading-6 text-muted-foreground">
-            Junto ao avatar e ao nome, a medalha perde estrelas, louros, o grafo de commits e os
-            algarismos 10/50/100. Ficam apenas a forma e o material; ao passar o cursor ou focar com
-            o teclado, aparecem o nome, o material e, quando aplicável, o número de membro.
+            {t(
+              "Junto ao avatar e ao nome, a medalha perde estrelas, louros, o grafo de commits e os algarismos 10/50/100. Ficam apenas a forma e o material; ao passar o cursor ou focar com o teclado, aparecem o nome, o material e, quando aplicável, o número de membro.",
+            )}
           </p>
         </div>
         <div className="grid grid-cols-2 gap-x-5 gap-y-7 rounded-xl border bg-card px-5 py-7 sm:grid-cols-5">
@@ -121,9 +123,9 @@ export function BadgeShowcase() {
         }}
       >
         <DialogContent className="sm:max-w-sm" showCloseButton={false}>
-          <DialogTitle className="sr-only">Novo distintivo</DialogTitle>
+          <DialogTitle className="sr-only">{t("Novo distintivo")}</DialogTitle>
           <DialogDescription className="sr-only">
-            Pré-visualização do momento em que alguém ganha um distintivo.
+            {t("Pré-visualização do momento em que alguém ganha um distintivo.")}
           </DialogDescription>
           {revealing && (
             <div className="pt-4">
@@ -135,7 +137,7 @@ export function BadgeShowcase() {
                   setRevealing(null);
                 }}
               >
-                Continuar
+                {t("Continuar")}
               </Button>
             </div>
           )}

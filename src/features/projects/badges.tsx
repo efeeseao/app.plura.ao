@@ -1,5 +1,8 @@
+"use client";
+
 import { type ReactNode } from "react";
 
+import { useTranslations } from "@/features/i18n/use-translations";
 import {
   availabilityOptions,
   labelOf,
@@ -92,10 +95,11 @@ type Sized = Pick<BadgeProps, "size" | "className">;
 
 /** How far along the project is. Nothing when the owner has not said. */
 export function StageBadge({ stage, ...rest }: Sized & { stage: string | null }) {
+  const t = useTranslations();
   const label = labelOf(stageOptions, stage);
   return label && stage ? (
     <Badge tone={stageTones[stage] ?? "neutral"} {...rest}>
-      {label}
+      {t(label)}
     </Badge>
   ) : null;
 }
@@ -105,19 +109,21 @@ export function AvailabilityBadge({
   availability,
   ...rest
 }: Sized & { availability: string | null }) {
+  const t = useTranslations();
   const label = labelOf(availabilityOptions, availability);
   return label && availability ? (
     <Badge tone={availabilityTones[availability] ?? "neutral"} {...rest}>
-      {label}
+      {t(label)}
     </Badge>
   ) : null;
 }
 
 /** Where the project stands with the team, as its owner sees it. */
 export function StatusBadge({ status, ...rest }: Sized & { status: string }) {
+  const t = useTranslations();
   return (
     <Badge tone={statusTones[status] ?? "neutral"} {...rest}>
-      {statusLabel(status)}
+      {t(statusLabel(status))}
     </Badge>
   );
 }

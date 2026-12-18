@@ -13,6 +13,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { markAllRead, openNotification } from "@/features/notifications/actions";
 import { KindIcon } from "@/features/notifications/kind-icon";
 import type { NotificationView } from "@/features/notifications/queries";
@@ -26,13 +27,14 @@ interface BellProps {
 
 /** The bell in the header: how many notifications are unread, and the latest ones. */
 export function Bell({ unread, latest }: BellProps) {
+  const t = useTranslations();
   const [pending, startTransition] = useTransition();
   const badge = bellBadge(unread);
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label={bellLabel(unread)}
+        aria-label={unread > 1 ? t`Notificações, ${unread} por ler` : t(bellLabel(unread))}
         className="relative flex size-9 items-center justify-center rounded-full outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <HugeiconsIcon icon={Notification01Icon} className="size-5" aria-hidden="true" />
@@ -47,7 +49,9 @@ export function Bell({ unread, latest }: BellProps) {
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-80 max-w-[calc(100vw-2rem)]">
         <DropdownMenuLabel className="flex items-center justify-between gap-3">
-          <span className="font-heading text-base font-semibold text-foreground">Notificações</span>
+          <span className="font-heading text-base font-semibold text-foreground">
+            {t("Notificações")}
+          </span>
           {unread > 0 && (
             <button
               type="button"
@@ -59,14 +63,14 @@ export function Bell({ unread, latest }: BellProps) {
               }}
               className="rounded-sm text-xs font-medium underline underline-offset-4 outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              Marcar todas como lidas
+              {t("Marcar todas como lidas")}
             </button>
           )}
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {latest.length === 0 ? (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
-            Ainda não tem notificações.
+            {t("Ainda não tem notificações.")}
           </p>
         ) : (
           latest.map((item) => (
@@ -86,7 +90,7 @@ export function Bell({ unread, latest }: BellProps) {
                 </span>
                 <span className="block text-xs text-muted-foreground">
                   {item.when}
-                  {item.unread && <span className="sr-only">, por ler</span>}
+                  {item.unread && <span className="sr-only">{t(", por ler")}</span>}
                 </span>
               </span>
               {item.unread && (
@@ -98,7 +102,7 @@ export function Bell({ unread, latest }: BellProps) {
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>
           <Link href="/notificacoes" className="justify-center font-medium">
-            Ver todas
+            {t("Ver todas")}
           </Link>
         </DropdownMenuItem>
       </DropdownMenuContent>

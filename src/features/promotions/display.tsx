@@ -4,6 +4,7 @@ import { io } from "next/cache";
 
 import { Link } from "@/components/link";
 import { RemoteImage } from "@/components/remote-image";
+import { getTranslations } from "@/features/i18n/server";
 import { Carousel } from "@/features/promotions/carousel";
 import {
   categorySponsors,
@@ -19,14 +20,15 @@ import { cn } from "@/lib/utils";
 export const SPONSORED_REL = "sponsored noopener noreferrer";
 
 /** The small word that says a space is paid for, and by whom. */
-export function SponsoredTag({
+export async function SponsoredTag({
   promotion,
   className,
 }: {
   promotion: Pick<PromotionView, "sponsored" | "advertiser">;
   className?: string;
 }) {
-  const label = sponsoredLabel(promotion);
+  const t = await getTranslations();
+  const label = sponsoredLabel(promotion, t);
   if (!label) {
     return null;
   }
@@ -44,6 +46,8 @@ export function SponsoredTag({
 
 /** The line above every page: one notice or sponsored message at a time. */
 export async function BannerSlot() {
+  const t = await getTranslations();
+
   await io();
   const promotion = (await runningPromotions("banner", new Date()))[0];
   if (!promotion) {
@@ -51,7 +55,7 @@ export async function BannerSlot() {
   }
   return (
     <aside
-      aria-label={promotion.sponsored ? "Publicidade" : "Aviso da Plura"}
+      aria-label={promotion.sponsored ? t("Publicidade") : t("Aviso da Plura")}
       data-promotion="banner"
       data-promo-id={promotion.id}
       className="border-b bg-navy text-ivory dark:border-border"
@@ -66,7 +70,7 @@ export async function BannerSlot() {
         >
           {promotion.title}
           {promotion.cta && <span className="underline"> {promotion.cta}</span>}
-          <span className="sr-only"> (abre noutro separador)</span>
+          <span className="sr-only">{t(" (abre noutro separador)")}</span>
         </a>
       </p>
     </aside>
@@ -75,16 +79,17 @@ export async function BannerSlot() {
 
 /** The slides at the top of the home page. */
 export async function CarouselSlot() {
+  const t = await getTranslations();
   await io();
   const slides = await runningPromotions("carousel", new Date());
   const withImage = slides.flatMap((slide) =>
-    slide.imageUrl ? [{ ...slide, imageUrl: slide.imageUrl, label: sponsoredLabel(slide) }] : [],
+    slide.imageUrl ? [{ ...slide, imageUrl: slide.imageUrl, label: sponsoredLabel(slide, t) }] : [],
   );
   return withImage.length > 0 ? <Carousel slides={withImage} /> : null;
 }
 
 /** One promotion as a card, in the shape of the project cards around it. */
-export function PromotionCard({
+export async function PromotionCard({
   promotion,
   compact = false,
 }: {
@@ -92,6 +97,8 @@ export function PromotionCard({
   /** In a side column: the image goes above the text. */
   compact?: boolean;
 }) {
+  const t = await getTranslations();
+
   return (
     <article
       data-promotion="card"
@@ -124,7 +131,7 @@ export function PromotionCard({
             className="outline-none after:absolute after:inset-0 after:rounded-2xl hover:underline focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
           >
             {promotion.title}
-            <span className="sr-only"> (abre noutro separador)</span>
+            <span className="sr-only">{t(" (abre noutro separador)")}</span>
           </a>
         </h3>
         {promotion.text && (
@@ -149,16 +156,26 @@ export async function pickCard(): Promise<PromotionView | undefined> {
 
 /** A card for a side column, when there is one on air. */
 export async function CardSlot() {
+  const t = await getTranslations();
+
   const promotion = await pickCard();
   return promotion ? (
-    <aside aria-label={promotion.sponsored ? "Publicidade" : "Aviso da Plura"}>
+    <aside aria-label={promotion.sponsored ? t("Publicidade") : t("Aviso da Plura")}>
       <PromotionCard promotion={promotion} compact />
     </aside>
   ) : null;
 }
 
 /** A sponsor's logo, or its name when it has none, leading to its site. */
-export function SponsorMark({ sponsor, large = false }: { sponsor: SponsorView; large?: boolean }) {
+export async function SponsorMark({
+  sponsor,
+  large = false,
+}: {
+  sponsor: SponsorView;
+  large?: boolean;
+}) {
+  const t = await getTranslations();
+
   return (
     <a
       href={sponsor.url}
@@ -178,13 +195,15 @@ export function SponsorMark({ sponsor, large = false }: { sponsor: SponsorView; 
       ) : (
         sponsor.name
       )}
-      <span className="sr-only"> (abre noutro separador)</span>
+      <span className="sr-only">{t(" (abre noutro separador)")}</span>
     </a>
   );
 }
 
 /** The platform's sponsors, in the foot of every page. Nothing when there are none. */
 export async function SponsorStrip() {
+  const t = await getTranslations();
+
   const sponsors = await platformSponsors();
   if (sponsors.length === 0) {
     return null;
@@ -197,7 +216,7 @@ export async function SponsorStrip() {
             href="/patrocinadores"
             className="rounded-sm underline-offset-4 outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            Com o apoio de
+            {t("Com o apoio de")}
           </Link>
         </p>
         <ul className="flex flex-wrap items-center gap-x-6 gap-y-3">
@@ -214,6 +233,8 @@ export async function SponsorStrip() {
 
 /** Who supports a category, under its name. */
 export async function CategorySponsors({ category }: { category: string }) {
+  const t = await getTranslations();
+
   const sponsors = await categorySponsors(category);
   if (sponsors.length === 0) {
     return null;
@@ -223,7 +244,7 @@ export async function CategorySponsors({ category }: { category: string }) {
       data-sponsors="category"
       className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-sm text-muted-foreground"
     >
-      Categoria apoiada por
+      {t("Categoria apoiada por")}
       {sponsors.map((sponsor) => (
         <SponsorMark key={sponsor.id} sponsor={sponsor} />
       ))}

@@ -17,6 +17,8 @@ import { Link } from "@/components/link";
 import { ProjectPlaque } from "@/components/project-plaque/project-plaque";
 import { plaquePeriodLabel } from "@/components/project-plaque/shared";
 import { buttonVariants } from "@/components/ui/button";
+import { useLocale } from "@/features/i18n/locale-provider";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { prefersReducedMotion } from "@/lib/motion";
 import {
   type ProjectBadgeAward,
@@ -111,9 +113,11 @@ export function ProjectBadgeCelebrationView({
   statsHref,
   position,
 }: ProjectBadgeCelebrationViewProps) {
+  const t = useTranslations();
+  const locale = useLocale();
   const badge = projectBadgeCatalog[award.key];
   const tint = plaqueTints[award.key];
-  const period = plaquePeriodLabel(award.period);
+  const period = plaquePeriodLabel(award.period, locale);
   const [logoFailed, setLogoFailed] = useState(false);
 
   useEffect(() => {
@@ -164,21 +168,25 @@ export function ProjectBadgeCelebrationView({
         >
           <div className="m-auto flex w-full max-w-md flex-col items-center text-center">
             <Dialog.Title className="sr-only">
-              {`${award.project.name} ganhou a conquista ${badge.name}`}
+              {t`${award.project.name} ganhou a conquista ${t(badge.name)}`}
             </Dialog.Title>
 
             <p
               className="mb-8 animate-in text-xs font-semibold tracking-wide uppercase duration-500 fade-in-0 [animation-fill-mode:backwards]"
               style={{ color: `color-mix(in oklab, ${tint} 65%, var(--foreground))` }}
             >
-              Nova conquista do projecto
-              {position && position.total > 1 ? ` · ${position.index} de ${position.total}` : ""}
+              {t("Nova conquista do projecto")}
+              {position && position.total > 1 ? (
+                <> · {t`${position.index} de ${position.total}`}</>
+              ) : (
+                ""
+              )}
             </p>
 
             <DockReveal
               tint={tint}
               confettiZIndex={CONFETTI_Z}
-              label="Ver outra vez"
+              label={t("Ver outra vez")}
               piece={<ProjectPlaque {...plaqueProps(award)} className="size-full" />}
             >
               {logo}
@@ -203,11 +211,11 @@ export function ProjectBadgeCelebrationView({
               </span>
               <div className="min-w-0">
                 <p className="badge-reveal__eyebrow text-xs font-semibold tracking-wide uppercase">
-                  {period ?? "Conquista"}
+                  {period ?? t("Conquista")}
                 </p>
-                <p className="mt-1 text-base font-semibold">{badge.name}</p>
+                <p className="mt-1 text-base font-semibold">{t(badge.name)}</p>
                 <p className="mt-1 text-sm text-pretty text-muted-foreground">
-                  {badge.description}
+                  {t(badge.description)}
                 </p>
               </div>
             </div>
@@ -219,7 +227,7 @@ export function ProjectBadgeCelebrationView({
               {projectHref && (
                 <Link href={projectHref} onClick={onClose} className={buttonVariants()}>
                   <HugeiconsIcon icon={LinkSquare02Icon} />
-                  Ver projecto
+                  {t("Ver projecto")}
                 </Link>
               )}
               {statsHref && (
@@ -229,13 +237,13 @@ export function ProjectBadgeCelebrationView({
                   className={buttonVariants({ variant: "outline" })}
                 >
                   <HugeiconsIcon icon={ChartBarLineIcon} />
-                  Ver estatísticas
+                  {t("Ver estatísticas")}
                 </Link>
               )}
               <Dialog.Close
                 className={cn(buttonVariants({ variant: projectHref ? "ghost" : "default" }))}
               >
-                {position && position.index < position.total ? "Seguinte" : "Continuar"}
+                {position && position.index < position.total ? t("Seguinte") : t("Continuar")}
               </Dialog.Close>
             </div>
           </div>

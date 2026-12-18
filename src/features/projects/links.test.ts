@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { linkHost, linkKey, linkKeysOf, sharesLink } from "@/features/projects/links";
+import { linkHost, linkKey, linkKeysOf, projectLink, sharesLink } from "@/features/projects/links";
 
 describe("linkKey", () => {
   it("ignores the scheme, www, capitals, the last slash and the fragment", () => {
@@ -61,5 +61,18 @@ describe("linkKeysOf and sharesLink", () => {
     expect(sharesLink(["https://a.ao"], ["https://b.ao"])).toBe(false);
     expect(sharesLink([], [])).toBe(false);
     expect(sharesLink(["https://github.com"], ["https://github.com/"])).toBe(false);
+  });
+});
+
+describe("projectLink", () => {
+  it("keeps the exact link when tagging is off", () => {
+    const url = "https://example.com/view?utm_source=other#demo";
+    expect(projectLink(url, false)).toBe(url);
+  });
+
+  it("sets the Plura source and keeps other parameters and the fragment", () => {
+    expect(projectLink("https://example.com/view?id=42&utm_source=other#demo", true)).toBe(
+      "https://example.com/view?id=42&utm_source=plura#demo",
+    );
   });
 });

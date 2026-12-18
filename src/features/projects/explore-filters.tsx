@@ -8,6 +8,9 @@ import { useId, useTransition } from "react";
 import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { localizedHref } from "@/features/i18n/locale";
+import { useLocale } from "@/features/i18n/locale-provider";
+import { useTranslations } from "@/features/i18n/use-translations";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -32,9 +35,10 @@ interface Option {
 }
 
 function Options({ options }: { options: readonly Option[] }) {
+  const t = useTranslations();
   return options.map((option) => (
     <option key={option.value} value={option.value}>
-      {option.label}
+      {t(option.label)}
     </option>
   ));
 }
@@ -50,6 +54,9 @@ interface ExploreFiltersProps {
  * clean, so a filtered search can be shared.
  */
 export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
+  const locale = useLocale();
+  const t = useTranslations();
+
   const router = useRouter();
   const searchId = useId();
   const [pending, startTransition] = useTransition();
@@ -61,7 +68,9 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
     );
     startTransition(() => {
       // A new search always starts on the first page.
-      router.push(exploreHref({ ...parseExploreParams(raw), pagina: undefined }));
+      router.push(
+        localizedHref(exploreHref({ ...parseExploreParams(raw), pagina: undefined }), locale),
+      );
     });
   };
   const onPick = (event: React.ChangeEvent<HTMLSelectElement>) => {
@@ -72,7 +81,7 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
 
   return (
     <form
-      action="/projectos"
+      action={localizedHref("/projectos", locale)}
       role="search"
       aria-busy={pending}
       onSubmit={(event) => {
@@ -84,7 +93,7 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
       <div className="flex gap-2 lg:flex-col">
         <div className="relative flex-1">
           <label htmlFor={searchId} className="sr-only">
-            Pesquisar projectos
+            {t("Pesquisar projectos")}
           </label>
           <HugeiconsIcon
             icon={Search01Icon}
@@ -97,25 +106,25 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
             name="q"
             defaultValue={params.q ?? ""}
             maxLength={80}
-            placeholder="Pesquisar por nome, descrição ou categoria"
+            placeholder={t("Pesquisar por nome, descrição ou categoria")}
             className="h-11 pl-10"
           />
         </div>
         <Button type="submit" size="lg" className="h-11">
-          Pesquisar
+          {t("Pesquisar")}
         </Button>
       </div>
 
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
         <SelectField
-          label="Categoria"
+          label={t("Categoria")}
           name="categoria"
-          placeholder="Todas"
+          placeholder={t("Todas")}
           defaultValue={params.categoria ?? ""}
           onChange={onPick}
         >
           {categoryGroups.map((group) => (
-            <optgroup key={group.key} label={group.name}>
+            <optgroup key={group.key} label={t(group.name)}>
               <Options
                 options={group.categories.map((item) => ({ value: item.key, label: item.name }))}
               />
@@ -123,36 +132,36 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
           ))}
         </SelectField>
         <SelectField
-          label="Fase"
+          label={t("Fase")}
           name="fase"
-          placeholder="Todas"
+          placeholder={t("Todas")}
           defaultValue={params.fase ?? ""}
           onChange={onPick}
         >
           <Options options={stageOptions} />
         </SelectField>
         <SelectField
-          label="Disponibilidade"
+          label={t("Disponibilidade")}
           name="disponibilidade"
-          placeholder="Todas"
+          placeholder={t("Todas")}
           defaultValue={params.disponibilidade ?? ""}
           onChange={onPick}
         >
           <Options options={availabilityOptions} />
         </SelectField>
         <SelectField
-          label="O projecto procura"
+          label={t("O projecto procura")}
           name="procura"
-          placeholder="Qualquer coisa"
+          placeholder={t("Qualquer coisa")}
           defaultValue={params.procura ?? ""}
           onChange={onPick}
         >
           <Options options={requestOptions} />
         </SelectField>
         <SelectField
-          label="Província"
+          label={t("Província")}
           name="provincia"
-          placeholder="Todas"
+          placeholder={t("Todas")}
           defaultValue={params.provincia ?? ""}
           onChange={onPick}
         >
@@ -161,9 +170,9 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
           />
         </SelectField>
         <SelectField
-          label="Ordem"
+          label={t("Ordem")}
           name="ordem"
-          placeholder="Mais recentes"
+          placeholder={t("Mais recentes")}
           defaultValue={params.ordem === "recentes" ? "" : (params.ordem ?? "")}
           onChange={onPick}
         >
@@ -173,13 +182,13 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
 
       <details open={more} className="group">
         <summary className="cursor-pointer rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
-          Mais filtros
+          {t("Mais filtros")}
         </summary>
         <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
           <SelectField
-            label="País da base"
+            label={t("País da base")}
             name="pais"
-            placeholder="Todos"
+            placeholder={t("Todos")}
             defaultValue={params.pais ?? ""}
             onChange={onPick}
           >
@@ -189,27 +198,27 @@ export function ExploreFilters({ params, countries }: ExploreFiltersProps) {
             />
           </SelectField>
           <SelectField
-            label="Ligação a Angola"
+            label={t("Ligação a Angola")}
             name="ligacao"
-            placeholder="Qualquer"
+            placeholder={t("Qualquer")}
             defaultValue={params.ligacao ?? ""}
             onChange={onPick}
           >
             <Options options={angolaTieOptions} />
           </SelectField>
           <SelectField
-            label="Modelo de receita"
+            label={t("Modelo de receita")}
             name="modelo"
-            placeholder="Todos"
+            placeholder={t("Todos")}
             defaultValue={params.modelo ?? ""}
             onChange={onPick}
           >
             <Options options={monetizationOptions} />
           </SelectField>
           <SelectField
-            label="Publicado"
+            label={t("Publicado")}
             name="periodo"
-            placeholder="Em qualquer altura"
+            placeholder={t("Em qualquer altura")}
             defaultValue={params.periodo ?? ""}
             onChange={onPick}
           >

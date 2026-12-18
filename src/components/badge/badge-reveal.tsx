@@ -10,6 +10,7 @@ import { type CSSProperties, useState } from "react";
 import { BadgeMedal } from "@/components/badge/badge-medal";
 import { badgeTints } from "@/components/badge/badge-tints";
 import type { RevealVariant } from "@/components/badge/reveal-variants";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { badgeCatalog, type BadgeKey } from "@/lib/badges";
 import { cn } from "@/lib/utils";
 
@@ -42,6 +43,7 @@ export function BadgeReveal({
   /** Which entry animation plays (see reveal-variants.ts and badge.css). */
   reveal?: RevealVariant;
 }) {
+  const t = useTranslations();
   const badge = badgeCatalog[badgeKey];
   const [run, setRun] = useState(0);
   const isFounding = badgeKey.startsWith("founding-");
@@ -53,7 +55,7 @@ export function BadgeReveal({
   const medal = (
     <button
       type="button"
-      aria-label={`Ver outra vez a conquista ${badge.name}`}
+      aria-label={t`Ver outra vez a conquista ${t(badge.name)}`}
       onClick={() => {
         setRun((value) => value + 1);
       }}
@@ -87,21 +89,21 @@ export function BadgeReveal({
         )}
         style={textDelay(TEXT_DELAYS.eyebrow)}
       >
-        Nova conquista
+        {t("Nova conquista")}
       </p>
       <p
         className={cn("badge-reveal__text mt-1 font-semibold", isCompact ? "text-base" : "text-lg")}
         style={textDelay(TEXT_DELAYS.name)}
       >
-        {badge.name} · {badge.material}
+        {t(badge.name)} · {t(badge.material)}
       </p>
       <p
         className="badge-reveal__text mt-1 max-w-xs text-sm text-pretty text-muted-foreground"
         style={textDelay(TEXT_DELAYS.description)}
       >
         {isFounding && membershipNumber
-          ? `É o membro #${membershipNumber}. ${badge.description}`
-          : badge.description}
+          ? t`É o membro #${membershipNumber}. ${t(badge.description)}`
+          : t(badge.description)}
       </p>
     </>
   );

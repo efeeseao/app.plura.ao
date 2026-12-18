@@ -2,7 +2,10 @@ import { type ReactNode } from "react";
 
 import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
+import { getTranslations } from "@/features/i18n/server";
 import { StageBadge } from "@/features/projects/badges";
+import { RatingSummaryText } from "@/features/ratings/rating-summary";
+import type { RatingSummary } from "@/features/ratings/rules";
 import { categoryName } from "@/lib/categories";
 
 interface ProjectCardProps {
@@ -19,12 +22,21 @@ interface ProjectCardProps {
   aside?: ReactNode;
   /** The vote arrows, at the far side of the card. */
   vote?: ReactNode;
+  rating?: RatingSummary;
   children?: ReactNode;
 }
 
 /** A project in a list: its logo, name, one-line description, category and stage. */
-export function ProjectCard({ project, href, aside, vote, children }: ProjectCardProps) {
-  const name = project.name || "Projecto sem nome";
+export async function ProjectCard({
+  project,
+  href,
+  aside,
+  vote,
+  rating,
+  children,
+}: ProjectCardProps) {
+  const t = await getTranslations();
+  const name = project.name || t("Projecto sem nome");
   const category = project.mainCategory ? categoryName(project.mainCategory) : undefined;
 
   return (
@@ -52,9 +64,10 @@ export function ProjectCard({ project, href, aside, vote, children }: ProjectCar
         {(category ?? project.stage) && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             <StageBadge stage={project.stage} size="sm" className="text-foreground" />
-            {category}
+            {category && t(category)}
           </p>
         )}
+        {rating && <RatingSummaryText {...rating} compact />}
         {children}
       </div>
       {vote}

@@ -7,6 +7,7 @@
 import { Cancel01Icon, Download01Icon, Tick02Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import Image from "next/image";
+import { Suspense } from "react";
 import { type ReactNode } from "react";
 
 import { Logo, LogoMark, MARK_PATHS } from "@/components/brand/logo";
@@ -18,6 +19,8 @@ import { ClearSpace, MarkAnatomy } from "@/features/brand/brand-assets";
 import { CelebrationShowcase } from "@/features/brand/celebration-showcase";
 import { MotionShowcase } from "@/features/brand/motion-showcase";
 import { PlaqueShowcase } from "@/features/brand/plaque-showcase";
+import { LanguageSwitch } from "@/features/i18n/language-switch";
+import { getTranslations } from "@/features/i18n/server";
 import { provinces } from "@/lib/provinces";
 import { cn } from "@/lib/utils";
 
@@ -41,7 +44,7 @@ type SectionId = (typeof sections)[number]["id"];
 
 /* ---------- Shared pieces ---------- */
 
-function Section({
+async function Section({
   id,
   title,
   lead,
@@ -52,6 +55,7 @@ function Section({
   lead: ReactNode;
   children: ReactNode;
 }) {
+  const t = await getTranslations();
   const index = sections.findIndex((section) => section.id === id);
   return (
     <section
@@ -60,7 +64,7 @@ function Section({
       className="scroll-mt-6 border-b py-14 last:border-b-0 sm:py-20"
     >
       <p className="text-xs font-semibold tracking-[0.14em] text-muted-foreground uppercase tabular-nums">
-        {String(index + 1).padStart(2, "0")} · {sections[index]?.title}
+        {String(index + 1).padStart(2, "0")} · {t(sections[index]?.title ?? "")}
       </p>
       <h2
         id={`${id}-title`}
@@ -108,18 +112,21 @@ function Tile({
   );
 }
 
-function VersionMeta({ name, use }: { name: string; use: string }) {
+async function VersionMeta({ name, use }: { name: string; use: string }) {
+  const t = await getTranslations();
   return (
     <div className="mt-3">
-      <p className="font-semibold">{name}</p>
-      <p className="text-sm text-muted-foreground">{use}</p>
+      <p className="font-semibold">{t(name)}</p>
+      <p className="text-sm text-muted-foreground">{t(use)}</p>
     </div>
   );
 }
 
 /* ---------- Cover ---------- */
 
-function Cover() {
+async function Cover() {
+  const t = await getTranslations();
+
   const facts = [
     ["Assinatura", "Ideias que conectam."],
     ["Feito em", "Angola"],
@@ -129,7 +136,7 @@ function Cover() {
   return (
     <header className="border-b pt-6 pb-14 sm:pt-10 sm:pb-20">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>Manual da marca</span>
+        <span>{t("Manual da marca")}</span>
         <span className="rounded-full border bg-card px-2.5 py-0.5 text-xs font-medium">
           v1.0 · 2026
         </span>
@@ -138,16 +145,16 @@ function Cover() {
         <Logo className="text-[clamp(3rem,11vw,7rem)]" />
       </div>
       <h1 className="mt-8 max-w-2xl font-heading text-xl leading-8 font-medium tracking-tight text-balance sm:text-2xl sm:leading-9">
-        Dois módulos que se encontram, e a ligação entre eles em Electric Lime.{" "}
+        {t("Dois módulos que se encontram, e a ligação entre eles em Electric Lime.")}{" "}
         <span className="text-muted-foreground">
-          Tudo o que precisa para usar a marca da Plura.
+          {t("Tudo o que precisa para usar a marca da Plura.")}
         </span>
       </h1>
       <dl className="mt-10 flex flex-wrap gap-x-10 gap-y-5 text-sm">
         {facts.map(([label, value]) => (
           <div key={label}>
-            <dt className="text-xs tracking-wide text-muted-foreground uppercase">{label}</dt>
-            <dd className="mt-1 font-medium">{value}</dd>
+            <dt className="text-xs tracking-wide text-muted-foreground uppercase">{t(label)}</dt>
+            <dd className="mt-1 font-medium">{t(value)}</dd>
           </div>
         ))}
       </dl>
@@ -157,7 +164,9 @@ function Cover() {
 
 /* ---------- Sections ---------- */
 
-function SymbolSection() {
+async function SymbolSection() {
+  const t = await getTranslations();
+
   const parts = [
     ["1 · Módulo", "Uma ideia, um produto, uma pessoa. Uma coisa com forma própria."],
     ["2 · Módulo", "Outra, diferente da primeira. Plura vem de plural."],
@@ -166,8 +175,10 @@ function SymbolSection() {
   return (
     <Section
       id="simbolo"
-      title="Dois módulos, um elo"
-      lead="O símbolo chama-se Elo. São dois quadrados de cantos redondos que se sobrepõem; a zona em comum é a ideia que os liga. É a assinatura «Ideias que conectam» desenhada."
+      title={t("Dois módulos, um elo")}
+      lead={t(
+        "O símbolo chama-se Elo. São dois quadrados de cantos redondos que se sobrepõem; a zona em comum é a ideia que os liga. É a assinatura «Ideias que conectam» desenhada.",
+      )}
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <Tile tone="ivory">
@@ -179,9 +190,9 @@ function SymbolSection() {
       </div>
       <div className="mt-4 grid gap-3 md:grid-cols-3">
         {parts.map(([title, text]) => (
-          <div key={title} className="rounded-xl border bg-card p-5">
-            <p className="font-semibold">{title}</p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{text}</p>
+          <div key={t(title)} className="rounded-xl border bg-card p-5">
+            <p className="font-semibold">{t(title)}</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{t(text)}</p>
           </div>
         ))}
       </div>
@@ -189,12 +200,16 @@ function SymbolSection() {
   );
 }
 
-function LogoSection() {
+async function LogoSection() {
+  const t = await getTranslations();
+
   return (
     <Section
       id="logotipo"
-      title="Quatro versões, uma regra de escolha"
-      lead="O nome é desenhado, não escrito: letras minúsculas, um só peso de traço e pontas redondas, à medida do símbolo. Escolha a versão pelo fundo e pelo espaço disponível, nesta ordem."
+      title={t("Quatro versões, uma regra de escolha")}
+      lead={t(
+        "O nome é desenhado, não escrito: letras minúsculas, um só peso de traço e pontas redondas, à medida do símbolo. Escolha a versão pelo fundo e pelo espaço disponível, nesta ordem.",
+      )}
     >
       <div className="grid gap-x-4 gap-y-8 md:grid-cols-2">
         <div>
@@ -202,8 +217,8 @@ function LogoSection() {
             <Logo className="text-6xl" />
           </Tile>
           <VersionMeta
-            name="Horizontal · positiva"
-            use="A versão principal: cabeçalhos, documentos, assinaturas."
+            name={t("Horizontal · positiva")}
+            use={t("A versão principal: cabeçalhos, documentos, assinaturas.")}
           />
         </div>
         <div>
@@ -211,8 +226,8 @@ function LogoSection() {
             <Logo className="text-6xl" />
           </Tile>
           <VersionMeta
-            name="Horizontal · negativa"
-            use="Sobre Midnight Blue e fotografia escura."
+            name={t("Horizontal · negativa")}
+            use={t("Sobre Midnight Blue e fotografia escura.")}
           />
         </div>
         <div>
@@ -227,7 +242,9 @@ function LogoSection() {
           </Tile>
           <VersionMeta
             name="Monocromática"
-            use="Uma cor só: sobre Lime, carimbos, gravação, impressão a uma tinta. O elo fica vazado."
+            use={t(
+              "Uma cor só: sobre Lime, carimbos, gravação, impressão a uma tinta. O elo fica vazado.",
+            )}
           />
         </div>
       </div>
@@ -235,7 +252,9 @@ function LogoSection() {
   );
 }
 
-function SpaceSection() {
+async function SpaceSection() {
+  const t = await getTranslations();
+
   const sizes = [
     { label: "16 px", note: "Favicon", px: 16 },
     { label: "24 px", note: "Cabeçalho", px: 24 },
@@ -245,8 +264,10 @@ function SpaceSection() {
   return (
     <Section
       id="espaco"
-      title="Medido com X"
-      lead="X é o lado do elo, a zona onde os dois módulos se encontram. À volta do símbolo fica sempre, pelo menos, um X livre de texto, imagens ou margens da página."
+      title={t("Medido com X")}
+      lead={t(
+        "X é o lado do elo, a zona onde os dois módulos se encontram. À volta do símbolo fica sempre, pelo menos, um X livre de texto, imagens ou margens da página.",
+      )}
     >
       <div className="grid gap-4 lg:grid-cols-2">
         <div className="grid place-items-center rounded-xl border bg-white p-8">
@@ -254,10 +275,11 @@ function SpaceSection() {
         </div>
         <div className="flex flex-col justify-between gap-8 rounded-xl border bg-card p-6">
           <div>
-            <h3 className="font-semibold">Tamanhos mínimos</h3>
+            <h3 className="font-semibold">{t("Tamanhos mínimos")}</h3>
             <p className="mt-1 text-sm text-muted-foreground">
-              Abaixo de 16 px o elo deixa de se ler. A versão horizontal não desce dos 20 px de
-              altura.
+              {t(
+                "Abaixo de 16 px o elo deixa de se ler. A versão horizontal não desce dos 20 px de altura.",
+              )}
             </p>
           </div>
           <div className="flex flex-wrap items-end gap-8">
@@ -268,7 +290,7 @@ function SpaceSection() {
                 </span>
                 <span className="text-xs text-muted-foreground tabular-nums">
                   <b className="block font-semibold text-foreground">{size.label}</b>
-                  {size.note}
+                  {t(size.note)}
                 </span>
               </div>
             ))}
@@ -279,7 +301,9 @@ function SpaceSection() {
   );
 }
 
-function ColorSection() {
+async function ColorSection() {
+  const t = await getTranslations();
+
   const brand = [
     {
       name: "Midnight Blue",
@@ -314,31 +338,33 @@ function ColorSection() {
   return (
     <Section
       id="cor"
-      title="Azul, marfim e um toque de lima"
-      lead="A interface é Midnight Blue sobre Soft Ivory. O Electric Lime é uma cor de fundo, nunca de texto: sobre marfim não tem contraste para se ler. Fica reservado ao elo e a poucos momentos de acção."
+      title={t("Azul, marfim e um toque de lima")}
+      lead={t(
+        "A interface é Midnight Blue sobre Soft Ivory. O Electric Lime é uma cor de fundo, nunca de texto: sobre marfim não tem contraste para se ler. Fica reservado ao elo e a poucos momentos de acção.",
+      )}
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {brand.map((swatch) => (
-          <div key={swatch.name} className="overflow-hidden rounded-xl border bg-card">
+          <div key={t(swatch.name)} className="overflow-hidden rounded-xl border bg-card">
             <div
               className={cn(
                 "flex h-28 items-end p-3 font-heading text-lg font-semibold tracking-tight",
                 swatch.chip,
               )}
             >
-              {swatch.name}
+              {t(swatch.name)}
             </div>
             <div className="grid gap-0.5 p-3 text-xs">
               <code className="font-mono text-foreground">{swatch.hex}</code>
-              <span className="text-muted-foreground">{swatch.use}</span>
+              <span className="text-muted-foreground">{t(swatch.use)}</span>
             </div>
           </div>
         ))}
       </div>
 
-      <h3 className="mt-14 font-heading text-lg font-semibold">Proporção</h3>
+      <h3 className="mt-14 font-heading text-lg font-semibold">{t("Proporção")}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        Num ecrã típico, o Lime não passa de um vigésimo e o Coral quase não aparece.
+        {t("Num ecrã típico, o Lime não passa de um vigésimo e o Coral quase não aparece.")}
       </p>
       <div className="mt-5 flex h-16 overflow-hidden rounded-xl border text-xs font-semibold">
         <div className="flex w-[68%] items-end bg-ivory p-2.5 text-navy">Soft Ivory 68%</div>
@@ -351,53 +377,57 @@ function ColorSection() {
         </div>
       </div>
 
-      <h3 className="mt-14 font-heading text-lg font-semibold">As cores de Angola</h3>
+      <h3 className="mt-14 font-heading text-lg font-semibold">{t("As cores de Angola")}</h3>
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-        O vermelho, o preto e o amarelo da bandeira não fazem parte da interface. Aparecem só onde a
-        Plura celebra o que é feito em Angola: nas fitas das placas, no projecto do mês e na margem
-        dos banners.
+        {t(
+          "O vermelho, o preto e o amarelo da bandeira não fazem parte da interface. Aparecem só onde a Plura celebra o que é feito em Angola: nas fitas das placas, no projecto do mês e na margem dos banners.",
+        )}
       </p>
       <div className="mt-5 grid grid-cols-3 gap-3 lg:max-w-2xl">
         {angola.map((swatch) => (
-          <div key={swatch.name} className="overflow-hidden rounded-xl border bg-card">
+          <div key={t(swatch.name)} className="overflow-hidden rounded-xl border bg-card">
             <div className={cn("flex h-20 items-end p-3 text-sm font-semibold", swatch.chip)}>
-              {swatch.name}
+              {t(swatch.name)}
             </div>
             <code className="block p-3 font-mono text-xs">{swatch.hex}</code>
           </div>
         ))}
       </div>
 
-      <h3 className="mt-14 font-heading text-lg font-semibold">Botões</h3>
+      <h3 className="mt-14 font-heading text-lg font-semibold">{t("Botões")}</h3>
       <p className="mt-1 text-sm text-muted-foreground">
-        A acção principal é Midnight Blue. As restantes recuam para o contorno ou para o texto.
+        {t(
+          "A acção principal é Midnight Blue. As restantes recuam para o contorno ou para o texto.",
+        )}
       </p>
       <div className="mt-5 flex flex-wrap items-center gap-3 rounded-xl border bg-card p-6">
-        <Button type="button">Publicar projecto</Button>
+        <Button type="button">{t("Publicar projecto")}</Button>
         <Button type="button" variant="outline">
-          Guardar rascunho
+          {t("Guardar rascunho")}
         </Button>
         <Button type="button" variant="secondary">
-          Pré-visualizar
+          {t("Pré-visualizar")}
         </Button>
         <Button type="button" variant="ghost">
-          Cancelar
+          {t("Cancelar")}
         </Button>
       </div>
     </Section>
   );
 }
 
-function TypeSection() {
+async function TypeSection() {
+  const t = await getTranslations();
+
   const scale = [
     {
-      label: "Título de página",
+      label: t("Título de página"),
       spec: "Manrope · 36 / 40 · Semibold",
       sample: "Produtos feitos em Angola",
       className: "font-heading text-4xl font-semibold tracking-tight",
     },
     {
-      label: "Título de secção",
+      label: t("Título de secção"),
       spec: "Manrope · 20 / 28 · Semibold",
       sample: "Lançamentos desta semana",
       className: "font-heading text-xl font-semibold tracking-tight",
@@ -421,7 +451,7 @@ function TypeSection() {
       className: "text-xs text-muted-foreground",
     },
     {
-      label: "Números",
+      label: t("Números"),
       spec: "Inter · tabular-nums",
       sample: "1 024 apoios · #07",
       className: "text-2xl font-semibold tabular-nums",
@@ -441,8 +471,10 @@ function TypeSection() {
   return (
     <Section
       id="tipografia"
-      title="Duas letras: Manrope e Inter"
-      lead="Manrope nos títulos, com o seu desenho geométrico e aberto. Inter em tudo o resto: texto, botões, formulários. Os números são sempre tabulares, para que os contadores não dancem."
+      title={t("Duas letras: Manrope e Inter")}
+      lead={t(
+        "Manrope nos títulos, com o seu desenho geométrico e aberto. Inter em tudo o resto: texto, botões, formulários. Os números são sempre tabulares, para que os contadores não dancem.",
+      )}
     >
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
         <div className="flex flex-col justify-between overflow-hidden rounded-xl border bg-card p-6">
@@ -451,7 +483,7 @@ function TypeSection() {
           </p>
           <div className="mt-6 space-y-1 text-sm">
             <p className="font-semibold">Manrope · Inter</p>
-            <p className="text-muted-foreground">Google Fonts · licença OFL</p>
+            <p className="text-muted-foreground">{t("Google Fonts · licença OFL")}</p>
             <p className="pt-3 font-mono text-xs break-all text-muted-foreground">
               ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 ãçéêõ
             </p>
@@ -467,18 +499,18 @@ function TypeSection() {
                 <b className="block text-sm font-semibold text-foreground">{row.label}</b>
                 {row.spec}
               </div>
-              <p className={cn("min-w-0 truncate", row.className)}>{row.sample}</p>
+              <p className={cn("min-w-0 truncate", row.className)}>{t(row.sample)}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <h3 className="mt-14 font-heading text-lg font-semibold">Voz</h3>
+      <h3 className="mt-14 font-heading text-lg font-semibold">{t("Voz")}</h3>
       <div className="mt-5 grid gap-3 md:grid-cols-3">
         {voice.map(([title, text]) => (
-          <div key={title} className="rounded-xl border bg-card p-5">
-            <p className="font-semibold">{title}</p>
-            <p className="mt-1 text-sm leading-6 text-muted-foreground">{text}</p>
+          <div key={t(title)} className="rounded-xl border bg-card p-5">
+            <p className="font-semibold">{t(title)}</p>
+            <p className="mt-1 text-sm leading-6 text-muted-foreground">{t(text)}</p>
           </div>
         ))}
       </div>
@@ -486,12 +518,16 @@ function TypeSection() {
   );
 }
 
-function ProvincesSection() {
+async function ProvincesSection() {
+  const t = await getTranslations();
+
   return (
     <Section
       id="provincias"
-      title="Vinte e uma províncias, três letras"
-      lead="Cada província tem uma etiqueta de três letras, desenhada como o resto da interface. Aparece nos filtros, nos perfis e junto de cada projecto, para dizer de onde vem."
+      title={t("Vinte e uma províncias, três letras")}
+      lead={t(
+        "Cada província tem uma etiqueta de três letras, desenhada como o resto da interface. Aparece nos filtros, nos perfis e junto de cada projecto, para dizer de onde vem.",
+      )}
     >
       <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-7">
         {provinces.map((province) => (
@@ -512,62 +548,81 @@ function ProvincesSection() {
         ))}
       </ul>
       <p className="mt-3 max-w-2xl text-xs text-muted-foreground">
-        As siglas são da Plura, não são códigos oficiais. Os contornos de cada província ainda não
-        existem: têm de ser desenhados a partir de dados cartográficos oficiais, e não de memória.
+        {t(
+          "As siglas são da Plura, não são códigos oficiais. Os contornos de cada província ainda não existem: têm de ser desenhados a partir de dados cartográficos oficiais, e não de memória.",
+        )}
       </p>
     </Section>
   );
 }
 
-function BadgesSection() {
+async function BadgesSection() {
+  const t = await getTranslations();
+
   return (
     <Section
       id="distintivos"
-      title="Medalhas para quem chegou primeiro"
-      lead="Os distintivos celebram os primeiros membros e quem mantém o projecto. São redondos, para nunca se confundirem com as placas quadradas dos projectos. Cada um tem um material (diamante, ouro, prata, pedra negra ou esmeralda) e uma entrada animada que só toca no momento da conquista."
+      title={t("Medalhas para quem chegou primeiro")}
+      lead={t(
+        "Os distintivos celebram os primeiros membros e quem mantém o projecto. São redondos, para nunca se confundirem com as placas quadradas dos projectos. Cada um tem um material (diamante, ouro, prata, pedra negra ou esmeralda) e uma entrada animada que só toca no momento da conquista.",
+      )}
     >
       <BadgeShowcase />
     </Section>
   );
 }
 
-function PlaquesSection() {
+async function PlaquesSection() {
+  const t = await getTranslations();
+
   return (
     <Section
       id="placas"
-      title="Placas para os projectos"
-      lead="As conquistas de um projecto são placas quadradas, com moldura de metal e esmalte. A fita leva as cores da bandeira de Angola. Passe o rato ou toque para ver cada uma ganhar vida."
+      title={t("Placas para os projectos")}
+      lead={t(
+        "As conquistas de um projecto são placas quadradas, com moldura de metal e esmalte. A fita leva as cores da bandeira de Angola. Passe o rato ou toque para ver cada uma ganhar vida.",
+      )}
     >
       <PlaqueShowcase />
     </Section>
   );
 }
 
-function CelebrationsSection() {
+async function CelebrationsSection() {
+  const t = await getTranslations();
+
   return (
     <Section
       id="celebracoes"
-      title="Momentos para celebrar"
-      lead="Quando alguém ou um projecto ganha uma conquista, a Plura pára um instante e faz festa: a peça ganha entra em grande e encaixa no sítio a que pertence. Toca uma só vez, por cima do site, e desliga-se com prefers-reduced-motion."
+      title={t("Momentos para celebrar")}
+      lead={t(
+        "Quando alguém ou um projecto ganha uma conquista, a Plura pára um instante e faz festa: a peça ganha entra em grande e encaixa no sítio a que pertence. Toca uma só vez, por cima do site, e desliga-se com prefers-reduced-motion.",
+      )}
     >
       <CelebrationShowcase />
     </Section>
   );
 }
 
-function BannersSection() {
+async function BannersSection() {
+  const t = await getTranslations();
+
   return (
     <Section
       id="banners"
-      title="Banners para levar para fora"
-      lead="Um projecto publicado pode mostrar a Plura no seu próprio site. Todos os banners levam uma tira da bandeira de Angola na margem, excepto o de apoios, que leva a contagem."
+      title={t("Banners para levar para fora")}
+      lead={t(
+        "Um projecto publicado pode mostrar a Plura no seu próprio site. Todos os banners levam uma tira da bandeira de Angola na margem, excepto o de apoios, que leva a contagem.",
+      )}
     >
       <BannerShowcase />
     </Section>
   );
 }
 
-function MotionSection() {
+async function MotionSection() {
+  const t = await getTranslations();
+
   const tokens = [
     ["Pressionar", "200ms", "ease-out", "Desligar um apoio ou favorito"],
     ["Rolar", "350ms", "cubic-bezier(0.3, 1.4, 0.5, 1)", "Contadores"],
@@ -578,38 +633,40 @@ function MotionSection() {
   return (
     <Section
       id="movimento"
-      title="Pequenas festas"
-      lead="O movimento recompensa uma acção, nunca a atrasa. As animações só tocam depois de um clique (estado que chega do servidor aparece sem animar) e desligam-se com prefers-reduced-motion."
+      title={t("Pequenas festas")}
+      lead={t(
+        "O movimento recompensa uma acção, nunca a atrasa. As animações só tocam depois de um clique (estado que chega do servidor aparece sem animar) e desligam-se com prefers-reduced-motion.",
+      )}
     >
       <MotionShowcase />
-      <h3 className="mt-14 font-heading text-lg font-semibold">Tempos e curvas</h3>
+      <h3 className="mt-14 font-heading text-lg font-semibold">{t("Tempos e curvas")}</h3>
       <div className="mt-5 overflow-x-auto rounded-xl border bg-card">
         <table className="w-full min-w-[36rem] text-left text-sm">
           <thead className="text-xs tracking-wide text-muted-foreground uppercase">
             <tr className="border-b">
               <th scope="col" className="px-4 py-3 font-semibold">
-                Nome
+                {t("Nome")}
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Duração
+                {t("Duração")}
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Curva
+                {t("Curva")}
               </th>
               <th scope="col" className="px-4 py-3 font-semibold">
-                Onde
+                {t("Onde")}
               </th>
             </tr>
           </thead>
           <tbody className="divide-y">
             {tokens.map(([name, duration, curve, where]) => (
-              <tr key={name}>
+              <tr key={t(name)}>
                 <th scope="row" className="px-4 py-3 font-semibold">
-                  {name}
+                  {t(name)}
                 </th>
                 <td className="px-4 py-3 tabular-nums">{duration}</td>
                 <td className="px-4 py-3 font-mono text-xs">{curve}</td>
-                <td className="px-4 py-3 text-muted-foreground">{where}</td>
+                <td className="px-4 py-3 text-muted-foreground">{t(where)}</td>
               </tr>
             ))}
           </tbody>
@@ -619,12 +676,14 @@ function MotionSection() {
   );
 }
 
-function DontsSection() {
+async function DontsSection() {
+  const t = await getTranslations();
+
   const donts: { label: string; node: ReactNode; tone?: string }[] = [
-    { label: "Não esticar nem achatar", node: <LogoMark className="size-16 scale-x-150" /> },
-    { label: "Não rodar", node: <LogoMark className="size-16 rotate-[24deg]" /> },
+    { label: t("Não esticar nem achatar"), node: <LogoMark className="size-16 scale-x-150" /> },
+    { label: t("Não rodar"), node: <LogoMark className="size-16 rotate-[24deg]" /> },
     {
-      label: "Não trocar a cor do elo",
+      label: t("Não trocar a cor do elo"),
       node: (
         <svg viewBox="0 0 64 64" className="size-16" fill="currentColor" aria-hidden="true">
           <path d={MARK_PATHS.first} />
@@ -634,16 +693,16 @@ function DontsSection() {
       ),
     },
     {
-      label: "Não usar sombras nem efeitos",
+      label: t("Não usar sombras nem efeitos"),
       node: <LogoMark className="size-16 drop-shadow-[0_8px_6px_rgba(0,0,0,0.45)]" />,
     },
     {
-      label: "Não usar sem contraste",
+      label: t("Não usar sem contraste"),
       node: <LogoMark className="size-16 text-neutral-300" />,
       tone: "bg-neutral-200",
     },
     {
-      label: "Não usar só o contorno",
+      label: t("Não usar só o contorno"),
       node: (
         <svg
           viewBox="0 0 64 64"
@@ -659,7 +718,7 @@ function DontsSection() {
       ),
     },
     {
-      label: "Não separar os módulos",
+      label: t("Não separar os módulos"),
       node: (
         <svg viewBox="-8 -8 80 80" className="size-16" fill="currentColor" aria-hidden="true">
           <path transform="translate(-8 -8)" d={MARK_PATHS.first} />
@@ -668,7 +727,7 @@ function DontsSection() {
       ),
     },
     {
-      label: "Não escrever o nome noutra letra",
+      label: t("Não escrever o nome noutra letra"),
       node: (
         <span className="inline-flex items-center gap-2 font-serif text-2xl italic">
           <LogoMark className="size-7" />
@@ -680,8 +739,8 @@ function DontsSection() {
   return (
     <Section
       id="assim-nao"
-      title="Assim não"
-      lead="O símbolo é simples de propósito: qualquer efeito acrescentado tira-lhe força."
+      title={t("Assim não")}
+      lead={t("O símbolo é simples de propósito: qualquer efeito acrescentado tira-lhe força.")}
     >
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {donts.map((item) => (
@@ -706,29 +765,34 @@ function DontsSection() {
       <div className="mt-6 flex items-start gap-3 rounded-r-xl border-l-4 border-lime bg-card px-5 py-4 text-sm">
         <HugeiconsIcon icon={Tick02Icon} className="mt-0.5 size-4 shrink-0" aria-hidden />
         <p>
-          Na dúvida: Midnight Blue sobre Soft Ivory, ou o contrário, com um X de espaço à volta. É
-          sempre a resposta certa.
+          {t(
+            "Na dúvida: Midnight Blue sobre Soft Ivory, ou o contrário, com um X de espaço à volta. É sempre a resposta certa.",
+          )}
         </p>
       </div>
     </Section>
   );
 }
 
-function ResourcesSection() {
+async function ResourcesSection() {
+  const t = await getTranslations();
+
   const files = [
-    { name: "Símbolo", file: "plura-symbol.svg", preview: "bg-white p-10" },
-    { name: "Símbolo · negativo", file: "plura-symbol-negative.svg", preview: "bg-navy p-10" },
-    { name: "Logótipo horizontal", file: "plura-logo.svg", preview: "bg-white p-8" },
-    { name: "Logótipo · negativo", file: "plura-logo-negative.svg", preview: "bg-navy p-8" },
-    { name: "Logótipo vertical", file: "plura-logo-vertical.svg", preview: "bg-white p-6" },
-    { name: "Logótipo · uma cor", file: "plura-logo-mono.svg", preview: "bg-lime p-8" },
-    { name: "Ícone da aplicação", file: "plura-app-icon.svg", preview: "bg-muted p-8" },
+    { name: t("Símbolo"), file: "plura-symbol.svg", preview: "bg-white p-10" },
+    { name: t("Símbolo · negativo"), file: "plura-symbol-negative.svg", preview: "bg-navy p-10" },
+    { name: t("Logótipo horizontal"), file: "plura-logo.svg", preview: "bg-white p-8" },
+    { name: t("Logótipo · negativo"), file: "plura-logo-negative.svg", preview: "bg-navy p-8" },
+    { name: t("Logótipo vertical"), file: "plura-logo-vertical.svg", preview: "bg-white p-6" },
+    { name: t("Logótipo · uma cor"), file: "plura-logo-mono.svg", preview: "bg-lime p-8" },
+    { name: t("Ícone da aplicação"), file: "plura-app-icon.svg", preview: "bg-muted p-8" },
   ];
   return (
     <Section
       id="recursos"
-      title="Leve a marca consigo"
-      lead="Todos os ficheiros são SVG, com fundo transparente, e podem ser ampliados sem perder qualidade. Use-os para falar da Plura ou para apontar para um projecto publicado."
+      title={t("Leve a marca consigo")}
+      lead={t(
+        "Todos os ficheiros são SVG, com fundo transparente, e podem ser ampliados sem perder qualidade. Use-os para falar da Plura ou para apontar para um projecto publicado.",
+      )}
     >
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {files.map((item) => (
@@ -757,7 +821,7 @@ function ResourcesSection() {
                 className={cn(buttonVariants({ variant: "outline", size: "sm" }), "mt-auto w-full")}
               >
                 <HugeiconsIcon icon={Download01Icon} />
-                Descarregar
+                {t("Descarregar")}
                 <span className="sr-only"> {item.name}</span>
               </a>
             </div>
@@ -770,10 +834,12 @@ function ResourcesSection() {
 
 /* ---------- Page ---------- */
 
-function BrandNav() {
+async function BrandNav() {
+  const t = await getTranslations();
+
   return (
-    <nav aria-label="Secções do manual da marca" className="lg:sticky lg:top-6">
-      <p className="mb-3 hidden text-sm font-semibold lg:block">Manual da marca</p>
+    <nav aria-label={t("Secções do manual da marca")} className="lg:sticky lg:top-6">
+      <p className="mb-3 hidden text-sm font-semibold lg:block">{t("Manual da marca")}</p>
       <ol className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 lg:mx-0 lg:block lg:space-y-0.5 lg:overflow-visible lg:px-0 lg:pb-0">
         {sections.map((section, index) => (
           <li key={section.id} className="shrink-0">
@@ -784,7 +850,7 @@ function BrandNav() {
               <span className="w-5 tabular-nums opacity-70">
                 {String(index + 1).padStart(2, "0")}
               </span>
-              {section.title}
+              {t(section.title)}
             </a>
           </li>
         ))}
@@ -793,13 +859,18 @@ function BrandNav() {
   );
 }
 
-export function BrandPage() {
+export async function BrandPage() {
+  const t = await getTranslations();
+
   return (
     <div className="mx-auto w-full max-w-6xl px-4 sm:px-6">
-      <div className="flex h-16 items-center border-b">
-        <Link href="/" aria-label="Plura, página inicial" className="rounded-md">
+      <div className="flex h-16 items-center justify-between border-b">
+        <Link href="/" aria-label={t("Plura, página inicial")} className="rounded-md">
           <Logo interactive className="text-3xl" />
         </Link>
+        <Suspense fallback={null}>
+          <LanguageSwitch />
+        </Suspense>
       </div>
       <main>
         <Cover />

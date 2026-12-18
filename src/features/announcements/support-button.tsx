@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { supportAnnouncement } from "@/features/announcements/actions";
 import { supportsLabel } from "@/features/announcements/labels";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 interface SupportButtonProps {
@@ -33,6 +34,7 @@ export function SupportButton({
   own,
   open,
 }: SupportButtonProps) {
+  const t = useTranslations();
   const router = useRouter();
   const [state, setState] = useState({ count, supported });
   const [pending, startTransition] = useTransition();
@@ -40,18 +42,18 @@ export function SupportButton({
   const number = (
     <span className="font-heading text-sm leading-5 font-extrabold tabular-nums">
       {state.count}
-      <span className="sr-only"> {state.count === 1 ? "apoio" : "apoios"}</span>
+      <span className="sr-only"> {t(state.count === 1 ? "apoio" : "apoios")}</span>
     </span>
   );
   if (!open) {
     return (
       <p
         className={cn(box, "text-muted-foreground")}
-        title={`${supportsLabel(state.count)} no fecho`}
+        title={t`${t(supportsLabel(state.count))} no fecho`}
       >
         <span className="text-foreground">{number}</span>
         <span aria-hidden="true" className="text-[0.6875rem] leading-4">
-          {state.count === 1 ? "apoio" : "apoios"}
+          {t(state.count === 1 ? "apoio" : "apoios")}
         </span>
       </p>
     );
@@ -63,13 +65,13 @@ export function SupportButton({
         type="button"
         disabled={own || pending}
         aria-pressed={state.supported}
-        aria-label={`${state.supported ? "Retirar o apoio a" : "Apoiar"} ${title}`}
+        aria-label={`${t(state.supported ? "Retirar o apoio a" : "Apoiar")} ${title}`}
         title={
           own
-            ? "Não pode apoiar um anúncio do seu projecto"
+            ? t("Não pode apoiar um anúncio do seu projecto")
             : state.supported
-              ? "Retirar o apoio"
-              : "Apoiar este anúncio"
+              ? t("Retirar o apoio")
+              : t("Apoiar este anúncio")
         }
         className={cn(
           box,
@@ -93,7 +95,7 @@ export function SupportButton({
               router.push(result.goTo);
             } else {
               setState(before);
-              toast.error(result.error);
+              toast.error(t(result.error));
             }
           });
         }}

@@ -18,6 +18,7 @@ import { RollingNumber } from "@/components/rolling-number/rolling-number";
 import { SparkBurst, type SparkBurstHandle } from "@/components/spark-burst/spark-burst";
 import { Button } from "@/components/ui/button";
 import { VoteButton } from "@/components/vote-button/vote-button";
+import { useTranslations } from "@/features/i18n/use-translations";
 
 function DemoCard({
   title,
@@ -43,10 +44,11 @@ function DemoCard({
 }
 
 function VoteDemo() {
+  const t = useTranslations();
   const [voted, setVoted] = useState(false);
   return (
     <VoteButton
-      title="Projecto de exemplo"
+      title={t("Projecto de exemplo")}
       count={voted ? 43 : 42}
       active={voted}
       onClick={() => {
@@ -57,6 +59,7 @@ function VoteDemo() {
 }
 
 function FavoriteDemo() {
+  const t = useTranslations();
   const [saved, setSaved] = useState(false);
   const heart = useRef<FavoriteHeartHandle>(null);
   return (
@@ -65,7 +68,7 @@ function FavoriteDemo() {
       variant="outline"
       className="size-12"
       aria-pressed={saved}
-      aria-label="Guardar nos favoritos"
+      aria-label={t("Guardar nos favoritos")}
       onClick={() => {
         heart.current?.arm();
         setSaved((value) => !value);
@@ -77,6 +80,7 @@ function FavoriteDemo() {
 }
 
 function CounterDemo() {
+  const t = useTranslations();
   const [count, setCount] = useState(128);
   return (
     <div className="flex items-center gap-3">
@@ -84,7 +88,7 @@ function CounterDemo() {
         type="button"
         variant="outline"
         size="icon"
-        aria-label="Diminuir"
+        aria-label={t("Diminuir")}
         onClick={() => {
           setCount((value) => value - 1);
         }}
@@ -99,7 +103,7 @@ function CounterDemo() {
         type="button"
         variant="outline"
         size="icon"
-        aria-label="Aumentar"
+        aria-label={t("Aumentar")}
         onClick={() => {
           setCount((value) => value + 1);
         }}
@@ -111,6 +115,7 @@ function CounterDemo() {
 }
 
 function SparkDemo() {
+  const t = useTranslations();
   const sparks = useRef<SparkBurstHandle>(null);
   return (
     <Button
@@ -120,46 +125,49 @@ function SparkDemo() {
       onClick={() => sparks.current?.burst()}
     >
       <HugeiconsIcon icon={SparklesIcon} />
-      Lançar faíscas
+      {t("Lançar faíscas")}
       <SparkBurst ref={sparks} count={10} distance={34} />
     </Button>
   );
 }
 
 export function MotionShowcase() {
+  const t = useTranslations();
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <DemoCard
-        title="O elo que respira"
-        hint="Passe o rato no logótipo: os módulos afastam-se, o elo encolhe e tudo volta ao lugar."
+        title={t("O elo que respira")}
+        hint={t(
+          "Passe o rato no logótipo: os módulos afastam-se, o elo encolhe e tudo volta ao lugar.",
+        )}
         spec="500ms · cubic-bezier(0.3, 1.5, 0.5, 1)"
       >
         <Logo interactive className="cursor-default text-5xl" />
       </DemoCard>
       <DemoCard
-        title="Apoiar"
-        hint="A seta salta, saem faíscas, o botão fica Lime e o número rola para cima."
+        title={t("Apoiar")}
+        hint={t("A seta salta, saem faíscas, o botão fica Lime e o número rola para cima.")}
         spec="500ms · cubic-bezier(0.3, 1.6, 0.5, 1)"
       >
         <VoteDemo />
       </DemoCard>
       <DemoCard
-        title="Guardar"
-        hint="O coração encolhe, estoura e enche-se de Coral. Desligar é só um toque."
+        title={t("Guardar")}
+        hint={t("O coração encolhe, estoura e enche-se de Coral. Desligar é só um toque.")}
         spec="pop 450ms · press 200ms · ease-out"
       >
         <FavoriteDemo />
       </DemoCard>
       <DemoCard
-        title="Número rolante"
-        hint="Sobe quando cresce, desce quando diminui. Ao carregar a página, não anima."
+        title={t("Número rolante")}
+        hint={t("Sobe quando cresce, desce quando diminui. Ao carregar a página, não anima.")}
         spec="350ms · cubic-bezier(0.3, 1.4, 0.5, 1)"
       >
         <CounterDemo />
       </DemoCard>
       <DemoCard
-        title="Faíscas"
-        hint="Anel de pontos na cor actual. Usado no apoio e no favorito."
+        title={t("Faíscas")}
+        hint={t("Anel de pontos na cor actual. Usado no apoio e no favorito.")}
         spec="500ms · cubic-bezier(0.2, 0.7, 0.3, 1)"
       >
         <SparkDemo />

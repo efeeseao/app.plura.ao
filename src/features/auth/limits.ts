@@ -17,6 +17,7 @@ export type LimitedAction =
   | "project-upload"
   | "credit-invite"
   | "project-vote"
+  | "project-rating"
   | "comment-create"
   | "comment-vote"
   | "comment-report"
@@ -89,6 +90,10 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   "project-vote": {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },
+  },
+  "project-rating": {
+    email: { window: 10 * MINUTE, max: 60 },
+    ip: { window: 10 * MINUTE, max: 180 },
   },
 };
 

@@ -199,29 +199,31 @@ download is in the audit log.
 
 ## Smaller things
 
-Not flows, but written in the business document and not built yet:
+Smaller items from the business document:
 
-- **Public numbers on the home page.** It shows projects, members, provinces
-  and countries of the diaspora. The document also asks for visitors and the
-  number of countries visits come from. The visit counters exist
-  (`src/features/metrics`); the country of a visit is not recorded.
-- **Synonyms in search.** Search ignores accents (`searchText`). It does not
-  know that "app" and "aplicação", or "IA" and "inteligência artificial",
-  are the same.
-- **Origin tag on outgoing links.** Optional, turned on by the creator: adds
-  a tag to the links of their project so that their own analytics recognise
-  visits from Plura. The resulting link must be shown to them.
-- **"Dar feedback" on ideas.** A project in the idea stage with no link has
-  no main action. The document names giving feedback as that action: a
-  button that takes the visitor to the comment box.
-- **Reminders to keep a project current.** Ask the owner, after some months
-  without changes, to confirm the project is still as described.
-- **English.** The site is in Portuguese only. Texts are written in the
-  components, not in a catalogue.
+- [x] **Algorithmic feed.** The "Para si" sort suggests published projects
+      from the categories a member has saved or supported. Falls back to the
+      latest projects when there is no history.
+- [x] **Star ratings.** Members can give a published project one rating
+      from 1 to 5 stars, change it or withdraw it. Project cards show the
+      average and the number of ratings. Members can add a private comment
+      to their rating, which the owner can read after receiving a notification.
+- [x] **Public numbers on the home page.** Show visits counted once per
+      visitor per day and the number of known countries of origin.
+- [x] **Synonyms in search.** Match app and aplicação, and IA and inteligência
+      artificial, including searches that combine them with other terms.
+- [x] **Origin tag on outgoing links.** Let a creator opt in to
+      `utm_source=plura` and see the resulting links in the project editor.
+- [x] **"Dar feedback" on ideas.** Offer a button that jumps to the comment
+      box for ideas without a primary link.
+- [x] **Reminders to keep a project current.** Notify the owner after 90
+      days without a change to the public details or confirmation, and let them
+      confirm the details in the project editor.
+- [x] **English on public pages.** Portuguese keeps the original URLs, and
+      English is available under `/en` through the language selector.
 - **Involvement of AI in the project.** An optional field the document
   allows and the editor does not have.
 
 ## Decided against, for now
 
-So that nobody builds them by mistake: private chat, an algorithmic feed,
-star ratings, a forum, payments inside the platform, a public API.
+So that nobody builds them by mistake: private chat, a forum, payments inside the platform, a public API.

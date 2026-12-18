@@ -1,13 +1,16 @@
-import { isReadable, MAX_THREADS } from "@/features/comments/rules";
+import { isReadable } from "@/features/comments/rules";
+import { formatLocale, type Locale } from "@/features/i18n/locale";
 import { type BadgeKey, shownBadgeOf } from "@/lib/badges";
 import { db } from "@/lib/db";
+import { LIST_PAGE_SIZE, paginate } from "@/lib/pagination";
 
-const fullDate = new Intl.DateTimeFormat("pt-PT", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Africa/Luanda",
-});
+const fullDate = (locale: Locale) =>
+  new Intl.DateTimeFormat(formatLocale(locale), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Luanda",
+  });
 
 const commentSelect = {
   id: true,
@@ -62,16 +65,63 @@ export async function listComments(
   projectId: string,
   viewerId: string | null,
   creatorIds: string[],
-): Promise<CommentView[]> {
-  const rows = await db().projectComment.findMany({
-    where: { projectId, parentId: null },
-    select: {
-      ...commentSelect,
-      replies: { select: commentSelect, orderBy: { createdAt: "asc" } },
-    },
-    orderBy: [{ score: "desc" }, { createdAt: "asc" }],
-    take: MAX_THREADS,
-  });
+  page: number,
+  targetId?: string,
+  locale: Locale = "pt",
+) {
+  const date = fullDate(locale);
+  const table = db().projectComment;
+  const readable = { status: "visible", deletedAt: null };
+  const where = { projectId, parentId: null, OR: [readable, { replies: { some: readable } }] };
+  const orderBy = [{ score: "desc" }, { createdAt: "asc" }, { id: "asc" }] as const;
+  if (targetId && /^[A-Za-z0-9_-]{1,64}$/.test(targetId)) {
+    const target = await table.findFirst({
+      where: { id: targetId, projectId },
+      select: {
+        id: true,
+        score: true,
+        createdAt: true,
+        parent: { select: { id: true, score: true, createdAt: true } },
+      },
+    });
+    if (target) {
+      const thread = target.parent ?? target;
+      const preceding = await table.count({
+        where: {
+          AND: [
+            where,
+            {
+              OR: [
+                { score: { gt: thread.score } },
+                { score: thread.score, createdAt: { lt: thread.createdAt } },
+                { score: thread.score, createdAt: thread.createdAt, id: { lt: thread.id } },
+              ],
+            },
+          ],
+        },
+      });
+      page = Math.floor(preceding / LIST_PAGE_SIZE) + 1;
+    }
+  }
+  const result = await paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: {
+          ...commentSelect,
+          replies: {
+            where: readable,
+            select: commentSelect,
+            orderBy: [{ createdAt: "asc" }, { id: "asc" }],
+          },
+        },
+        orderBy: [...orderBy],
+      }),
+  );
+  const rows = result.items;
   const ids = rows.flatMap((row) => [row.id, ...row.replies.map((reply) => reply.id)]);
   const voted = new Set(
     viewerId && ids.length > 0
@@ -104,7 +154,7 @@ export async function listComments(
             }
           : null,
       byCreator: readable && row.authorId !== null && creatorIds.includes(row.authorId),
-      when: fullDate.format(row.createdAt),
+      when: date.format(row.createdAt),
       edited: readable && row.editedAt !== null,
       score: readable ? row.score : 0,
       voted: voted.has(row.id),
@@ -113,35 +163,49 @@ export async function listComments(
     };
   };
 
-  return rows.flatMap((row) => {
-    const replies = row.replies.filter(isReadable).map((reply) => view(reply, []));
-    return isReadable(row) || replies.length > 0 ? [view(row, replies)] : [];
-  });
+  return {
+    ...result,
+    items: rows.flatMap((row) => {
+      const replies = row.replies.map((reply) => view(reply, []));
+      return isReadable(row) || replies.length > 0 ? [view(row, replies)] : [];
+    }),
+  };
 }
 
 /** What someone wrote most recently on published projects, for their profile. */
-export async function recentCommentsOf(userId: string, take = 5) {
-  const rows = await db().projectComment.findMany({
-    where: {
-      authorId: userId,
-      status: "visible",
-      deletedAt: null,
-      project: { status: "published", slug: { not: null } },
-    },
-    select: {
-      id: true,
-      body: true,
-      createdAt: true,
-      project: { select: { name: true, slug: true } },
-    },
-    orderBy: { createdAt: "desc" },
-    take,
-  });
-  return rows.map((row) => ({
-    id: row.id,
-    body: row.body,
-    when: fullDate.format(row.createdAt),
-    project: row.project.name,
-    slug: row.project.slug ?? "",
-  }));
+export async function recentCommentsOf(userId: string, page: number, locale: Locale = "pt") {
+  const date = fullDate(locale);
+  const table = db().projectComment;
+  const where = {
+    authorId: userId,
+    status: "visible",
+    deletedAt: null,
+    project: { status: "published", slug: { not: null } },
+  };
+  const result = await paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: {
+          id: true,
+          body: true,
+          createdAt: true,
+          project: { select: { name: true, slug: true } },
+        },
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+  );
+  return {
+    ...result,
+    items: result.items.map((row) => ({
+      id: row.id,
+      body: row.body,
+      when: date.format(row.createdAt),
+      project: row.project.name,
+      slug: row.project.slug ?? "",
+    })),
+  };
 }

@@ -1,5 +1,6 @@
 import "server-only";
 
+import { commentHref } from "@/features/comments/rules";
 import { commentText, reportText, voteText } from "@/features/notifications/rules";
 import { notify, notifyGrouped, staffIds } from "@/features/notifications/store";
 import { db } from "@/lib/db";
@@ -14,7 +15,7 @@ export async function commentPosted(
     await notify([recipient.userId], {
       kind: recipient.kind,
       text: commentText(recipient.kind, comment.from, comment.project.name),
-      href: `/projectos/${comment.project.slug}#comentario-${comment.id}`,
+      href: commentHref(comment.project.slug, comment.id),
     });
   }
 }

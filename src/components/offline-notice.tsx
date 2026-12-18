@@ -3,6 +3,9 @@
 import { useEffect } from "react";
 import { toast } from "sonner";
 
+import { useLocale } from "@/features/i18n/locale-provider";
+import { translations } from "@/features/i18n/translate";
+
 const ID = "offline";
 
 /**
@@ -10,17 +13,23 @@ const ID = "offline";
  * a click that does nothing has an explanation.
  */
 export function OfflineNotice() {
+  const locale = useLocale();
   useEffect(() => {
+    const t = translations(locale);
     const offline = () => {
-      toast.error("Está sem ligação à internet.", {
+      toast.error(t("Está sem ligação à internet."), {
         id: ID,
-        description: "O que fizer agora pode não ficar guardado.",
+        description: t("O que fizer agora pode não ficar guardado."),
         duration: Infinity,
         closeButton: false,
       });
     };
     const online = () => {
-      toast.success("Ligação restabelecida.", { id: ID, description: undefined, duration: 4000 });
+      toast.success(t("Ligação restabelecida."), {
+        id: ID,
+        description: undefined,
+        duration: 4000,
+      });
     };
     if (!navigator.onLine) {
       offline();
@@ -31,6 +40,6 @@ export function OfflineNotice() {
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", online);
     };
-  }, []);
+  }, [locale]);
   return null;
 }

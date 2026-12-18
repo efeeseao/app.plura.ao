@@ -1,8 +1,8 @@
 import { ArrowDown01Icon, Search01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
-import { type ReactNode } from "react";
+import { type ComponentProps, type ReactNode } from "react";
 
-import { Loading, PanelsSkeleton } from "@/components/skeleton";
+import { Loading, PanelsSkeleton, Skeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/features/projects/badges";
@@ -24,14 +24,43 @@ export function formatDateTime(date: Date): string {
 export function AdminHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="mb-6">
-      <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
-      {children && <p className="mt-1 max-w-2xl text-muted-foreground">{children}</p>}
+      <h1 className="font-heading text-2xl font-bold text-balance sm:text-3xl">{title}</h1>
+      {children && <p className="mt-2 max-w-2xl text-pretty text-muted-foreground">{children}</p>}
     </header>
   );
 }
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
   return <div className={cn("rounded-xl border bg-card p-5", className)}>{children}</div>;
+}
+
+export function AdminCardGrid({ className, ...props }: ComponentProps<"ul">) {
+  return (
+    <div className={cn("@container", className)}>
+      <ul
+        className="grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3 @4xl:grid-cols-4 [&>li]:min-w-0"
+        {...props}
+      />
+    </div>
+  );
+}
+
+export function AdminCardGridFallback() {
+  return (
+    <Loading>
+      <AdminCardGrid aria-hidden="true">
+        {Array.from({ length: 4 }, (_, index) => (
+          <li key={index}>
+            <Panel className="space-y-3 p-4">
+              <Skeleton className="h-5 w-3/4" />
+              <Skeleton className="h-4 w-full" />
+              <Skeleton className="h-4 w-2/3" />
+            </Panel>
+          </li>
+        ))}
+      </AdminCardGrid>
+    </Loading>
+  );
 }
 
 export function Empty({ children }: { children: ReactNode }) {

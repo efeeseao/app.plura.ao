@@ -3,8 +3,9 @@ import "server-only";
 import { io } from "next/cache";
 
 import { closeDueWeeks } from "@/features/ranking/store";
-import { type Week, weekFromKey } from "@/features/ranking/week";
+import { weekFromKey } from "@/features/ranking/week";
 import { db } from "@/lib/db";
+import { paginate, slicePage } from "@/lib/pagination";
 import {
   type ProjectBadgeAward,
   projectBadgeCatalog,
@@ -39,40 +40,46 @@ export interface ClosedEntry {
 }
 
 /** A closed week exactly as it ended, or null when that week is not closed. */
-export async function closedRanking(
-  key: string,
-): Promise<{ week: Week; closedAt: Date; entries: ClosedEntry[] } | null> {
+export async function closedRanking(key: string, page = 1, size?: number) {
   await io();
   const week = weekFromKey(key);
   if (!week) {
     return null;
   }
-  const row = await db().rankingWeek.findUnique({
-    where: { key },
-    select: {
-      closedAt: true,
-      entries: {
-        orderBy: { rank: "asc" },
-        select: {
-          rank: true,
-          projectName: true,
-          tagline: true,
-          announcementTitle: true,
-          announcementKind: true,
-          score: true,
-          project: { select: { slug: true, status: true, logoUrl: true } },
-        },
-      },
-    },
-  });
+  const database = db();
+  const where = { weekKey: key };
+  const [row, result] = await Promise.all([
+    database.rankingWeek.findUnique({ where: { key }, select: { closedAt: true } }),
+    paginate(
+      page,
+      () => database.rankingEntry.count({ where }),
+      (window) =>
+        database.rankingEntry.findMany({
+          ...window,
+          where,
+          orderBy: { rank: "asc" },
+          select: {
+            rank: true,
+            projectName: true,
+            tagline: true,
+            announcementTitle: true,
+            announcementKind: true,
+            score: true,
+            project: { select: { slug: true, status: true, logoUrl: true } },
+          },
+        }),
+      size,
+    ),
+  ]);
   if (!row) {
     return null;
   }
+  const { items, ...pagination } = result;
   return {
     week,
     closedAt: row.closedAt,
-    entries: row.entries.map((entry) => {
-      // The record keeps the name; the link and the logo only while the project is public.
+    ...pagination,
+    entries: items.map((entry): ClosedEntry => {
       const live = entry.project?.status === "published" ? entry.project : null;
       return {
         rank: entry.rank,
@@ -89,24 +96,34 @@ export async function closedRanking(
 }
 
 /** The closed weeks that ranked someone, newest first, each with its winner. */
-export async function closedWeeks(take = 52) {
+export async function closedWeeks(page: number) {
   await io();
-  const rows = await db().rankingWeek.findMany({
-    where: { entries: { some: {} } },
-    orderBy: { endsAt: "desc" },
-    take,
-    select: {
-      key: true,
-      _count: { select: { entries: true } },
-      entries: { where: { rank: 1 }, select: { projectName: true } },
-    },
-  });
-  return rows.flatMap((row) => {
-    const week = weekFromKey(row.key);
-    return week
-      ? [{ week, entries: row._count.entries, winner: row.entries[0]?.projectName ?? null }]
-      : [];
-  });
+  const table = db().rankingWeek;
+  const where = { entries: { some: {} } };
+  const result = await paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        orderBy: [{ endsAt: "desc" }, { key: "desc" }],
+        select: {
+          key: true,
+          _count: { select: { entries: true } },
+          entries: { where: { rank: 1 }, select: { projectName: true } },
+        },
+      }),
+  );
+  return {
+    ...result,
+    items: result.items.flatMap((row) => {
+      const week = weekFromKey(row.key);
+      return week
+        ? [{ week, entries: row._count.entries, winner: row.entries[0]?.projectName ?? null }]
+        : [];
+    }),
+  };
 }
 
 /** The first three of the last week that ranked someone, for the home page. */
@@ -117,8 +134,8 @@ export async function lastWinners() {
     orderBy: { endsAt: "desc" },
     select: { key: true },
   });
-  const ranking = row ? await closedRanking(row.key) : null;
-  return ranking ? { week: ranking.week, entries: ranking.entries.slice(0, 3) } : null;
+  const ranking = row ? await closedRanking(row.key, 1, 3) : null;
+  return ranking ? { week: ranking.week, entries: ranking.entries } : null;
 }
 
 /** Every closed week's address, for the sitemap. */
@@ -131,18 +148,17 @@ export async function closedWeekKeys() {
 }
 
 /** A project's badges, the most important first. */
-export async function badgesOf(project: {
-  id: string;
-  name: string;
-  logoUrl: string | null;
-}): Promise<ProjectBadgeAward[]> {
+export async function badgesOf(
+  project: { id: string; name: string; logoUrl: string | null },
+  page: number,
+) {
   const rows = await db().projectBadge.findMany({
     where: { projectId: project.id },
-    orderBy: { awardedAt: "desc" },
+    orderBy: [{ awardedAt: "desc" }, { id: "desc" }],
     select: { badgeKey: true, period: true, rank: true },
   });
-  return rows
-    .flatMap((row) => {
+  const awards = rows
+    .flatMap<ProjectBadgeAward>((row) => {
       const key = projectBadgeKeySchema.safeParse(row.badgeKey).data;
       return key
         ? [
@@ -156,4 +172,5 @@ export async function badgesOf(project: {
         : [];
     })
     .sort((a, b) => projectBadgeCatalog[a.key].sortOrder - projectBadgeCatalog[b.key].sortOrder);
+  return slicePage(awards, page);
 }

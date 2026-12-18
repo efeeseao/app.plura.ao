@@ -61,16 +61,14 @@ export function toLuandaInput(date: Date): string {
   return new Date(date.getTime() + LUANDA_OFFSET_MS).toISOString().slice(0, 16);
 }
 
-const luanda = new Intl.DateTimeFormat("pt-PT", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Africa/Luanda",
-});
-
 /** "15 de janeiro de 2027 às 09:00", in Luanda time. */
-export function luandaLabel(date: Date): string {
-  return luanda.format(date);
+export function luandaLabel(date: Date, locale = "pt-PT"): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Luanda",
+  }).format(date);
 }

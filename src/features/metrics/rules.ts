@@ -1,3 +1,11 @@
+import { isCountryCode } from "@/lib/countries";
+
+/** A country supplied by the deployment proxy, never by the beacon payload. */
+export function visitCountry(value: string | null): string | null {
+  const country = value?.trim().toLowerCase() ?? "";
+  return country === "ao" || isCountryCode(country) ? country : null;
+}
+
 /** The links of a project whose clicks are counted, in the order they are shown. */
 export const metricLinks = [
   { key: "main", label: "Visitar" },

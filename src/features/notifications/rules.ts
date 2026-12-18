@@ -9,6 +9,8 @@ export const notificationKinds = [
   "report",
   "badge",
   "announcement",
+  "project-reminder",
+  "rating-comment",
 ] as const;
 export type NotificationKind = (typeof notificationKinds)[number];
 

@@ -41,6 +41,7 @@ model User {
   projects             Project[]
   credits              ProjectCredit[]
   votes                ProjectVote[]
+  ratings              ProjectRating[]
   comments             ProjectComment[]
   commentVotes         CommentVote[]
   commentReports       CommentReport[]
@@ -210,6 +211,7 @@ model Project {
   docsUrl             String?
   otherUrl            String?
   videoUrl            String?
+  tagLinks            Boolean          @default(false)
   logoUrl             String?
   // UploadThing keys, to delete the files when they are replaced.
   logoKey             String?
@@ -232,6 +234,7 @@ model Project {
   downvotes           Int              @default(0)
   score               Int              @default(0)
   votes               ProjectVote[]
+  ratings             ProjectRating[]
   // How many comments people can read: recounted whenever one changes.
   commentCount        Int              @default(0)
   comments            ProjectComment[]
@@ -247,6 +250,8 @@ model Project {
   rankings            RankingEntry[]
   submittedAt         DateTime?
   publishedAt         DateTime?
+  detailsCheckedAt    DateTime?
+  detailsReminderAt   DateTime?
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
   images              ProjectImage[]
@@ -255,6 +260,7 @@ model Project {
   @@index([ownerId])
   @@index([status, publishedAt])
   @@index([status, score])
+  @@index([status, detailsReminderAt, detailsCheckedAt])
   @@map("project")
 }
 
@@ -308,6 +314,21 @@ model ProjectVote {
   @@id([projectId, userId])
   @@index([userId, value])
   @@map("project_vote")
+}
+
+model ProjectRating {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_rating")
 }
 
 // A comment on a project, or a reply to one (replies have a parent and go no
@@ -587,6 +608,16 @@ model ProjectVisit {
   @@id([projectId, day, visitor])
   @@index([day])
   @@map("project_visit")
+}
+
+// One visit to Plura per visitor per day. The country is optional.
+model SiteVisit {
+  day     String
+  visitor String
+  country String?
+
+  @@id([day, visitor])
+  @@map("site_visit")
 }
 
 // One click on one of a project's links: one per visitor per link per day.

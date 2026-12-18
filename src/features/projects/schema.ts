@@ -2,6 +2,7 @@ import { z } from "zod";
 
 import { isPastMonth } from "@/features/announcements/rules";
 import { USERNAME_MAX } from "@/features/profile/username";
+import { VIDEO_HOSTS } from "@/features/projects/links";
 import { needsMainUrl, optionValues } from "@/features/projects/options";
 import { categoryExists } from "@/lib/categories";
 import { isCountryCode } from "@/lib/countries";
@@ -16,8 +17,6 @@ export const MAX_IMAGES = 10;
 export const MAX_CREDITS = 10;
 export const MAX_DRAFTS = 10;
 export const ROLE_MAX = 40;
-
-const VIDEO_HOSTS = ["youtube.com", "youtu.be", "vimeo.com"] as const;
 
 /*
  * The form holds plain strings ("" for nothing) and lists, and the schema
@@ -86,6 +85,7 @@ const fields = {
   docsUrl: link(),
   otherUrl: link(),
   videoUrl: link(VIDEO_HOSTS),
+  tagLinks: z.boolean(),
   sourceCode: choice(optionValues.sourceCode),
   monetization: choice(optionValues.monetization),
   customerTypes: choices(optionValues.customerTypes),
@@ -180,6 +180,7 @@ export const fieldStep: Record<ProjectField, number> = {
   demoUrl: 2,
   docsUrl: 2,
   otherUrl: 2,
+  tagLinks: 2,
   sourceCode: 2,
   monetization: 2,
   customerTypes: 2,
@@ -206,6 +207,7 @@ export const emptyProject: ProjectValues = {
   docsUrl: "",
   otherUrl: "",
   videoUrl: "",
+  tagLinks: false,
   sourceCode: "",
   monetization: "",
   customerTypes: [],

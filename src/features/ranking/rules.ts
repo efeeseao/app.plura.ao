@@ -52,6 +52,11 @@ export function milestonesReached(upvotes: number, held: readonly string[]): Pro
 }
 
 /** "1.º", "2.º": a place as it is written. */
-export function placeLabel(place: number): string {
+export function placeLabel(place: number, locale = "pt"): string {
+  if (locale === "en") {
+    const ordinal = new Intl.PluralRules("en", { type: "ordinal" }).select(place);
+    const suffix = { one: "st", two: "nd", few: "rd" };
+    return `${place}${ordinal === "one" || ordinal === "two" || ordinal === "few" ? suffix[ordinal] : "th"}`;
+  }
   return `${place}.º`;
 }

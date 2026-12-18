@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 
+import { type Locale, localizedHref } from "@/features/i18n/locale";
+
 /** What Plura is, in the words search engines and link previews show. */
 export const site = {
   name: "Plura",
@@ -45,6 +47,7 @@ interface PageMeta {
   type?: "website" | "article" | "profile";
   /** The whole title as given, for the home page. */
   absoluteTitle?: boolean;
+  locale?: Locale;
 }
 
 /**
@@ -59,18 +62,29 @@ export function pageMeta({
   image = "/og",
   type = "website",
   absoluteTitle = false,
+  locale,
 }: PageMeta): Metadata {
   const fullTitle = absoluteTitle ? title : `${title} · ${site.name}`;
   const text = summarize(description);
+  const canonical = locale ? localizedHref(path, locale) : path;
   return {
     title: fullTitle,
     description: text,
-    alternates: { canonical: path },
+    alternates: {
+      canonical,
+      languages: locale
+        ? {
+            "pt-AO": localizedHref(path, "pt"),
+            en: localizedHref(path, "en"),
+            "x-default": localizedHref(path, "pt"),
+          }
+        : undefined,
+    },
     openGraph: {
       type,
       siteName: site.name,
-      locale: site.locale,
-      url: path,
+      locale: locale === "en" ? "en_GB" : site.locale,
+      url: canonical,
       title,
       description: text,
       images: [{ url: image, width: 1200, height: 630, alt: title }],

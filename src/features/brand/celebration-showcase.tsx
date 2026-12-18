@@ -13,6 +13,7 @@ import { type ReactNode, useState } from "react";
 import { BadgeMedal } from "@/components/badge/badge-medal";
 import { ProjectPlaque } from "@/components/project-plaque/project-plaque";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { OnboardingSuccess } from "@/features/onboarding/onboarding-success";
 import { ProjectBadgeCelebrationView } from "@/features/project-badges/project-badge-celebration-view";
 import {
@@ -77,6 +78,7 @@ function DockedStill({
 
 /** The onboarding welcome screen in a full-screen overlay, as a preview. */
 function WelcomePreview({ onClose }: { onClose: () => void }) {
+  const t = useTranslations();
   return (
     <Dialog.Root
       open
@@ -92,9 +94,9 @@ function WelcomePreview({ onClose }: { onClose: () => void }) {
           aria-describedby={undefined}
           className="fixed inset-0 z-[1300] flex overflow-y-auto px-4 py-12 outline-none"
         >
-          <Dialog.Title className="sr-only">Pré-visualização das boas-vindas</Dialog.Title>
+          <Dialog.Title className="sr-only">{t("Pré-visualização das boas-vindas")}</Dialog.Title>
           <Dialog.Close
-            aria-label="Fechar"
+            aria-label={t("Fechar")}
             className="fixed top-4 right-4 z-10 flex size-10 items-center justify-center rounded-full border bg-card hover:bg-muted"
           >
             <HugeiconsIcon icon={Cancel01Icon} className="size-4" />
@@ -126,6 +128,7 @@ function WelcomePreview({ onClose }: { onClose: () => void }) {
  * frame and opens the real component with sample data: nothing is saved.
  */
 export function CelebrationShowcase() {
+  const t = useTranslations();
   const [plaque, setPlaque] = useState<ProjectBadgeKey>("staff-pick");
   const [showingProject, setShowingProject] = useState(false);
   const [showingWelcome, setShowingWelcome] = useState(false);
@@ -134,7 +137,7 @@ export function CelebrationShowcase() {
     <div className="space-y-4">
       <div className="grid gap-4 md:grid-cols-2">
         <MomentCard
-          title="Conquista de projecto"
+          title={t("Conquista de projecto")}
           still={
             <DockedStill
               round={false}
@@ -146,7 +149,7 @@ export function CelebrationShowcase() {
             <>
               <div className="relative">
                 <select
-                  aria-label="Placa"
+                  aria-label={t("Placa")}
                   value={plaque}
                   onChange={(event) => {
                     setPlaque(projectBadgeKeySchema.parse(event.target.value));
@@ -155,7 +158,7 @@ export function CelebrationShowcase() {
                 >
                   {projectBadgeKeyValues.map((key) => (
                     <option key={key} value={key}>
-                      {projectBadgeCatalog[key].name}
+                      {t(projectBadgeCatalog[key].name)}
                     </option>
                   ))}
                 </select>
@@ -172,19 +175,19 @@ export function CelebrationShowcase() {
                 }}
               >
                 <HugeiconsIcon icon={PlayIcon} />
-                Ver celebração
-                <span className="sr-only"> da conquista de projecto</span>
+                {t("Ver celebração")}
+                <span className="sr-only">{t(" da conquista de projecto")}</span>
               </Button>
             </>
           }
         >
-          Aparece por cima do site, na visita seguinte de quem publicou, quando um projecto seu
-          ganha uma placa. A placa gira em grande, o logótipo aparece e a placa encaixa no canto,
-          com confetti dos lados. O cartão leva a cor da placa.
+          {t(
+            "Aparece por cima do site, na visita seguinte de quem publicou, quando um projecto seu ganha uma placa. A placa gira em grande, o logótipo aparece e a placa encaixa no canto, com confetti dos lados. O cartão leva a cor da placa.",
+          )}
         </MomentCard>
 
         <MomentCard
-          title="Boas-vindas · Encaixe"
+          title={t("Boas-vindas · Encaixe")}
           still={
             <DockedStill
               round
@@ -200,20 +203,21 @@ export function CelebrationShowcase() {
               }}
             >
               <HugeiconsIcon icon={PlayIcon} />
-              Ver celebração
-              <span className="sr-only"> de boas-vindas</span>
+              {t("Ver celebração")}
+              <span className="sr-only">{t(" de boas-vindas")}</span>
             </Button>
           }
         >
-          O fim do registo para quem ganha um distintivo de fundador. A medalha gira no lugar do
-          avatar e encaixa no canto, onde ficava o visto; o cartão por baixo mostra a medalha
-          numerada.
+          {t(
+            "O fim do registo para quem ganha um distintivo de fundador. A medalha gira no lugar do avatar e encaixa no canto, onde ficava o visto; o cartão por baixo mostra a medalha numerada.",
+          )}
         </MomentCard>
       </div>
 
       <p className="text-sm text-muted-foreground">
-        As pré-visualizações usam dados de exemplo e não guardam nada. A conquista de projecto
-        aparece assim a quem publicou, na primeira visita depois de o projecto ganhar uma placa.
+        {t(
+          "As pré-visualizações usam dados de exemplo e não guardam nada. A conquista de projecto aparece assim a quem publicou, na primeira visita depois de o projecto ganhar uma placa.",
+        )}
       </p>
 
       {showingProject && (

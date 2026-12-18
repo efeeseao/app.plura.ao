@@ -130,10 +130,17 @@ export function supportRefusal(
  * "2023-03" as "março de 2023", or nothing when it is not a month. Used for
  * "Disponível desde": the day would be false precision.
  */
-export function formatMonth(value: string | null | undefined): string | null {
+export function formatMonth(value: string | null | undefined, locale = "pt-PT"): string | null {
   const match = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(value ?? "");
   if (!match) {
     return null;
+  }
+  if (locale !== "pt-PT") {
+    return new Intl.DateTimeFormat(locale, {
+      month: "long",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(`${match[0]}-01T12:00:00Z`));
   }
   const months = [
     "janeiro",

@@ -3,6 +3,9 @@
 import NextLink from "next/link";
 import { type ComponentProps, useSyncExternalStore } from "react";
 
+import { localizedHref } from "@/features/i18n/locale";
+import { useLocale } from "@/features/i18n/locale-provider";
+
 interface Connection extends EventTarget {
   saveData?: boolean;
   effectiveType?: string;
@@ -30,7 +33,9 @@ function subscribe(notify: () => void): () => void {
  * the bytes are better spent on the page the person is waiting for.
  * Browsers that do not say how they are connected keep the usual behaviour.
  */
-export function Link({ prefetch, ...props }: ComponentProps<typeof NextLink>) {
+export function Link({ prefetch, href, ...props }: ComponentProps<typeof NextLink>) {
+  const locale = useLocale();
   const constrained = useSyncExternalStore(subscribe, isConstrained, () => false);
-  return <NextLink prefetch={constrained ? false : prefetch} {...props} />;
+  const destination = typeof href === "string" ? localizedHref(href, locale) : href;
+  return <NextLink href={destination} prefetch={constrained ? false : prefetch} {...props} />;
 }

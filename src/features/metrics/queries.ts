@@ -1,5 +1,7 @@
 import "server-only";
 
+import { io } from "next/cache";
+
 import { dayKeyOf, lastDays, metricLinks } from "@/features/metrics/rules";
 import { db } from "@/lib/db";
 
@@ -91,6 +93,15 @@ export async function projectMetrics(projectId: string) {
 }
 
 export type ProjectMetrics = Awaited<ReturnType<typeof projectMetrics>>;
+
+export async function publicTraffic() {
+  await io();
+  const rows = await db().siteVisit.groupBy({ by: ["country"], _count: { _all: true } });
+  return {
+    visits: rows.reduce((total, row) => total + row._count._all, 0),
+    countries: rows.filter((row) => row.country !== null).length,
+  };
+}
 
 /** Visits and clicks across every project, for the team's summary. */
 export async function platformTraffic() {

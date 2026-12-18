@@ -35,10 +35,10 @@ export interface CountryOption {
   name: string;
 }
 
-/** Every country with its Portuguese name, in alphabetical order. */
-export function countryOptions(): CountryOption[] {
-  const names = new Intl.DisplayNames("pt-PT", { type: "region" });
-  const collator = new Intl.Collator("pt-PT");
+/** Every country with its localized name, in alphabetical order. */
+export function countryOptions(locale = "pt-PT"): CountryOption[] {
+  const names = new Intl.DisplayNames(locale, { type: "region" });
+  const collator = new Intl.Collator(locale);
   return countryCodes
     .map((code) => ({ code, name: names.of(code.toUpperCase()) ?? code.toUpperCase() }))
     .sort((a, b) => collator.compare(a.name, b.name));

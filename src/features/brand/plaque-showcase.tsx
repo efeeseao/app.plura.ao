@@ -15,6 +15,7 @@ import {
   type ProjectPlaqueKind,
 } from "@/components/project-plaque/project-plaque";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 type Chip = "auto" | "manual" | "repeat";
@@ -158,10 +159,11 @@ function RibbonPicker({
   value: PlaqueRibbonStyle;
   onChange: (value: PlaqueRibbonStyle) => void;
 }) {
+  const t = useTranslations();
   return (
     <div
       role="radiogroup"
-      aria-label="Versão da fita"
+      aria-label={t("Versão da fita")}
       className="inline-flex rounded-lg border bg-background p-0.5"
     >
       {ribbonOptions.map((option) => (
@@ -178,7 +180,7 @@ function RibbonPicker({
             value === option.value && "bg-foreground text-background hover:text-background",
           )}
         >
-          {option.label}
+          {t(option.label)}
         </button>
       ))}
     </div>
@@ -190,19 +192,19 @@ const introDelays = new Map(
 );
 
 export function PlaqueShowcase() {
+  const t = useTranslations();
   const [run, setRun] = useState(0);
   const [ribbon, setRibbon] = useState<PlaqueRibbonStyle>("flag");
+  const hint = ribbonOptions.find((option) => option.value === ribbon)?.hint;
 
   return (
     <div className="space-y-8">
       <div className="overflow-hidden rounded-2xl border bg-card">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3">
           <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="text-sm font-medium">Fita</span>
+            <span className="text-sm font-medium">{t("Fita")}</span>
             <RibbonPicker value={ribbon} onChange={setRibbon} />
-            <p className="text-sm text-muted-foreground">
-              {ribbonOptions.find((option) => option.value === ribbon)?.hint}
-            </p>
+            <p className="text-sm text-muted-foreground">{hint && t(hint)}</p>
           </div>
           <Button
             type="button"
@@ -213,14 +215,14 @@ export function PlaqueShowcase() {
             }}
           >
             <HugeiconsIcon icon={RefreshIcon} />
-            Reproduzir entrada
+            {t("Reproduzir entrada")}
           </Button>
         </div>
         <div key={run} className="space-y-2 p-4 sm:p-6">
           {groups.map((group) => (
-            <div key={group.title}>
+            <div key={t(group.title)}>
               <p className="mt-4 mb-3 text-xs font-semibold tracking-wide text-muted-foreground uppercase first:mt-0">
-                {group.title}
+                {t(group.title)}
               </p>
               <ul className="grid grid-cols-1 gap-3 min-[420px]:grid-cols-2 lg:grid-cols-4">
                 {group.entries.map((entry) => (
@@ -240,8 +242,8 @@ export function PlaqueShowcase() {
                       number={entry.number}
                       ribbon={ribbon}
                     />
-                    <h3 className="mt-3 font-semibold">{entry.name}</h3>
-                    <p className="text-sm text-muted-foreground">{entry.rule}</p>
+                    <h3 className="mt-3 font-semibold">{t(entry.name)}</h3>
+                    <p className="text-sm text-muted-foreground">{t(entry.rule)}</p>
                     <div className="mt-2 flex flex-wrap justify-center gap-1.5">
                       {entry.chips.map((chip) => (
                         <span
@@ -251,7 +253,7 @@ export function PlaqueShowcase() {
                             chipStyles[chip].className,
                           )}
                         >
-                          {chipStyles[chip].label}
+                          {t(chipStyles[chip].label)}
                         </span>
                       ))}
                     </div>
@@ -265,9 +267,9 @@ export function PlaqueShowcase() {
 
       <dl className="divide-y border-y">
         {anatomy.map(([term, text]) => (
-          <div key={term} className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
-            <dt className="font-semibold">{term}</dt>
-            <dd className="text-sm leading-6 text-muted-foreground">{text}</dd>
+          <div key={t(term)} className="grid grid-cols-[7rem_1fr] gap-4 py-3.5">
+            <dt className="font-semibold">{t(term)}</dt>
+            <dd className="text-sm leading-6 text-muted-foreground">{t(text)}</dd>
           </div>
         ))}
       </dl>

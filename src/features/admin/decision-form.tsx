@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useTransition } from "react";
+import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -32,6 +32,7 @@ export function DecisionForm({
 }: DecisionFormProps) {
   const [pending, startTransition] = useTransition();
   const id = useId();
+  const [error, setError] = useState<string>();
 
   return (
     <form
@@ -39,10 +40,11 @@ export function DecisionForm({
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
+        setError(undefined);
         startTransition(async () => {
           const state = await action({}, data);
           if (state.error) {
-            toast.error(state.error);
+            setError(state.error);
           } else if (state.done) {
             toast.success(state.done);
           }
@@ -78,6 +80,11 @@ export function DecisionForm({
             placeholder={confirmWord}
           />
         </div>
+      )}
+      {error && (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
       )}
       <div>
         <Button type="submit" variant={variant} pending={pending}>

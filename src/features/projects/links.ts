@@ -16,6 +16,8 @@ export const linkFields = [
 
 export type LinkField = (typeof linkFields)[number];
 
+export const VIDEO_HOSTS = ["youtube.com", "youtu.be", "vimeo.com"] as const;
+
 /** What a link carries for whoever shared it, not for where it leads. */
 const TRACKING = /^(utm_.+|ref|ref_src|referrer|source|fbclid|gclid|igshid|mc_cid|mc_eid|si)$/i;
 
@@ -52,6 +54,19 @@ function parse(url: string): URL | null {
   } catch {
     return null;
   }
+}
+
+/** Adds the source recognized by the project's own analytics. */
+export function projectLink(url: string, tagged: boolean): string {
+  if (!tagged) {
+    return url;
+  }
+  const parsed = parse(url);
+  if (!parsed) {
+    return url;
+  }
+  parsed.searchParams.set("utm_source", "plura");
+  return parsed.toString();
 }
 
 /** The site of a link without "www." or "m.", in lower case. Null when it is not a web link. */

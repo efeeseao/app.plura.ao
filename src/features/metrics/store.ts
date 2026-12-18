@@ -36,6 +36,23 @@ async function visitorKey(day: string, visitor: Visitor): Promise<string> {
     .slice(0, 32);
 }
 
+/** Counts each visitor once across Plura for the current day. */
+export async function recordSiteVisit(input: {
+  day: string;
+  visitor: Visitor;
+  country: string | null;
+}): Promise<void> {
+  const visitor = await visitorKey(input.day, input.visitor);
+  const { day, country } = input;
+  const created = await db().siteVisit.createMany({
+    data: [{ day, visitor, country }],
+    skipDuplicates: true,
+  });
+  if (country && created.count === 0) {
+    await db().siteVisit.updateMany({ where: { day, visitor, country: null }, data: { country } });
+  }
+}
+
 /** Records a visit, unless this visitor already has one for this project today. */
 export async function recordVisit(input: {
   projectId: string;

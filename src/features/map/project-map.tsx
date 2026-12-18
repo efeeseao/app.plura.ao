@@ -6,6 +6,8 @@ import "maplibre-gl/dist/maplibre-gl.css";
 import type * as MapLibre from "maplibre-gl";
 import { useEffect, useEffectEvent, useRef, useState } from "react";
 
+import { useLocale } from "@/features/i18n/locale-provider";
+import { type Translate, translations } from "@/features/i18n/translate";
 import { cleanMapStyle, readPalette } from "@/features/map/map-style";
 import { type LngLat, type MapMarker } from "@/features/map/markers";
 import { cn } from "@/lib/utils";
@@ -37,7 +39,7 @@ interface ProjectMapProps {
   onFarChange: (far: boolean) => void;
 }
 
-function markerElement(marker: MapMarker, selected: boolean) {
+function markerElement(marker: MapMarker, selected: boolean, t: Translate) {
   // MapLibre moves the outer element with `transform`; the look and the hover
   // growth live on the inner one so they never fight over it.
   const element = document.createElement("div");
@@ -52,7 +54,7 @@ function markerElement(marker: MapMarker, selected: boolean) {
   element.setAttribute("role", "button");
   element.setAttribute(
     "aria-label",
-    `${marker.place}: ${marker.ids.length === 1 ? "1 projecto" : `${marker.ids.length} projectos`}`,
+    `${marker.place}: ${marker.ids.length === 1 ? t("1 projecto") : t`${marker.ids.length} projectos`}`,
   );
   element.className =
     "cursor-pointer rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring";
@@ -68,6 +70,7 @@ export function ProjectMap({
   onPick,
   onFarChange,
 }: ProjectMapProps) {
+  const locale = useLocale();
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<MapLibre.Map | null>(null);
   const lib = useRef<typeof MapLibre | null>(null);
@@ -151,8 +154,9 @@ export function ProjectMap({
     if (!ready || !maplibre || !instance) {
       return;
     }
+    const t = translations(locale);
     const placed = markers.map((marker) => {
-      const element = markerElement(marker, marker.key === selectedKey);
+      const element = markerElement(marker, marker.key === selectedKey, t);
       const popup = new maplibre.Popup({
         closeButton: false,
         closeOnClick: false,
@@ -188,7 +192,7 @@ export function ProjectMap({
         item.placed.remove();
       }
     };
-  }, [ready, markers, selectedKey]);
+  }, [ready, markers, selectedKey, locale]);
 
   const { key, bounds, center, zoom } = camera;
   const boundsKey = bounds?.flat().join(",");
@@ -218,7 +222,9 @@ export function ProjectMap({
           role="alert"
           className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-muted-foreground"
         >
-          Não foi possível mostrar o mapa. A lista de projectos continua disponível.
+          {translations(locale)(
+            "Não foi possível mostrar o mapa. A lista de projectos continua disponível.",
+          )}
         </p>
       )}
     </div>

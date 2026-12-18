@@ -17,7 +17,7 @@ export async function openNotification(id: string): Promise<never> {
     typeof id === "string" && id.length <= 64
       ? await db().notification.findFirst({
           where: { id, userId: user.id },
-          select: { href: true, readAt: true },
+          select: { href: true, kind: true, readAt: true },
         })
       : null;
   if (!notification) {
@@ -28,6 +28,17 @@ export async function openNotification(id: string): Promise<never> {
       where: { id, userId: user.id },
       data: { readAt: new Date() },
     });
+  }
+  // Team badge notices point to the recipient's profile. Older notices stored its username.
+  if (
+    notification.kind === "team" &&
+    (notification.href === "/definicoes/perfil" || /^\/@[a-z0-9_]+$/i.test(notification.href))
+  ) {
+    const profile = await db().profile.findUnique({
+      where: { userId: user.id },
+      select: { username: true },
+    });
+    redirect(profile ? `/@${profile.username}` : "/definicoes/perfil");
   }
   redirect(safeHref(notification.href));
 }

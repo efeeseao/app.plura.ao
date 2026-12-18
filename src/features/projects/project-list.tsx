@@ -1,14 +1,16 @@
-import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Fragment } from "react";
 
 import { Link } from "@/components/link";
-import { Button } from "@/components/ui/button";
+import { ListPagination } from "@/components/list-pagination";
 import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
 import { FeaturedMark } from "@/features/featured/mark";
 import { featuredAmong } from "@/features/featured/queries";
+import { getTranslations } from "@/features/i18n/server";
+import type { Translate } from "@/features/i18n/translate";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -26,28 +28,30 @@ import {
   periodOptions,
 } from "@/features/projects/search";
 import { pickCard, PromotionCard } from "@/features/promotions/display";
+import { emptyRating } from "@/features/ratings/rules";
+import { projectRatings } from "@/features/ratings/store";
 import { voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
 import { provinces } from "@/lib/provinces";
 
 /** How an active filter reads to a person. */
-function filterLabel(name: (typeof filterNames)[number], value: string): string {
+function filterLabel(t: Translate, name: (typeof filterNames)[number], value: string): string {
   switch (name) {
     case "q":
       return `"${value}"`;
     case "categoria":
-      return categoryName(value) ?? value;
+      return t(categoryName(value) ?? value);
     case "fase":
-      return labelOf(stageOptions, value) ?? value;
+      return t(labelOf(stageOptions, value) ?? value);
     case "disponibilidade":
-      return labelOf(availabilityOptions, value) ?? value;
+      return t(labelOf(availabilityOptions, value) ?? value);
     case "procura":
-      return `Procura: ${labelOf(requestOptions, value) ?? value}`;
+      return t`Procura: ${t(labelOf(requestOptions, value) ?? value)}`;
     case "modelo":
-      return labelOf(monetizationOptions, value) ?? value;
+      return t(labelOf(monetizationOptions, value) ?? value);
     case "ligacao":
-      return labelOf(angolaTieOptions, value) ?? value;
+      return t(labelOf(angolaTieOptions, value) ?? value);
     case "provincia":
       return provinces.find((province) => province.key === value)?.name ?? value;
     case "pais":
@@ -55,21 +59,23 @@ function filterLabel(name: (typeof filterNames)[number], value: string): string 
         ? "Angola"
         : (new Intl.DisplayNames("pt-PT", { type: "region" }).of(value.toUpperCase()) ?? value);
     case "periodo":
-      return labelOf(periodOptions, value) ?? value;
+      return t(labelOf(periodOptions, value) ?? value);
   }
 }
 
 /** The filters in use, each with a way to drop it, and one to drop them all. */
-export function ActiveFilters({ params, base }: { params: ExploreParams; base?: string }) {
+export async function ActiveFilters({ params, base }: { params: ExploreParams; base?: string }) {
+  const t = await getTranslations();
+
   const active = filterNames.flatMap((name) => {
     const value = params[name];
-    return value ? [{ name, label: filterLabel(name, value) }] : [];
+    return value ? [{ name, label: filterLabel(t, name, value) }] : [];
   });
   if (active.length === 0) {
     return null;
   }
   return (
-    <ul aria-label="Filtros em uso" className="flex flex-wrap items-center gap-2">
+    <ul aria-label={t("Filtros em uso")} className="flex flex-wrap items-center gap-2">
       {active.map((filter) => (
         <li key={filter.name}>
           <Link
@@ -78,7 +84,7 @@ export function ActiveFilters({ params, base }: { params: ExploreParams; base?: 
           >
             {filter.label}
             <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
-            <span className="sr-only">Retirar este filtro</span>
+            <span className="sr-only">{t("Retirar este filtro")}</span>
           </Link>
         </li>
       ))}
@@ -88,7 +94,7 @@ export function ActiveFilters({ params, base }: { params: ExploreParams; base?: 
             href={exploreHref({ ordem: params.ordem }, base)}
             className="rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            Limpar filtros
+            {t("Limpar filtros")}
           </Link>
         </li>
       )}
@@ -121,10 +127,11 @@ export async function ProjectList({
   // After the third project, or at the end of a shorter list.
   const promotionAfter = Math.min(projects.length, 3) - 1;
   const ids = projects.map((project) => project.id);
-  const [{ viewerId, votes }, saved, featured] = await Promise.all([
+  const [{ viewerId, votes }, saved, featured, ratings] = await Promise.all([
     voteContext(ids),
     savedAmong(ids),
     featuredAmong(ids),
+    projectRatings(ids),
   ]);
   return (
     <>
@@ -134,6 +141,7 @@ export async function ProjectList({
             <li>
               <ProjectCard
                 project={project}
+                rating={ratings.get(project.id) ?? emptyRating}
                 href={project.slug ? `/projectos/${project.slug}` : undefined}
                 aside={featured.has(project.id) ? <FeaturedMark /> : undefined}
                 vote={
@@ -165,38 +173,28 @@ export async function ProjectList({
           </Fragment>
         ))}
       </ul>
-      {pages > 1 && (
-        <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
-          {page > 1 ? (
-            <Button asChild variant="outline">
-              <Link href={exploreHref({ ...params, pagina: page - 1 }, base)} rel="prev">
-                <HugeiconsIcon icon={ArrowLeft01Icon} />
-                Anterior
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          <p className="text-sm text-muted-foreground">
-            Página {page} de {pages}
-          </p>
-          {page < pages ? (
-            <Button asChild variant="outline">
-              <Link href={exploreHref({ ...params, pagina: page + 1 }, base)} rel="next">
-                Seguinte
-                <HugeiconsIcon icon={ArrowRight01Icon} />
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <ListPagination
+        path={base ?? "/projectos"}
+        params={{ ...params, pagina: undefined }}
+        pagination={{ page, pages }}
+      />
     </>
   );
 }
 
 /** "1 projecto", "12 projectos". */
-export function countLabel(total: number): string {
-  return total === 1 ? "1 projecto" : `${total} projectos`;
+export function countLabel(total: number, t: Translate): string {
+  return total === 1 ? t("1 projecto") : t`${total} projectos`;
+}
+
+export async function RecommendationNote({ personal }: { personal: boolean }) {
+  const t = await getTranslations();
+
+  return (
+    <p className="text-sm text-muted-foreground">
+      {personal
+        ? t("Sugestões com base nas categorias dos projectos que guardou ou apoiou.")
+        : t("Mostramos os mais recentes até ter projectos guardados ou apoiados.")}
+    </p>
+  );
 }

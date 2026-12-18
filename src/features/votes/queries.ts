@@ -1,5 +1,6 @@
 import { type VoteState } from "@/features/votes/rules";
 import { db } from "@/lib/db";
+import { paginate } from "@/lib/pagination";
 import { getCurrentUser } from "@/lib/session";
 
 export interface VoteContext {
@@ -26,21 +27,31 @@ export async function voteContext(projectIds: string[]): Promise<VoteContext> {
 }
 
 /** The people who most recently voted for a project, as their public profiles show them. */
-export async function supportersOf(projectId: string, take = 12) {
-  const rows = await db().projectVote.findMany({
-    where: {
-      projectId,
-      value: 1,
-      valid: true,
-      user: { profile: { isNot: null }, hiddenAt: null },
-    },
-    select: {
-      user: { select: { name: true, image: true, profile: { select: { username: true } } } },
-    },
-    orderBy: { createdAt: "desc" },
-    take,
-  });
-  return rows.flatMap(({ user }) =>
-    user.profile ? [{ name: user.name, image: user.image, username: user.profile.username }] : [],
+export async function supportersOf(projectId: string, page: number) {
+  const table = db().projectVote;
+  const where = {
+    projectId,
+    value: 1,
+    valid: true,
+    user: { profile: { isNot: null }, hiddenAt: null },
+  };
+  const result = await paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: {
+          user: { select: { name: true, image: true, profile: { select: { username: true } } } },
+        },
+        orderBy: [{ createdAt: "desc" }, { userId: "asc" }],
+      }),
   );
+  return {
+    ...result,
+    items: result.items.flatMap(({ user }) =>
+      user.profile ? [{ name: user.name, image: user.image, username: user.profile.username }] : [],
+    ),
+  };
 }

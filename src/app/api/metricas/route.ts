@@ -2,10 +2,18 @@ import { headers } from "next/headers";
 import { z } from "zod";
 
 import { clientIp, limitReached } from "@/features/auth/limiter";
-import { dayKeyOf, isBot, isInsider, isMetricLink, sourceOf } from "@/features/metrics/rules";
+import {
+  dayKeyOf,
+  isBot,
+  isInsider,
+  isMetricLink,
+  sourceOf,
+  visitCountry,
+} from "@/features/metrics/rules";
 import {
   recordClick,
   recordPromotionHit,
+  recordSiteVisit,
   recordVisit,
   type Visitor,
 } from "@/features/metrics/store";
@@ -17,7 +25,7 @@ const body = z.object({
   projectId: z.string().min(1).max(64).optional(),
   /** The promotion or sponsor, for a view or a click on one. */
   targetId: z.string().min(1).max(64).optional(),
-  kind: z.enum(["visit", "click", "promo-view", "promo-click"]),
+  kind: z.enum(["site-visit", "visit", "click", "promo-view", "promo-click"]),
   link: z.string().max(16).optional(),
   from: z.string().max(2000).optional(),
 });
@@ -66,6 +74,17 @@ export async function POST(request: Request) {
       return done();
     }
     const now = new Date();
+    if (kind === "site-visit") {
+      if (!viewer || viewer.role === "user") {
+        await recordSiteVisit({
+          day: dayKeyOf(now),
+          visitor,
+          country:
+            process.env.VERCEL === "1" ? visitCountry(head.get("x-vercel-ip-country")) : null,
+        });
+      }
+      return done();
+    }
     if (kind === "promo-view" || kind === "promo-click") {
       // The team looking at its own publicity is not an audience.
       if (targetId && viewer?.role !== "admin" && viewer?.role !== "moderator") {

@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { setFavorite } from "@/features/favorites/actions";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 interface FavoriteButtonProps {
@@ -25,6 +26,8 @@ export function FavoriteButton({
   saved,
   variant = "box",
 }: FavoriteButtonProps) {
+  const t = useTranslations();
+
   const router = useRouter();
   const [isSaved, setIsSaved] = useState(saved);
   // The page can come back with another answer, as it does after signing in.
@@ -48,13 +51,13 @@ export function FavoriteButton({
       if ("goTo" in result) {
         router.push(result.goTo);
       } else {
-        toast.error(result.error);
+        toast.error(t(result.error));
       }
     });
   };
   const label = isSaved
-    ? `Retirar ${projectName} dos favoritos`
-    : `Guardar ${projectName} nos favoritos`;
+    ? t`Retirar ${projectName} dos favoritos`
+    : t`Guardar ${projectName} nos favoritos`;
 
   if (variant === "button") {
     return (
@@ -68,7 +71,7 @@ export function FavoriteButton({
         onClick={toggle}
       >
         <HugeiconsIcon icon={Bookmark02Icon} />
-        {isSaved ? "Guardado" : "Guardar"}
+        {isSaved ? t("Guardado") : t("Guardar")}
       </Button>
     );
   }
@@ -77,7 +80,7 @@ export function FavoriteButton({
       type="button"
       aria-pressed={isSaved}
       aria-label={label}
-      title={isSaved ? "Nos seus favoritos" : "Guardar nos favoritos"}
+      title={isSaved ? t("Nos seus favoritos") : t("Guardar nos favoritos")}
       disabled={pending}
       className={cn(
         "relative z-10 hidden h-[5.125rem] w-12 shrink-0 items-center justify-center rounded-xl border bg-background text-muted-foreground outline-none hover:border-foreground/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex",

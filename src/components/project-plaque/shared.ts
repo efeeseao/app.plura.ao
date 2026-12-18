@@ -3,6 +3,9 @@
  * (rendered on the server), so neither has to import from the other.
  */
 
+import { formatLocale, type Locale } from "@/features/i18n/locale";
+import { translations } from "@/features/i18n/translate";
+
 /** The Angolan flag: red over black, with the emblem in yellow. */
 export const ANGOLA_RED = "#CC092F";
 export const ANGOLA_BLACK = "#000000";
@@ -42,15 +45,21 @@ export function monthOf(period: string | null | undefined) {
 }
 
 /** `2026-W46` → `SEMANA 46 · 2026`, `2026-11` → `NOVEMBRO 2026`. */
-export function plaquePeriodLabel(period: string | null | undefined) {
+export function plaquePeriodLabel(period: string | null | undefined, locale: Locale = "pt") {
   if (!period) {
     return null;
   }
   const week = /^(\d{4})-W(\d{2})$/.exec(period);
   if (week) {
-    return `SEMANA ${Number(week[2])} · ${week[1] ?? ""}`;
+    return translations(locale)`SEMANA ${Number(week[2])} · ${week[1] ?? ""}`;
   }
   const month = monthOf(period);
-  const name = month === null ? undefined : monthNames[month - 1];
+  if (month === null) return null;
+  const name =
+    locale === "en"
+      ? new Intl.DateTimeFormat(formatLocale(locale), { month: "long", timeZone: "UTC" })
+          .format(new Date(Date.UTC(2000, month - 1, 1)))
+          .toUpperCase()
+      : monthNames[month - 1];
   return name ? `${name} ${period.slice(0, 4)}` : null;
 }

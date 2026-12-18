@@ -1,4 +1,9 @@
-import { ArrowUpRight01Icon, Calendar03Icon, Location01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUpRight01Icon,
+  Calendar03Icon,
+  Comment01Icon,
+  Location01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type ReactNode } from "react";
 
@@ -9,8 +14,11 @@ import { ProjectLogo } from "@/components/project-logo";
 import { RemoteImage } from "@/components/remote-image";
 import { Button } from "@/components/ui/button";
 import { formatMonth } from "@/features/announcements/rules";
+import { formatLocale, type Locale } from "@/features/i18n/locale";
+import { translations } from "@/features/i18n/translate";
 import { linkOfField, type MetricLink } from "@/features/metrics/rules";
 import { AvailabilityBadge, Badge, StageBadge } from "@/features/projects/badges";
+import { projectLink } from "@/features/projects/links";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -22,27 +30,30 @@ import {
   sourceCodeOptions,
   stageOptions,
 } from "@/features/projects/options";
-import { type OwnProject } from "@/features/projects/queries";
+import type { OwnProject } from "@/features/projects/queries";
 import { shownBadgeOf } from "@/lib/badges";
 import { categoryName } from "@/lib/categories";
 import { provinces } from "@/lib/provinces";
 
-const fullDate = new Intl.DateTimeFormat("pt-PT", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Africa/Luanda",
-});
+const fullDate = (locale: Locale) =>
+  new Intl.DateTimeFormat(formatLocale(locale), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Luanda",
+  });
 
 /** Where the project says it is based, written out. */
-function baseOf(project: OwnProject): string | null {
+function baseOf(project: OwnProject, locale: Locale): string | null {
   if (!project.baseCountry) {
     return null;
   }
   const country =
     project.baseCountry === "ao"
       ? "Angola"
-      : new Intl.DisplayNames("pt-PT", { type: "region" }).of(project.baseCountry.toUpperCase());
+      : new Intl.DisplayNames(formatLocale(locale), { type: "region" }).of(
+          project.baseCountry.toUpperCase(),
+        );
   const province = provinces.find((item) => item.key === project.baseProvince)?.name;
   return [project.baseLocality, province, country].filter(Boolean).join(", ");
 }
@@ -111,31 +122,52 @@ const labels = (options: readonly { value: string; label: string }[], stored: st
  * The page of a project, exactly as the public sees it. The preview uses this
  * same component, so what the owner checks is what gets published.
  */
-export function ProjectView({ project }: { project: OwnProject }) {
-  const name = project.name || "Projecto sem nome";
+export function ProjectView({
+  locale = "pt",
+  project,
+  feedbackHref,
+}: {
+  locale?: Locale;
+  project: OwnProject;
+  feedbackHref?: string;
+}) {
+  const t = translations(locale);
+
+  const name = project.name || t("Projecto sem nome");
   const categories = [project.mainCategory, ...project.secondaryCategories]
     .map((key) => (key ? categoryName(key) : undefined))
-    .filter((item): item is string => Boolean(item));
+    .filter((item): item is string => Boolean(item))
+    .map((item) => t(item));
   const stage = labelOf(stageOptions, project.stage);
   const availability = labelOf(availabilityOptions, project.availability);
   const [cover, ...gallery] = project.images;
-  const base = baseOf(project);
-  const availableSince = formatMonth(project.availableSince);
+  const base = baseOf(project, locale);
+  const availableSince = formatMonth(project.availableSince, formatLocale(locale));
   const extraLinks = [
     ...linkFields.map((link) => ({
-      label: link.label,
+      label: t(link.label),
       href: project[link.field],
       metric: linkOfField[link.field],
     })),
-    { label: "Vídeo", href: project.videoUrl, metric: linkOfField.videoUrl as MetricLink },
+    { label: t("Vídeo"), href: project.videoUrl, metric: linkOfField.videoUrl as MetricLink },
   ].flatMap((link) => (link.href ? [{ ...link, href: link.href }] : []));
   const details = [
-    ["Código-fonte", labelOf(sourceCodeOptions, project.sourceCode)],
-    ["Modelo", labelOf(monetizationOptions, project.monetization)],
-    ["Para quem", labels(customerTypeOptions, project.customerTypes).join(", ")],
-    ["Ligação a Angola", labels(angolaTieOptions, project.angolaTies).join(", ")],
+    [t("Código-fonte"), t(labelOf(sourceCodeOptions, project.sourceCode) ?? "")],
+    [t("Modelo"), t(labelOf(monetizationOptions, project.monetization) ?? "")],
+    [
+      t("Para quem"),
+      labels(customerTypeOptions, project.customerTypes)
+        .map((item) => t(item))
+        .join(", "),
+    ],
+    [
+      t("Ligação a Angola"),
+      labels(angolaTieOptions, project.angolaTies)
+        .map((item) => t(item))
+        .join(", "),
+    ],
   ].filter((row): row is [string, string] => Boolean(row[1]));
-  const requests = labels(requestOptions, project.requests);
+  const requests = labels(requestOptions, project.requests).map((item) => t(item));
   const creators = project.credits.filter((credit) => credit.status === "accepted");
 
   return (
@@ -163,26 +195,36 @@ export function ProjectView({ project }: { project: OwnProject }) {
               </li>
             )}
             {categories.map((category) => (
-              <li key={category}>
-                <Badge plain>{category}</Badge>
+              <li key={t(category)}>
+                <Badge plain>{t(category)}</Badge>
               </li>
             ))}
           </ul>
         </div>
-        {project.mainUrl && (
+        {project.mainUrl ? (
           <Button asChild size="lg" className="h-11 shrink-0">
             {/* Written by the member: no credit to the linked site, no access to this window. */}
             <a
-              href={project.mainUrl}
+              href={projectLink(project.mainUrl, project.tagLinks)}
               target="_blank"
               rel="noopener noreferrer nofollow ugc"
               data-metric-link={linkOfField.mainUrl}
             >
-              Visitar
+              {t("Visitar")}
               <HugeiconsIcon icon={ArrowUpRight01Icon} />
-              <span className="sr-only"> (abre noutro separador)</span>
+              <span className="sr-only">{t(" (abre noutro separador)")}</span>
             </a>
           </Button>
+        ) : (
+          project.stage === "idea" &&
+          feedbackHref && (
+            <Button asChild size="lg" className="h-11 shrink-0">
+              <a href={feedbackHref}>
+                <HugeiconsIcon icon={Comment01Icon} aria-hidden="true" />
+                {t("Dar feedback")}
+              </a>
+            </Button>
+          )
         )}
       </header>
 
@@ -191,7 +233,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
           {/* The main picture of the page: fetched first, at the width of the column. */}
           <RemoteImage
             src={cover.url}
-            alt={`Imagem de ${name}`}
+            alt={t`Imagem de ${name}`}
             width={1280}
             height={720}
             sizes="(min-width: 1024px) 720px, 100vw"
@@ -210,7 +252,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
                   >
                     <RemoteImage
                       src={image.url}
-                      alt={`Imagem ${index + 2} de ${name} (abre noutro separador)`}
+                      alt={t`Imagem ${index + 2} de ${name} (abre noutro separador)`}
                       width={320}
                       height={180}
                       sizes="(min-width: 640px) 140px, 33vw"
@@ -225,7 +267,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
       )}
 
       {project.description && (
-        <Section title="Sobre o projecto">
+        <Section title={t("Sobre o projecto")}>
           <p className="max-w-prose leading-7 break-words whitespace-pre-line">
             {project.description}
           </p>
@@ -233,26 +275,26 @@ export function ProjectView({ project }: { project: OwnProject }) {
       )}
 
       {requests.length > 0 && (
-        <Section title="O projecto procura">
-          <Chips label="Pedidos do projecto" items={requests} />
+        <Section title={t("O projecto procura")}>
+          <Chips label={t("Pedidos do projecto")} items={requests} />
         </Section>
       )}
 
       {extraLinks.length > 0 && (
-        <Section title="Ligações">
+        <Section title={t("Ligações")}>
           <ul className="flex flex-wrap gap-2">
             {extraLinks.map((link) => (
               <li key={link.label}>
                 <Button asChild variant="outline">
                   <a
-                    href={link.href}
+                    href={projectLink(link.href, project.tagLinks)}
                     target="_blank"
                     rel="noopener noreferrer nofollow ugc"
                     data-metric-link={link.metric}
                   >
                     {link.label}
                     <HugeiconsIcon icon={ArrowUpRight01Icon} />
-                    <span className="sr-only"> (abre noutro separador)</span>
+                    <span className="sr-only">{t(" (abre noutro separador)")}</span>
                   </a>
                 </Button>
               </li>
@@ -262,11 +304,11 @@ export function ProjectView({ project }: { project: OwnProject }) {
       )}
 
       {(details.length > 0 || base) && (
-        <Section title="Detalhes">
+        <Section title={t("Detalhes")}>
           <dl className="grid gap-x-8 gap-y-3 sm:grid-cols-2">
             {base && (
               <div>
-                <dt className="text-sm text-muted-foreground">Base</dt>
+                <dt className="text-sm text-muted-foreground">{t("Base")}</dt>
                 <dd className="flex items-start gap-1.5 font-medium">
                   {/* Level with the first line, however many lines the address takes. */}
                   <HugeiconsIcon
@@ -285,12 +327,12 @@ export function ProjectView({ project }: { project: OwnProject }) {
             ))}
           </dl>
           <p className="mt-3 text-sm text-muted-foreground">
-            Informação declarada por quem publicou o projecto. A Plura não a verificou.
+            {t("Informação declarada por quem publicou o projecto. A Plura não a verificou.")}
           </p>
         </Section>
       )}
 
-      <Section title={creators.length > 0 ? "Criadores" : "Página"}>
+      <Section title={creators.length > 0 ? t("Criadores") : t("Página")}>
         <ul className="grid gap-4 sm:grid-cols-2">
           {creators.map((credit) => (
             <li key={credit.id}>
@@ -304,13 +346,15 @@ export function ProjectView({ project }: { project: OwnProject }) {
         {project.publishedAt && (
           <p className="mt-5 flex items-center gap-1.5 text-sm text-muted-foreground">
             <HugeiconsIcon icon={Calendar03Icon} className="size-4.5" />
-            Publicado na Plura em {fullDate.format(project.publishedAt)}
+            {t("Publicado na Plura em ")}
+            {fullDate(locale).format(project.publishedAt)}
           </p>
         )}
         {availableSince && (
           <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted-foreground">
             <HugeiconsIcon icon={Calendar03Icon} className="size-4.5" />
-            Disponível desde {availableSince}
+            {t("Disponível desde ")}
+            {availableSince}
           </p>
         )}
       </Section>

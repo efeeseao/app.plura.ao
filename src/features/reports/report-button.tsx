@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { sendReport } from "@/features/reports/actions";
 import { NOTE_MAX, reasonsFor, type ReportTarget } from "@/features/reports/reasons";
 
@@ -34,6 +35,8 @@ const subject = { project: "este projecto", profile: "este perfil" } as const;
 
 /** Tells the team a project or a profile breaks the rules. The form opens in a dialog. */
 export function ReportButton({ targetType, targetId, signedIn, signInHref }: ReportButtonProps) {
+  const t = useTranslations();
+
   const id = useId();
   const [open, setOpen] = useState(false);
   const [reason, setReason] = useState("");
@@ -54,22 +57,24 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
       <DialogTrigger asChild>
         <Button type="button" variant="ghost">
           <HugeiconsIcon icon={Flag02Icon} />
-          Denunciar
+          {t("Denunciar")}
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
-          <DialogTitle>Denunciar {subject[targetType]}</DialogTitle>
+          <DialogTitle>{t`Denunciar ${t(subject[targetType])}`}</DialogTitle>
           <DialogDescription>
-            Diga à equipa da Plura o que está errado. Quem é denunciado não sabe quem denunciou.
+            {t(
+              "Diga à equipa da Plura o que está errado. Quem é denunciado não sabe quem denunciou.",
+            )}
           </DialogDescription>
         </DialogHeader>
         {!signedIn ? (
           <p className="text-sm">
             <Link href={signInHref} className="font-medium underline underline-offset-4">
-              Entre na sua conta
+              {t("Entre na sua conta")}
             </Link>{" "}
-            para denunciar {subject[targetType]}.
+            {t`para denunciar ${t(subject[targetType])}.`}
           </p>
         ) : (
           <form
@@ -81,20 +86,20 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
                 const result = await sendReport({ targetType, targetId, reason, note });
                 if (result.ok) {
                   toast.success(
-                    `Denúncia enviada. A equipa da Plura vai ver ${subject[targetType]}.`,
+                    t`Denúncia enviada. A equipa da Plura vai ver ${t(subject[targetType])}.`,
                   );
                   setOpen(false);
                   setReason("");
                   setNote("");
                 } else {
                   // Shown here and not as a toast: an open dialog hides the rest of the page from screen readers.
-                  setError(result.error);
+                  setError(t(result.error));
                 }
               });
             }}
           >
             <div className="flex flex-col gap-1.5">
-              <Label htmlFor={`${id}-reason`}>Porque denuncia?</Label>
+              <Label htmlFor={`${id}-reason`}>{t("Porque denuncia?")}</Label>
               <select
                 id={`${id}-reason`}
                 required
@@ -104,17 +109,18 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
                   setReason(event.currentTarget.value);
                 }}
               >
-                <option value="">Escolha um motivo</option>
+                <option value="">{t("Escolha um motivo")}</option>
                 {reasonsFor(targetType).map((item) => (
                   <option key={item.value} value={item.value}>
-                    {item.label}
+                    {t(item.label)}
                   </option>
                 ))}
               </select>
             </div>
             <div className="flex flex-col gap-1.5">
               <Label htmlFor={`${id}-note`}>
-                O que se passa{reason === "other" ? "" : " (opcional)"}
+                {t("O que se passa")}
+                {reason === "other" ? "" : t(" (opcional)")}
               </Label>
               <Textarea
                 id={`${id}-note`}
@@ -122,7 +128,7 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
                 maxLength={NOTE_MAX}
                 required={reason === "other"}
                 value={note}
-                placeholder="Só a equipa da Plura lê isto."
+                placeholder={t("Só a equipa da Plura lê isto.")}
                 onChange={(event) => {
                   setNote(event.currentTarget.value);
                 }}
@@ -136,11 +142,11 @@ export function ReportButton({ targetType, targetId, signedIn, signInHref }: Rep
             <DialogFooter>
               <DialogClose asChild>
                 <Button type="button" variant="outline">
-                  Cancelar
+                  {t("Cancelar")}
                 </Button>
               </DialogClose>
               <Button type="submit" pending={pending}>
-                Enviar denúncia
+                {t("Enviar denúncia")}
               </Button>
             </DialogFooter>
           </form>

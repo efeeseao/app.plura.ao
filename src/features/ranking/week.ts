@@ -3,6 +3,8 @@
  * Luanda, which keeps the same offset from UTC all year: no summer time.
  */
 
+import type { Locale } from "@/features/i18n/locale";
+
 export const RANKING_TIME_ZONE = "Africa/Luanda";
 export const RANKING_TIME_ZONE_LABEL = "hora de Luanda";
 const OFFSET_MS = 3_600_000;
@@ -95,28 +97,48 @@ const dayMonthYear = new Intl.DateTimeFormat("pt-PT", {
 });
 
 /** "Semana 51 de 2026". */
-export function weekTitle(week: Week): string {
+export function weekTitle(week: Week, locale: Locale = "pt"): string {
   const [year, number] = week.key.split("-W");
+  if (locale === "en") {
+    return `Week ${Number(number)}, ${year ?? ""}`;
+  }
   return `Semana ${Number(number)} de ${year ?? ""}`;
 }
 
 /** "14 de dezembro a 20 de dezembro de 2026": the first and the last day of the week. */
-export function weekDates(week: Week): string {
+export function weekDates(week: Week, locale: Locale = "pt"): string {
   const lastDay = new Date(week.end.getTime() - DAY_MS);
+  if (locale === "en") {
+    return new Intl.DateTimeFormat("en-GB", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+      timeZone: RANKING_TIME_ZONE,
+    }).formatRange(week.start, lastDay);
+  }
   return `${dayMonth.format(week.start)} a ${dayMonthYear.format(lastDay)}`;
 }
 
 /** How long until the week closes: "3 dias", "5 horas", "20 minutos". */
-export function timeLeft(week: Week, now: Date): string {
+export function timeLeft(week: Week, now: Date, locale: Locale = "pt"): string {
   const left = Math.max(0, week.end.getTime() - now.getTime());
   const days = Math.floor(left / DAY_MS);
   if (days >= 1) {
+    if (locale === "en") {
+      return days === 1 ? "1 day" : `${days} days`;
+    }
     return days === 1 ? "1 dia" : `${days} dias`;
   }
   const hours = Math.floor(left / 3_600_000);
   if (hours >= 1) {
+    if (locale === "en") {
+      return hours === 1 ? "1 hour" : `${hours} hours`;
+    }
     return hours === 1 ? "1 hora" : `${hours} horas`;
   }
   const minutes = Math.max(1, Math.floor(left / 60_000));
+  if (locale === "en") {
+    return minutes === 1 ? "1 minute" : `${minutes} minutes`;
+  }
   return minutes === 1 ? "1 minuto" : `${minutes} minutos`;
 }

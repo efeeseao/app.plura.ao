@@ -2,14 +2,28 @@
 
 import { useEffect } from "react";
 
-let cameFrom: string | undefined;
+import { dayKeyOf } from "@/features/metrics/rules";
 
-function send(payload: Record<string, string>) {
+let cameFrom: string | undefined;
+let lastSiteVisit: string | undefined;
+
+/** Queues the metric without delaying navigation. */
+function send(payload: Record<string, string>): boolean {
   try {
-    navigator.sendBeacon("/api/metricas", JSON.stringify(payload));
+    return navigator.sendBeacon("/api/metricas", JSON.stringify(payload));
   } catch {
-    // Counting is never worth an error on someone's screen.
+    return false;
   }
+}
+
+export function SiteVisitBeacon() {
+  useEffect(() => {
+    const day = dayKeyOf(new Date());
+    if (lastSiteVisit !== day && send({ kind: "site-visit" })) {
+      lastSiteVisit = day;
+    }
+  }, []);
+  return null;
 }
 
 /**
