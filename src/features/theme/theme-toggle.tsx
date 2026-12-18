@@ -12,6 +12,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { isTheme } from "@/features/theme/theme";
 import { useTheme } from "@/features/theme/use-theme";
 
@@ -23,6 +24,7 @@ const options = [
 
 /** Chooses between the light theme, the dark one, and whatever the device uses. */
 export function ThemeToggle() {
+  const t = useTranslations();
   const { theme, dark, setTheme } = useTheme();
   const current = options.find((option) => option.value === theme) ?? options[0];
   return (
@@ -32,15 +34,15 @@ export function ThemeToggle() {
           type="button"
           variant="ghost"
           size="icon-lg"
-          aria-label={`Tema: ${current.label}. Mudar o tema`}
-          title="Mudar o tema"
+          aria-label={t`Tema: ${t(current.label)}. Mudar o tema`}
+          title={t("Mudar o tema")}
           data-theme-toggle
         >
           <HugeiconsIcon icon={dark ? Moon02Icon : Sun03Icon} className="size-5" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="min-w-40">
-        <DropdownMenuLabel>Tema</DropdownMenuLabel>
+        <DropdownMenuLabel>{t("Tema")}</DropdownMenuLabel>
         <DropdownMenuRadioGroup
           value={theme}
           onValueChange={(value) => {
@@ -52,7 +54,7 @@ export function ThemeToggle() {
           {options.map((option) => (
             <DropdownMenuRadioItem key={option.value} value={option.value}>
               <HugeiconsIcon icon={option.icon} />
-              {option.label}
+              {t(option.label)}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

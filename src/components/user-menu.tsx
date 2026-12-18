@@ -22,6 +22,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { signOut } from "@/features/auth/actions";
+import { useTranslations } from "@/features/i18n/use-translations";
 
 interface UserMenuProps {
   name: string;
@@ -32,12 +33,13 @@ interface UserMenuProps {
 }
 
 export function UserMenu({ name, image, username, staff = false }: UserMenuProps) {
+  const t = useTranslations();
   const [, startTransition] = useTransition();
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        aria-label="Abrir o menu da conta"
+        aria-label={t("Abrir o menu da conta")}
         className="rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         <Avatar name={name} image={image} />
@@ -51,7 +53,7 @@ export function UserMenu({ name, image, username, staff = false }: UserMenuProps
         <DropdownMenuItem asChild>
           <Link href={`/@${username}`}>
             <HugeiconsIcon icon={UserIcon} />
-            Ver o meu perfil
+            {t("Ver o meu perfil")}
           </Link>
         </DropdownMenuItem>
         {/* The team does not publish, so it has no projects of its own to list. */}
@@ -59,27 +61,27 @@ export function UserMenu({ name, image, username, staff = false }: UserMenuProps
           <DropdownMenuItem asChild>
             <Link href="/projectos/meus">
               <HugeiconsIcon icon={FolderOpenIcon} />
-              Os meus projectos
+              {t("Os meus projectos")}
             </Link>
           </DropdownMenuItem>
         )}
         <DropdownMenuItem asChild>
           <Link href="/favoritos">
             <HugeiconsIcon icon={Bookmark02Icon} />
-            Favoritos
+            {t("Favoritos")}
           </Link>
         </DropdownMenuItem>
         <DropdownMenuItem asChild>
           <Link href="/definicoes/perfil">
             <HugeiconsIcon icon={Settings01Icon} />
-            Definições
+            {t("Definições")}
           </Link>
         </DropdownMenuItem>
         {staff && (
           <DropdownMenuItem asChild>
             <Link href="/admin">
               <HugeiconsIcon icon={Shield01Icon} />
-              Administração
+              {t("Administração")}
             </Link>
           </DropdownMenuItem>
         )}
@@ -92,7 +94,7 @@ export function UserMenu({ name, image, username, staff = false }: UserMenuProps
           }}
         >
           <HugeiconsIcon icon={Logout01Icon} />
-          Sair
+          {t("Sair")}
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

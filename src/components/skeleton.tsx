@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 /** A grey shape standing in for something that is still loading. */
@@ -14,9 +17,11 @@ export function Skeleton({ className }: { className?: string }) {
 
 /** Says once, to screen readers, that this part of the page is loading. */
 export function Loading({ children, className }: { children: ReactNode; className?: string }) {
+  const t = useTranslations();
+
   return (
     <div role="status" aria-busy="true" data-loading className={className}>
-      <span className="sr-only">A carregar</span>
+      <span className="sr-only">{t("A carregar")}</span>
       {children}
     </div>
   );

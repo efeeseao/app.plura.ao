@@ -1,9 +1,12 @@
+"use client";
+
 import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import type { ReactNode } from "react";
 
 import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { pageHref, type SearchParams } from "@/lib/pagination";
 import { cn } from "@/lib/utils";
 
@@ -22,6 +25,8 @@ export function PaginationBar({
   next?: ReactNode;
   className?: string;
 }) {
+  const t = useTranslations();
+
   if (pages <= 1) {
     return null;
   }
@@ -32,7 +37,10 @@ export function PaginationBar({
     >
       <div>{previous}</div>
       <p className="order-last w-full text-center text-sm text-muted-foreground tabular-nums min-[25rem]:order-none min-[25rem]:w-auto">
-        Página {page} de {pages}
+        {t("Página ")}
+        {page}
+        {t(" de ")}
+        {pages}
       </p>
       <div>{next}</div>
     </nav>
@@ -58,6 +66,8 @@ export function ListPagination({
   replace?: boolean;
   className?: string;
 }) {
+  const t = useTranslations();
+
   const { page, pages } = pagination;
   return (
     <PaginationBar
@@ -74,7 +84,7 @@ export function ListPagination({
               replace={replace}
             >
               <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden="true" />
-              Anterior
+              {t("Anterior")}
             </Link>
           </Button>
         )
@@ -87,7 +97,7 @@ export function ListPagination({
               rel="next"
               replace={replace}
             >
-              Seguinte
+              {t("Seguinte")}
               <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden="true" />
             </Link>
           </Button>

@@ -10,6 +10,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import type { CSSProperties } from "react";
 import { Toaster as Sonner, type ToasterProps } from "sonner";
 
+import { useTranslations } from "@/features/i18n/use-translations";
 import { useTheme } from "@/features/theme/use-theme";
 
 /**
@@ -17,13 +18,14 @@ import { useTheme } from "@/features/theme/use-theme";
  * done. Problems with one field of a form stay next to that field.
  */
 function Toaster(props: ToasterProps) {
+  const t = useTranslations();
   const { dark } = useTheme();
   return (
     <Sonner
       theme={dark ? "dark" : "light"}
       position="bottom-right"
       closeButton
-      containerAriaLabel="Avisos"
+      containerAriaLabel={t("Avisos")}
       icons={{
         success: <HugeiconsIcon icon={CheckmarkCircle02Icon} className="size-4.5" />,
         error: <HugeiconsIcon icon={Alert02Icon} className="size-4.5" />,
@@ -34,6 +36,7 @@ function Toaster(props: ToasterProps) {
       toastOptions={{
         // Long enough to read a full sentence; a problem stays a little longer.
         duration: 6000,
+        closeButtonAriaLabel: t("Fechar"),
         classNames: {
           toast: "font-sans",
           title: "text-sm font-medium text-pretty",
