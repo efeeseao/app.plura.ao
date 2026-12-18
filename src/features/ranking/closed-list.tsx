@@ -1,6 +1,7 @@
 import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
-import { kindLabel, supportsLabel } from "@/features/announcements/rules";
+import { kindLabel } from "@/features/announcements/rules";
+import { publicLocale, translations } from "@/features/i18n/server";
 import type { ClosedEntry } from "@/features/ranking/queries";
 import { placeLabel } from "@/features/ranking/rules";
 import { cn } from "@/lib/utils";
@@ -12,7 +13,10 @@ const medals: Record<number, string> = {
 };
 
 /** A closed week as it ended: places, names, and the supports each announcement had at the close. */
-export function ClosedList({ entries }: { entries: ClosedEntry[] }) {
+export async function ClosedList({ entries }: { entries: ClosedEntry[] }) {
+  const locale = await publicLocale();
+  const t = translations(locale);
+
   return (
     <ol className="divide-y overflow-hidden rounded-xl border bg-card">
       {entries.map((entry) => (
@@ -23,8 +27,8 @@ export function ClosedList({ entries }: { entries: ClosedEntry[] }) {
               medals[entry.rank] ?? "bg-muted",
             )}
           >
-            <span className="sr-only">Lugar </span>
-            {placeLabel(entry.rank)}
+            <span className="sr-only">{t("Lugar ")}</span>
+            {placeLabel(entry.rank, locale)}
           </span>
           <ProjectLogo name={entry.name} logoUrl={entry.logoUrl} className="size-11 text-xl" />
           <div className="min-w-0 flex-1">
@@ -42,7 +46,7 @@ export function ClosedList({ entries }: { entries: ClosedEntry[] }) {
             </h3>
             {entry.title ? (
               <p className="line-clamp-1 text-sm text-muted-foreground">
-                {kindLabel(entry.kind)}: {entry.title}
+                {t(kindLabel(entry.kind))}: {entry.title}
               </p>
             ) : (
               entry.tagline && (
@@ -50,13 +54,15 @@ export function ClosedList({ entries }: { entries: ClosedEntry[] }) {
               )
             )}
             {!entry.href && (
-              <p className="text-sm text-muted-foreground">Este projecto já não está público.</p>
+              <p className="text-sm text-muted-foreground">
+                {t("Este projecto já não está público.")}
+              </p>
             )}
           </div>
           <p className="shrink-0 text-right">
             <span className="block font-heading text-lg font-bold tabular-nums">{entry.score}</span>
             <span className="block text-xs text-muted-foreground">
-              {supportsLabel(entry.score).replace(/^\d+ /, "")}
+              {t(entry.score === 1 ? "apoio" : "apoios")}
             </span>
           </p>
         </li>

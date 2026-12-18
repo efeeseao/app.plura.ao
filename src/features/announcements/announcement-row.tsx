@@ -3,6 +3,8 @@ import { ProjectLogo } from "@/components/project-logo";
 import type { AnnouncementView, SupportContext } from "@/features/announcements/queries";
 import { kindLabel } from "@/features/announcements/rules";
 import { SupportButton } from "@/features/announcements/support-button";
+import { formatLocale } from "@/features/i18n/locale";
+import { getTranslations, publicLocale } from "@/features/i18n/server";
 import { Badge, type BadgeTone } from "@/features/projects/badges";
 import { cn } from "@/lib/utils";
 
@@ -12,17 +14,19 @@ const kindTones: Record<string, BadgeTone> = {
   "major-update": "violet",
 };
 
-const shortDate = new Intl.DateTimeFormat("pt-PT", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Africa/Luanda",
-});
+const shortDate = (locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Luanda",
+  });
 
-export function KindBadge({ kind }: { kind: string }) {
+export async function KindBadge({ kind }: { kind: string }) {
+  const t = await getTranslations();
   return (
     <Badge tone={kindTones[kind] ?? "neutral"} size="sm">
-      {kindLabel(kind)}
+      {t(kindLabel(kind))}
     </Badge>
   );
 }
@@ -40,12 +44,13 @@ interface AnnouncementRowProps {
  * An announcement as one line of a list: what kind it is, its title, what it
  * says and whose it is, with its supports to the side.
  */
-export function AnnouncementRow({
+export async function AnnouncementRow({
   announcement,
   context,
   rank,
   onProjectPage = false,
 }: AnnouncementRowProps) {
+  const locale = await publicLocale();
   const { project } = announcement;
   const own =
     context.viewerId !== null &&
@@ -72,7 +77,7 @@ export function AnnouncementRow({
           {!onProjectPage && <span className="font-medium text-foreground">{project.name}</span>}
           {announcement.publishedAt && (
             <time dateTime={announcement.publishedAt.toISOString()}>
-              {shortDate.format(announcement.publishedAt)}
+              {shortDate(formatLocale(locale)).format(announcement.publishedAt)}
             </time>
           )}
         </p>

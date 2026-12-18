@@ -5,6 +5,7 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 
 import { RemoteImage } from "@/components/remote-image";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 export interface Slide {
@@ -29,6 +30,7 @@ const control =
  * inside them or pressed pause.
  */
 export function Carousel({ slides }: { slides: Slide[] }) {
+  const t = useTranslations();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
@@ -60,7 +62,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
   return (
     <section
       aria-roledescription="carrossel"
-      aria-label="Destaques e publicidade"
+      aria-label={t("Destaques e publicidade")}
       data-promotion="carousel"
       className="relative overflow-hidden rounded-2xl border bg-card"
       onMouseEnter={() => {
@@ -80,7 +82,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
         role="group"
         data-promo-id={current.id}
         aria-roledescription="diapositivo"
-        aria-label={`${(index % slides.length) + 1} de ${slides.length}`}
+        aria-label={t`${(index % slides.length) + 1} de ${slides.length}`}
         aria-live={paused || held ? "polite" : "off"}
         className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
       >
@@ -103,8 +105,8 @@ export function Carousel({ slides }: { slides: Slide[] }) {
               rel="sponsored noopener noreferrer"
               className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              {current.cta || "Saber mais"}
-              <span className="sr-only"> sobre {current.title} (abre noutro separador)</span>
+              {current.cta || t("Saber mais")}
+              <span className="sr-only">{t` sobre ${current.title} (abre noutro separador)`}</span>
             </a>
           </p>
         </div>
@@ -124,7 +126,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
               <li key={slide.id}>
                 <button
                   type="button"
-                  aria-label={`Ver o diapositivo ${position + 1}: ${slide.title}`}
+                  aria-label={t`Ver o diapositivo ${position + 1}: ${slide.title}`}
                   aria-current={position === index % slides.length ? "true" : undefined}
                   className={cn(
                     "block h-2 w-2 rounded-full bg-foreground/25 outline-none hover:bg-foreground/50 focus-visible:ring-3 focus-visible:ring-ring/50",
@@ -141,7 +143,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
             <button
               type="button"
               className={control}
-              aria-label={paused ? "Retomar a passagem" : "Parar a passagem"}
+              aria-label={paused ? t("Retomar a passagem") : t("Parar a passagem")}
               onClick={() => {
                 setPaused((value) => !value);
               }}
@@ -151,7 +153,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
             <button
               type="button"
               className={control}
-              aria-label="Diapositivo anterior"
+              aria-label={t("Diapositivo anterior")}
               onClick={() => {
                 move(-1);
               }}
@@ -161,7 +163,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
             <button
               type="button"
               className={control}
-              aria-label="Diapositivo seguinte"
+              aria-label={t("Diapositivo seguinte")}
               onClick={() => {
                 move(1);
               }}

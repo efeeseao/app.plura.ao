@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+import { type Translate, translations } from "@/features/i18n/translate";
 import { categoryName } from "@/lib/categories";
 import { parseHttpsUrl } from "@/lib/urls";
 
@@ -190,11 +191,14 @@ export const statusLabels: Record<PromotionStatus, string> = {
 };
 
 /** "Patrocinado por Unitel", "Patrocinado", or nothing for one of Plura's own notices. */
-export function sponsoredLabel(promotion: { sponsored: boolean; advertiser: string }): string {
+export function sponsoredLabel(
+  promotion: { sponsored: boolean; advertiser: string },
+  t: Translate = translations("pt"),
+): string {
   if (!promotion.sponsored) {
     return "";
   }
-  return promotion.advertiser ? `Patrocinado por ${promotion.advertiser}` : "Patrocinado";
+  return promotion.advertiser ? t`Patrocinado por ${promotion.advertiser}` : t("Patrocinado");
 }
 
 /** Picks one of a list. `roll` is a number from 0 up to, not including, 1. */

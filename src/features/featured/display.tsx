@@ -4,17 +4,20 @@ import { HugeiconsIcon } from "@hugeicons/react";
 import { Link } from "@/components/link";
 import { runningFeatured, runningFeatureOf } from "@/features/featured/queries";
 import { FEATURED_LABEL } from "@/features/featured/rules";
+import { formatLocale } from "@/features/i18n/locale";
+import { getTranslations, publicLocale, translations } from "@/features/i18n/server";
 import { ProjectCard } from "@/features/projects/project-card";
 import { ProjectRow } from "@/features/projects/project-row";
 import { emptyRating } from "@/features/ratings/rules";
 import { projectRatings } from "@/features/ratings/store";
 
 /** The words that mark a featured space as paid. */
-export function FeaturedTag() {
+async function FeaturedTag() {
+  const t = await getTranslations();
   return (
     <span className="inline-flex items-center gap-1 rounded-full bg-coral px-2 py-0.5 align-middle text-[0.6875rem] font-bold tracking-wide whitespace-nowrap text-navy uppercase">
       <HugeiconsIcon icon={StarIcon} className="size-3" strokeWidth={2.5} aria-hidden="true" />
-      {FEATURED_LABEL}
+      {t(FEATURED_LABEL)}
     </span>
   );
 }
@@ -26,6 +29,8 @@ export async function FeaturedSection({
   /** Already read by the page, so the section arrives with the lists around it and moves nothing. */
   items?: Awaited<ReturnType<typeof runningFeatured>>;
 }) {
+  const t = await getTranslations();
+
   const featured = items ?? (await runningFeatured({ take: 3 }));
   if (featured.length === 0) {
     return null;
@@ -41,7 +46,7 @@ export async function FeaturedSection({
           href="/patrocinadores#destaque"
           className="text-sm text-muted-foreground underline underline-offset-4"
         >
-          O que é um destaque
+          {t("O que é um destaque")}
         </Link>
       </div>
       <ul className="mt-1 flex flex-col">
@@ -57,13 +62,15 @@ export async function FeaturedSection({
 
 /** One featured project above a list. It does not take a place in the list below it. */
 export async function FeaturedSlot({ category }: { category?: string }) {
+  const t = await getTranslations();
+
   const [item] = await runningFeatured({ category, take: 1 });
   if (!item) {
     return null;
   }
   const ratings = await projectRatings([item.project.id]);
   return (
-    <aside aria-label="Projecto em destaque, patrocinado" data-featured="list">
+    <aside aria-label={t("Projecto em destaque, patrocinado")} data-featured="list">
       <div data-promo-id={item.id}>
         <ProjectCard
           project={item.project}
@@ -76,29 +83,29 @@ export async function FeaturedSlot({ category }: { category?: string }) {
   );
 }
 
-const lastDay = new Intl.DateTimeFormat("pt-PT", {
-  day: "numeric",
-  month: "long",
-  timeZone: "Africa/Luanda",
-});
-
 /** On the project's own page: says that it is in the featured spaces, and that this is paid. */
 export async function FeaturedNote({ projectId }: { projectId: string }) {
+  const locale = await publicLocale();
+  const t = translations(locale);
   const feature = await runningFeatureOf(projectId);
   if (!feature?.endsAt) {
     return null;
   }
+  const lastDay = new Intl.DateTimeFormat(formatLocale(locale), {
+    day: "numeric",
+    month: "long",
+    timeZone: "Africa/Luanda",
+  }).format(new Date(feature.endsAt.getTime() - 1));
+
   return (
     <section data-featured="note" className="rounded-xl border border-dashed px-4 py-3 text-sm">
       <p>
         <FeaturedTag />
       </p>
       <p className="mt-1 text-pretty text-muted-foreground">
-        Este projecto paga para aparecer nos espaços de destaque da Plura até{" "}
-        {lastDay.format(new Date(feature.endsAt.getTime() - 1))}. O destaque não conta para o
-        ranking.{" "}
+        {t`Este projecto paga para aparecer nos espaços de destaque da Plura até ${lastDay}. O destaque não conta para o ranking.`}{" "}
         <Link href="/patrocinadores#destaque" className="underline underline-offset-4">
-          O que é um destaque
+          {t("O que é um destaque")}
         </Link>
       </p>
     </section>
