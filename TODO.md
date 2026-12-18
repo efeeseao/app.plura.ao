@@ -199,23 +199,19 @@ download is in the audit log.
 
 ## Smaller things
 
-Not flows, but written in the business document and not built yet:
+Smaller items from the business document:
 
-- **Public numbers on the home page.** It shows projects, members, provinces
-  and countries of the diaspora. The document also asks for visitors and the
-  number of countries visits come from. The visit counters exist
-  (`src/features/metrics`); the country of a visit is not recorded.
-- **Synonyms in search.** Search ignores accents (`searchText`). It does not
-  know that "app" and "aplicação", or "IA" and "inteligência artificial",
-  are the same.
-- **Origin tag on outgoing links.** Optional, turned on by the creator: adds
-  a tag to the links of their project so that their own analytics recognise
-  visits from Plura. The resulting link must be shown to them.
-- **"Dar feedback" on ideas.** A project in the idea stage with no link has
-  no main action. The document names giving feedback as that action: a
-  button that takes the visitor to the comment box.
-- **Reminders to keep a project current.** Ask the owner, after some months
-  without changes, to confirm the project is still as described.
+- [x] **Public numbers on the home page.** Show visits counted once per
+      visitor per day and the number of known countries of origin.
+- [x] **Synonyms in search.** Match app and aplicação, and IA and inteligência
+      artificial, including searches that combine them with other terms.
+- [x] **Origin tag on outgoing links.** Let a creator opt in to
+      `utm_source=plura` and see the resulting links in the project editor.
+- [x] **"Dar feedback" on ideas.** Offer a button that jumps to the comment
+      box for ideas without a primary link.
+- [x] **Reminders to keep a project current.** Notify the owner after 90
+      days without a change to the public details or confirmation, and let them
+      confirm the details in the project editor.
 - **English.** The site is in Portuguese only. Texts are written in the
   components, not in a catalogue.
 - **Involvement of AI in the project.** An optional field the document
