@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { formatMonth } from "@/features/announcements/rules";
 import { linkOfField, type MetricLink } from "@/features/metrics/rules";
 import { AvailabilityBadge, Badge, StageBadge } from "@/features/projects/badges";
+import { projectLink } from "@/features/projects/links";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -173,7 +174,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
           <Button asChild size="lg" className="h-11 shrink-0">
             {/* Written by the member: no credit to the linked site, no access to this window. */}
             <a
-              href={project.mainUrl}
+              href={projectLink(project.mainUrl, project.tagLinks)}
               target="_blank"
               rel="noopener noreferrer nofollow ugc"
               data-metric-link={linkOfField.mainUrl}
@@ -245,7 +246,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
               <li key={link.label}>
                 <Button asChild variant="outline">
                   <a
-                    href={link.href}
+                    href={projectLink(link.href, project.tagLinks)}
                     target="_blank"
                     rel="noopener noreferrer nofollow ugc"
                     data-metric-link={link.metric}

@@ -12,7 +12,7 @@ import { creditInviteEmail } from "@/features/auth/emails";
 import { UNKNOWN_ERROR } from "@/features/auth/errors";
 import { limitReached } from "@/features/auth/limiter";
 import { creditAnswered, creditInvited, projectQueued } from "@/features/notifications/events";
-import { linkFields } from "@/features/projects/links";
+import { linkFields, VIDEO_HOSTS } from "@/features/projects/links";
 import { canSubmit } from "@/features/projects/options";
 import { toValues } from "@/features/projects/queries";
 import {
@@ -52,11 +52,10 @@ const isUniqueViolation = (error: unknown) =>
   typeof error === "object" && error !== null && "code" in error && error.code === "P2002";
 
 const orNull = (value: string) => (value === "" ? null : value);
-const VIDEO_HOSTS = ["youtube.com", "youtu.be", "vimeo.com"];
 
 /** The form's values as the database stores them: null for no answer, links written out in full. */
 function toData(values: ProjectValues) {
-  const link = (value: string, hosts?: string[]) =>
+  const link = (value: string, hosts?: readonly string[]) =>
     value === "" ? null : parseHttpsUrl(value, hosts);
   return {
     name: values.name,
@@ -73,6 +72,7 @@ function toData(values: ProjectValues) {
     docsUrl: link(values.docsUrl),
     otherUrl: link(values.otherUrl),
     videoUrl: link(values.videoUrl, VIDEO_HOSTS),
+    tagLinks: values.tagLinks,
     sourceCode: orNull(values.sourceCode),
     monetization: orNull(values.monetization),
     customerTypes: values.customerTypes,
@@ -157,7 +157,11 @@ export async function saveProject(id: string, input: unknown): Promise<SaveState
   if (project.status === "in-review") {
     return { error: "O projecto está em revisão. Cancele o envio para o voltar a editar." };
   }
-  const parsed = draftSchema.safeParse(input);
+  const values =
+    typeof input === "object" && input !== null && !("tagLinks" in input)
+      ? { ...input, tagLinks: project.tagLinks }
+      : input;
+  const parsed = draftSchema.safeParse(values);
   if (!parsed.success) {
     return { fieldErrors: fieldErrorsOf(parsed.error) };
   }

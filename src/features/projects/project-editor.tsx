@@ -23,6 +23,7 @@ import { Choice } from "@/features/onboarding/choice";
 import { saveProject, submitProject } from "@/features/projects/actions";
 import { type CreditRow, CreditsEditor } from "@/features/projects/credits-editor";
 import { GalleryUploader, LogoUploader } from "@/features/projects/image-uploaders";
+import { projectLink, VIDEO_HOSTS } from "@/features/projects/links";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -48,9 +49,16 @@ import { cancelRevision, discardRevision, submitRevision } from "@/features/revi
 import { categoryGroups } from "@/lib/categories";
 import { type CountryOption } from "@/lib/countries";
 import { provinces } from "@/lib/provinces";
+import { parseHttpsUrl } from "@/lib/urls";
 import { cn } from "@/lib/utils";
 
 const steps = ["Essencial", "Apresentação", "Links e detalhes", "Criadores e envio"] as const;
+
+const taggedFields = [
+  { field: "mainUrl", label: "Link principal" },
+  ...linkFields,
+  { field: "videoUrl", label: "Vídeo" },
+] as const;
 
 /** How long after the last keystroke the draft is saved. */
 const SAVE_DELAY_MS = 1200;
@@ -180,6 +188,18 @@ export function ProjectEditor({
     control,
     name: ["name", "tagline", "description", "secondaryCategories", "availability", "baseCountry"],
   });
+
+  const tagLinks = useWatch({ control, name: "tagLinks" });
+  const outgoingLinks = useWatch({ control, name: taggedFields.map((item) => item.field) });
+  const taggedLinks = tagLinks
+    ? taggedFields.flatMap((item, index) => {
+        const href = parseHttpsUrl(
+          outgoingLinks[index] ?? "",
+          item.field === "videoUrl" ? VIDEO_HOSTS : undefined,
+        );
+        return href ? [{ ...item, href: projectLink(href, true) }] : [];
+      })
+    : [];
 
   // One save at a time. A change made while saving is saved right after.
   const saving = useRef(false);
@@ -554,6 +574,26 @@ export function ProjectEditor({
                 </div>
               </fieldset>
               <fieldset disabled={locked} className="flex min-w-0 flex-col gap-6">
+                <Group
+                  title="Origem das visitas"
+                  hint="A marca de origem ajuda as suas ferramentas de análise a identificar visitas vindas da Plura."
+                >
+                  <Choice
+                    type="checkbox"
+                    label="Usar utm_source=plura nas ligações"
+                    {...register("tagLinks")}
+                  />
+                  {taggedLinks.length > 0 && (
+                    <dl className="grid gap-3 rounded-lg border bg-muted/40 p-3 text-sm">
+                      {taggedLinks.map((link) => (
+                        <div key={link.field}>
+                          <dt className="font-medium">{link.label}</dt>
+                          <dd className="mt-1 break-all text-muted-foreground">{link.href}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                </Group>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <SelectField
                     label="O código está disponível? (opcional)"

@@ -380,12 +380,11 @@ export async function listPendingCredits(userId: string) {
 
 /** A stored project as the form holds it: "" where nothing was answered. */
 export function toValues(project: {
-  [Key in keyof ProjectValues]: ProjectValues[Key] extends string[] ? string[] : string | null;
+  [Key in keyof ProjectValues]: ProjectValues[Key] | null;
 }): ProjectValues {
-  const values: Record<string, string | string[]> = {};
-  for (const key of Object.keys(emptyProject)) {
-    const stored = project[key as keyof ProjectValues];
-    values[key] = stored ?? "";
+  const values: Record<string, ProjectValues[keyof ProjectValues]> = {};
+  for (const key of Object.keys(emptyProject) as (keyof ProjectValues)[]) {
+    values[key] = project[key] ?? emptyProject[key];
   }
   return values as ProjectValues;
 }
