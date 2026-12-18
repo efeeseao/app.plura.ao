@@ -5,6 +5,7 @@ import { io } from "next/cache";
 import { shuffled } from "@/features/featured/rules";
 import { rowSelect } from "@/features/projects/queries";
 import { db } from "@/lib/db";
+import { paginate } from "@/lib/pagination";
 
 const running = (now: Date) => ({
   status: "approved",
@@ -58,12 +59,21 @@ export async function featuredAmong(projectIds: string[]): Promise<Set<string>> 
 }
 
 /** Everything an owner asked for or was given for a project, newest first. */
-export async function featuresOf(projectId: string) {
-  return db().feature.findMany({
-    where: { projectId },
-    orderBy: { createdAt: "desc" },
-    take: 30,
-  });
+export async function featuresOf(projectId: string, page: number, countedBefore?: Date) {
+  const table = db().feature;
+  const where = countedBefore
+    ? { projectId, status: "approved", startsAt: { lte: countedBefore }, endsAt: { not: null } }
+    : { projectId };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+      }),
+  );
 }
 
 /** How many people saw and clicked each of these, in all. */
@@ -108,26 +118,50 @@ const adminSelect = {
 } as const;
 
 /** What the team manages: the requests waiting, what is on air or scheduled, and what ended. */
-export async function adminFeatures(now: Date) {
+export async function adminFeatures(
+  now: Date,
+  pages: { requests: number; live: number; past: number },
+) {
+  const features = db().feature;
+  const requestsWhere = { status: "requested" };
+  const liveWhere = { status: "approved", endsAt: { gt: now } };
+  const pastWhere = { status: "approved", endsAt: { lte: now } };
   const [requests, live, past] = await Promise.all([
-    db().feature.findMany({
-      where: { status: "requested" },
-      orderBy: { requestedAt: "asc" },
-      select: adminSelect,
-    }),
-    db().feature.findMany({
-      where: { status: "approved", endsAt: { gt: now } },
-      orderBy: { startsAt: "asc" },
-      select: adminSelect,
-    }),
-    db().feature.findMany({
-      where: { status: "approved", endsAt: { lte: now } },
-      orderBy: { endsAt: "desc" },
-      take: 20,
-      select: adminSelect,
-    }),
+    paginate(
+      pages.requests,
+      () => features.count({ where: requestsWhere }),
+      (window) =>
+        features.findMany({
+          ...window,
+          where: requestsWhere,
+          orderBy: [{ requestedAt: "asc" }, { id: "asc" }],
+          select: adminSelect,
+        }),
+    ),
+    paginate(
+      pages.live,
+      () => features.count({ where: liveWhere }),
+      (window) =>
+        features.findMany({
+          ...window,
+          where: liveWhere,
+          orderBy: [{ startsAt: "asc" }, { id: "asc" }],
+          select: adminSelect,
+        }),
+    ),
+    paginate(
+      pages.past,
+      () => features.count({ where: pastWhere }),
+      (window) =>
+        features.findMany({
+          ...window,
+          where: pastWhere,
+          orderBy: [{ endsAt: "desc" }, { id: "desc" }],
+          select: adminSelect,
+        }),
+    ),
   ]);
   return { requests, live, past };
 }
 
-export type AdminFeature = Awaited<ReturnType<typeof adminFeatures>>["requests"][number];
+export type AdminFeature = Awaited<ReturnType<typeof adminFeatures>>["requests"]["items"][number];

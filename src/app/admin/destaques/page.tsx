@@ -2,6 +2,7 @@ import { io } from "next/cache";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { createFeature, endFeature, reviewFeature } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import {
@@ -19,6 +20,7 @@ import { type AdminFeature, adminFeatures, reachOfTargets } from "@/features/fea
 import { durationLabel, featureState, featureStateLabels } from "@/features/featured/rules";
 import { ensureFeaturesClosed } from "@/features/featured/store";
 import { clickRate, dayOf } from "@/features/promotions/rules";
+import { pageNumber } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 const dayFormat = new Intl.DateTimeFormat("pt-PT", {
@@ -77,14 +79,19 @@ function Reach({ reach }: { reach?: { views: number; clicks: number } }) {
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: Pick<PageProps<"/admin/destaques">, "searchParams">) {
   await requireStaff("admin");
   await io();
   const now = new Date();
   const today = dayOf(now);
   await ensureFeaturesClosed();
-  const { requests, live, past } = await adminFeatures(now);
-  const reach = await reachOfTargets([...live, ...past].map((feature) => feature.id));
+  const params = await searchParams;
+  const { requests, live, past } = await adminFeatures(now, {
+    requests: pageNumber(params),
+    live: pageNumber(params, "pagina-no-ar"),
+    past: pageNumber(params, "pagina-terminados"),
+  });
+  const reach = await reachOfTargets([...live.items, ...past.items].map((feature) => feature.id));
 
   return (
     <>
@@ -92,13 +99,13 @@ async function Content() {
         <h2 id="pedidos" className="font-heading text-xl font-bold tracking-tight">
           Pedidos à espera
         </h2>
-        {requests.length === 0 ? (
+        {requests.total === 0 ? (
           <div className="mt-3">
             <Empty>Não há pedidos de destaque à espera.</Empty>
           </div>
         ) : (
           <AdminCardGrid className="mt-3" data-feature-requests>
-            {requests.map((feature) => (
+            {requests.items.map((feature) => (
               <li key={feature.id}>
                 <Panel className={featureCard}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -141,19 +148,26 @@ async function Content() {
             ))}
           </AdminCardGrid>
         )}
+        <ListPagination
+          path="/admin/destaques"
+          params={params}
+          pagination={requests}
+          label="Páginas de pedidos de destaque"
+          anchor="pedidos"
+        />
       </section>
 
       <section aria-labelledby="no-ar" className="mt-10">
         <h2 id="no-ar" className="font-heading text-xl font-bold tracking-tight">
           No ar e agendados
         </h2>
-        {live.length === 0 ? (
+        {live.total === 0 ? (
           <div className="mt-3">
             <Empty>Nenhum projecto em destaque.</Empty>
           </div>
         ) : (
           <AdminCardGrid className="mt-3" data-feature-live>
-            {live.map((feature) => {
+            {live.items.map((feature) => {
               const state = featureState(feature, now);
               return (
                 <li key={feature.id}>
@@ -203,19 +217,27 @@ async function Content() {
             />
           </div>
         </Panel>
+        <ListPagination
+          path="/admin/destaques"
+          params={params}
+          pagination={live}
+          pageKey="pagina-no-ar"
+          label="Páginas de destaques no ar e agendados"
+          anchor="no-ar"
+        />
       </section>
 
       <section aria-labelledby="terminados" className="mt-10">
         <h2 id="terminados" className="font-heading text-xl font-bold tracking-tight">
           Terminados
         </h2>
-        {past.length === 0 ? (
+        {past.total === 0 ? (
           <div className="mt-3">
             <Empty>Ainda nenhum destaque terminou.</Empty>
           </div>
         ) : (
           <AdminCardGrid className="mt-3" data-feature-past>
-            {past.map((feature) => (
+            {past.items.map((feature) => (
               <li key={feature.id}>
                 <Panel className="h-full p-4 wrap-anywhere">
                   <Heading feature={feature} />
@@ -226,12 +248,20 @@ async function Content() {
             ))}
           </AdminCardGrid>
         )}
+        <ListPagination
+          path="/admin/destaques"
+          params={params}
+          pagination={past}
+          pageKey="pagina-terminados"
+          label="Páginas de destaques terminados"
+          anchor="terminados"
+        />
       </section>
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/admin/destaques">) {
   return (
     <>
       <AdminHeading title="Destaques">
@@ -240,7 +270,7 @@ export default function Page() {
         no ranking nem muda a ordem dos projectos.
       </AdminHeading>
       <Suspense fallback={<AdminCardGridFallback />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </>
   );

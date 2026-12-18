@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { FormButton } from "@/components/form-button";
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { cancelFeatureRequest } from "@/features/featured/actions";
 import { featuresOf, reachOfTargets } from "@/features/featured/queries";
 import { FeatureRequestForm } from "@/features/featured/request-form";
@@ -16,6 +17,7 @@ import {
 import { ensureFeaturesClosed } from "@/features/featured/store";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { db } from "@/lib/db";
+import { pageNumber } from "@/lib/pagination";
 import { requireOnboardedUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -30,9 +32,9 @@ const dayFormat = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Africa/Luanda",
 });
 
-async function Feature({ params }: { params: Promise<{ id: string }> }) {
+async function Feature({ params, searchParams }: PageProps<"/publicar/[id]/destacar">) {
   const user = await requireOnboardedUser();
-  const { id } = await params;
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const project = await db().project.findFirst({
     where: { id, ownerId: user.id },
     select: { id: true, name: true, status: true },
@@ -41,10 +43,20 @@ async function Feature({ params }: { params: Promise<{ id: string }> }) {
     notFound();
   }
   await ensureFeaturesClosed();
-  const features = await featuresOf(project.id);
-  const reach = await reachOfTargets(features.map((feature) => feature.id));
   const now = new Date();
-  const blocked = requestRefusal(project, features, now);
+  const [history, standing] = await Promise.all([
+    featuresOf(project.id, pageNumber(search)),
+    db().feature.findMany({
+      where: {
+        projectId: project.id,
+        OR: [{ status: "requested" }, { status: "approved", endsAt: { gt: now } }],
+      },
+      select: { status: true, startsAt: true, endsAt: true },
+    }),
+  ]);
+  const features = history.items;
+  const reach = await reachOfTargets(features.map((feature) => feature.id));
+  const blocked = requestRefusal(project, standing, now);
 
   return (
     <>
@@ -127,17 +139,22 @@ async function Feature({ params }: { params: Promise<{ id: string }> }) {
               );
             })}
           </ul>
+          <ListPagination
+            path={`/publicar/${project.id}/destacar`}
+            params={search}
+            pagination={history}
+          />
         </section>
       )}
     </>
   );
 }
 
-export default function Page({ params }: PageProps<"/publicar/[id]/destacar">) {
+export default function Page({ params, searchParams }: PageProps<"/publicar/[id]/destacar">) {
   return (
     <ProjectShell narrow>
       <Suspense fallback={<ProjectFallback />}>
-        <Feature params={params} />
+        <Feature params={params} searchParams={searchParams} />
       </Suspense>
     </ProjectShell>
   );

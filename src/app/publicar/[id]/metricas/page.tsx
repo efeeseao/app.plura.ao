@@ -3,15 +3,16 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { favoriteTotals } from "@/features/favorites/queries";
 import { featuresOf, reachOfTargets } from "@/features/featured/queries";
-import { featureState } from "@/features/featured/rules";
 import { projectMetrics, type Totals } from "@/features/metrics/queries";
 import { linkOfField, sourceLabel } from "@/features/metrics/rules";
 import { VisitsChart } from "@/features/metrics/visits-chart";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { clickRate } from "@/features/promotions/rules";
 import { db } from "@/lib/db";
+import { pageNumber, slicePage } from "@/lib/pagination";
 import { requireOnboardedUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -45,9 +46,9 @@ function Tile({ label, totals }: { label: string; totals: Totals }) {
   );
 }
 
-async function Metrics({ params }: { params: Promise<{ id: string }> }) {
+async function Metrics({ params, searchParams }: PageProps<"/publicar/[id]/metricas">) {
   const user = await requireOnboardedUser();
-  const { id } = await params;
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const project = await db().project.findFirst({
     where: { id, ownerId: user.id, publishedAt: { not: null } },
     select: {
@@ -65,16 +66,14 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
   if (!project) {
     notFound();
   }
-  const [metrics, favorites, features] = await Promise.all([
+  const now = new Date();
+  const [metrics, favorites, history] = await Promise.all([
     projectMetrics(project.id),
     favoriteTotals(project.id),
-    featuresOf(project.id),
+    featuresOf(project.id, pageNumber(search, "pagina-destaques"), now),
   ]);
-  const now = new Date();
-  // Only the periods that ran: a request or a schedule has nothing to count yet.
-  const featured = features.filter((feature) =>
-    ["running", "ended"].includes(featureState(feature, now)),
-  );
+  const featured = history.items;
+  const sources = slicePage(metrics.sources, pageNumber(search));
   const reach = await reachOfTargets(featured.map((feature) => feature.id));
   const shown = new Set(
     Object.entries(linkOfField)
@@ -113,6 +112,13 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
         <div className="mt-5">
           <VisitsChart daily={metrics.daily} />
         </div>
+        <ListPagination
+          path={`/publicar/${project.id}/metricas`}
+          params={search}
+          pagination={history}
+          pageKey="pagina-destaques"
+          label="Páginas de métricas dos destaques"
+        />
       </section>
 
       <section className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
@@ -162,7 +168,7 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
           <p className="mt-3 text-sm text-muted-foreground">Ainda sem visitas neste período.</p>
         ) : (
           <ol className="mt-4 flex flex-col gap-3" data-sources>
-            {metrics.sources.map((item) => (
+            {sources.items.map((item) => (
               <li key={item.source}>
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   <span className="min-w-0 font-medium break-words">
@@ -183,6 +189,12 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
             ))}
           </ol>
         )}
+        <ListPagination
+          path={`/publicar/${project.id}/metricas`}
+          params={search}
+          pagination={sources}
+          label="Páginas de origens das visitas"
+        />
       </section>
 
       {featured.length > 0 && (
@@ -260,11 +272,11 @@ async function Metrics({ params }: { params: Promise<{ id: string }> }) {
   );
 }
 
-export default function Page({ params }: PageProps<"/publicar/[id]/metricas">) {
+export default function Page({ params, searchParams }: PageProps<"/publicar/[id]/metricas">) {
   return (
     <ProjectShell narrow>
       <Suspense fallback={<ProjectFallback />}>
-        <Metrics params={params} />
+        <Metrics params={params} searchParams={searchParams} />
       </Suspense>
     </ProjectShell>
   );
