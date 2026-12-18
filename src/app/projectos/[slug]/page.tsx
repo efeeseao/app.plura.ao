@@ -30,6 +30,8 @@ import { looksLikeSlug } from "@/features/projects/slug";
 import { CardSlot } from "@/features/promotions/display";
 import { Achievements } from "@/features/ranking/achievements";
 import { badgesOf } from "@/features/ranking/queries";
+import { RatingComments } from "@/features/ratings/rating-comments";
+import { RatingPanel } from "@/features/ratings/rating-panel";
 import { ReportButton } from "@/features/reports/report-button";
 import { supportersOf, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
@@ -129,7 +131,7 @@ async function Project({ params, searchParams }: PageProps<"/projectos/[slug]">)
   return (
     <Columns
       asideFirst
-      asideLabel="Votos e apoiantes"
+      asideLabel="Votos e avaliações"
       aside={
         <>
           {published && (
@@ -152,6 +154,9 @@ async function Project({ params, searchParams }: PageProps<"/projectos/[slug]">)
                 own={isCreator}
               />
             </section>
+          )}
+          {published && (
+            <RatingPanel projectId={project.id} creatorIds={creatorIds} viewer={viewer} />
           )}
           <div className="flex flex-wrap gap-2">
             {isOwner && (
@@ -247,6 +252,22 @@ async function Project({ params, searchParams }: PageProps<"/projectos/[slug]">)
       <ProjectView project={project} feedbackHref={published ? "#dar-feedback" : undefined} />
       {published && !isCreator && !isStaff && <MetricsBeacon projectId={project.id} />}
       {published && <Achievements awards={awards} path={`/projectos/${slug}`} params={search} />}
+      {isOwner && (
+        <Suspense
+          fallback={
+            <p role="status" className="text-sm text-muted-foreground">
+              A carregar os comentários das avaliações…
+            </p>
+          }
+        >
+          <RatingComments
+            projectId={project.id}
+            ownerId={viewer.id}
+            path={`/projectos/${slug}`}
+            params={search}
+          />
+        </Suspense>
+      )}
       {announcements.total > 0 && (
         <section
           id="anuncios"
