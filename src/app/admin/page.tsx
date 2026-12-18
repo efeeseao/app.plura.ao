@@ -1,3 +1,5 @@
+import { ArrowUpRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
@@ -36,36 +38,41 @@ async function Content() {
     {
       href: "/admin/revisao",
       value: counts.queue,
-      label: "projectos e alterações à espera de revisão",
+      label: "Projectos e alterações em revisão",
     },
-    { href: "/admin/anuncios", value: counts.announcements, label: "anúncios à espera de revisão" },
+    { href: "/admin/anuncios", value: counts.announcements, label: "Anúncios em revisão" },
     {
       href: "/admin/denuncias",
       value: counts.targetReports,
-      label: "projectos e perfis denunciados",
+      label: "Projectos e perfis denunciados",
     },
-    { href: "/admin/comentarios", value: counts.reports, label: "comentários denunciados" },
+    { href: "/admin/comentarios", value: counts.reports, label: "Comentários denunciados" },
     ...(user.role === "admin"
       ? [
-          { href: "/admin/destaques", value: counts.features, label: "pedidos de destaque" },
-          { href: "/admin/projectos", value: counts.hiddenProjects, label: "projectos ocultados" },
-          { href: "/admin/utilizadores", value: counts.members, label: "contas" },
+          { href: "/admin/destaques", value: counts.features, label: "Pedidos de destaque" },
+          { href: "/admin/projectos", value: counts.hiddenProjects, label: "Projectos ocultados" },
+          { href: "/admin/utilizadores", value: counts.members, label: "Contas registadas" },
         ]
       : []),
   ];
   return (
     <>
-      <ul className="grid gap-3 sm:grid-cols-2">
+      <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {tiles.map((tile) => (
-          <li key={tile.href}>
+          <li key={tile.href} className="min-w-0">
             <Link
               href={tile.href}
-              className="block rounded-xl border bg-card p-5 outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
+              className="flex h-full flex-col justify-between gap-3 rounded-xl border bg-card p-4 shadow-xs outline-none hover:border-foreground/30 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              <span className="block font-heading text-3xl font-bold tabular-nums">
-                {tile.value}
+              <span className="flex items-start justify-between gap-2 text-sm text-pretty text-muted-foreground">
+                {tile.label}
+                <HugeiconsIcon
+                  icon={ArrowUpRight01Icon}
+                  aria-hidden="true"
+                  className="size-4 shrink-0"
+                />
               </span>
-              <span className="text-sm text-muted-foreground">{tile.label}</span>
+              <span className="font-heading text-3xl font-bold tabular-nums">{tile.value}</span>
             </Link>
           </li>
         ))}

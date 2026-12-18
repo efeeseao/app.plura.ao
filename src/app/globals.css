@@ -3,6 +3,8 @@
 @import "shadcn/tailwind.css";
 
 @custom-variant dark (&:is(.dark *));
+@custom-variant admin-rail-short (@media (max-height: 38rem));
+@custom-variant admin-sidebar (@media (min-width: 64rem) and (min-height: 44rem));
 
 @theme inline {
   --font-heading: var(--font-manrope);

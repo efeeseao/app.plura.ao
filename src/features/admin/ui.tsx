@@ -24,8 +24,8 @@ export function formatDateTime(date: Date): string {
 export function AdminHeading({ title, children }: { title: string; children?: ReactNode }) {
   return (
     <header className="mb-6">
-      <h1 className="font-heading text-2xl font-bold tracking-tight">{title}</h1>
-      {children && <p className="mt-1 max-w-2xl text-muted-foreground">{children}</p>}
+      <h1 className="font-heading text-2xl font-bold text-balance sm:text-3xl">{title}</h1>
+      {children && <p className="mt-2 max-w-2xl text-pretty text-muted-foreground">{children}</p>}
     </header>
   );
 }
