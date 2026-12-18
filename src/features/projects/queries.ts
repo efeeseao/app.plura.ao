@@ -12,6 +12,7 @@ import {
   PAGE_SIZE,
 } from "@/features/projects/search";
 import { db } from "@/lib/db";
+import { paginate } from "@/lib/pagination";
 
 /** A person as a project page names them, with what it takes to know the badge beside the name. */
 const personSelect = {
@@ -148,18 +149,20 @@ export async function listPublishedProjectsOf(userId: string) {
 export async function searchProjects(params: ExploreParams) {
   await io();
   const where = exploreWhere(params, new Date());
-  const page = params.pagina ?? 1;
-  const [total, projects] = await Promise.all([
-    db().project.count({ where }),
-    db().project.findMany({
-      where,
-      select: cardSelect,
-      orderBy: exploreOrder(params),
-      skip: (page - 1) * PAGE_SIZE,
-      take: PAGE_SIZE,
-    }),
-  ]);
-  return { total, projects, page, pages: Math.max(1, Math.ceil(total / PAGE_SIZE)) };
+  const table = db().project;
+  const { items, ...result } = await paginate(
+    params.pagina ?? 1,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: cardSelect,
+        orderBy: [...exploreOrder(params), { id: "asc" }],
+      }),
+    PAGE_SIZE,
+  );
+  return { ...result, projects: items };
 }
 
 export const rowSelect = {

@@ -60,7 +60,7 @@ describe("parseExploreParams", () => {
     [{ provincia: "lisboa" }],
     [{ pais: "zz" }],
     [{ pagina: "0" }],
-    [{ pagina: "99999" }],
+    [{ pagina: "9007199254740992" }],
     [{ pagina: "abc" }],
     [{ ordem: "votos" }],
     [{ q: "a".repeat(81) }],

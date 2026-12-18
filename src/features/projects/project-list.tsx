@@ -1,9 +1,9 @@
-import { ArrowLeft01Icon, ArrowRight01Icon, Cancel01Icon } from "@hugeicons/core-free-icons";
+import { Cancel01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { Fragment } from "react";
 
 import { Link } from "@/components/link";
-import { Button } from "@/components/ui/button";
+import { ListPagination } from "@/components/list-pagination";
 import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
@@ -165,33 +165,11 @@ export async function ProjectList({
           </Fragment>
         ))}
       </ul>
-      {pages > 1 && (
-        <nav aria-label="Páginas" className="flex items-center justify-between gap-3">
-          {page > 1 ? (
-            <Button asChild variant="outline">
-              <Link href={exploreHref({ ...params, pagina: page - 1 }, base)} rel="prev">
-                <HugeiconsIcon icon={ArrowLeft01Icon} />
-                Anterior
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-          <p className="text-sm text-muted-foreground">
-            Página {page} de {pages}
-          </p>
-          {page < pages ? (
-            <Button asChild variant="outline">
-              <Link href={exploreHref({ ...params, pagina: page + 1 }, base)} rel="next">
-                Seguinte
-                <HugeiconsIcon icon={ArrowRight01Icon} />
-              </Link>
-            </Button>
-          ) : (
-            <span />
-          )}
-        </nav>
-      )}
+      <ListPagination
+        path={base ?? "/projectos"}
+        params={{ ...params, pagina: undefined }}
+        pagination={{ page, pages }}
+      />
     </>
   );
 }

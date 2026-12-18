@@ -3,10 +3,10 @@ import { z } from "zod";
 import { optionValues } from "@/features/projects/options";
 import { categoryExists, categoryName } from "@/lib/categories";
 import { isCountryCode } from "@/lib/countries";
+import { LIST_PAGE_SIZE } from "@/lib/pagination";
 import { provinces } from "@/lib/provinces";
 
-export const PAGE_SIZE = 12;
-const MAX_PAGE = 500;
+export const PAGE_SIZE = LIST_PAGE_SIZE;
 const MAX_WORDS = 5;
 
 /** Lower case, without accents, with single spaces: "  Saúde  Pública" gives "saude publica". */
@@ -100,7 +100,7 @@ export const exploreParamsSchema = z.object({
     .catch(undefined),
   periodo: one(periodOptions.map((option) => option.value)),
   ordem: one(sortOptions.map((option) => option.value)),
-  pagina: z.coerce.number().int().min(1).max(MAX_PAGE).optional().catch(undefined),
+  pagina: z.coerce.number().int().min(1).optional().catch(undefined),
 });
 
 export type ExploreParams = z.infer<typeof exploreParamsSchema>;
