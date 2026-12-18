@@ -1,6 +1,16 @@
 "use client";
 
-import { MoreHorizontalIcon } from "@hugeicons/core-free-icons";
+import {
+  Cancel01Icon,
+  ChartBarLineIcon,
+  Delete02Icon,
+  Megaphone01Icon,
+  MoreHorizontalIcon,
+  PencilEdit02Icon,
+  StarIcon,
+  ViewIcon,
+  ViewOffIcon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRef, useState } from "react";
 
@@ -29,17 +39,20 @@ import { canSubmit } from "@/features/projects/options";
 const changes = {
   cancel: {
     label: "Cancelar envio",
+    icon: Cancel01Icon,
     description: "O projecto volta a rascunho e poderá ser enviado novamente.",
     run: cancelSubmission,
   },
   withdraw: {
     label: "Retirar da Plura",
+    icon: ViewOffIcon,
     description:
       "O projecto deixa de estar visível ao público. Poderá enviá-lo novamente para revisão.",
     run: withdrawProject,
   },
   delete: {
     label: "Apagar projecto",
+    icon: Delete02Icon,
     description: "O projecto e as suas imagens serão apagados definitivamente.",
     run: deleteProject,
   },
@@ -92,24 +105,37 @@ export function OwnerProjectActions({
         >
           {status !== "in-review" && (
             <DropdownMenuItem asChild>
-              <Link href={editor}>Editar</Link>
+              <Link href={editor}>
+                <HugeiconsIcon icon={PencilEdit02Icon} aria-hidden="true" />
+                Editar
+              </Link>
             </DropdownMenuItem>
           )}
           <DropdownMenuItem asChild>
             <Link href={publicHref ?? `${editor}/previsualizar`}>
+              <HugeiconsIcon icon={ViewIcon} aria-hidden="true" />
               {status === "published" ? "Ver página" : "Pré-visualizar"}
             </Link>
           </DropdownMenuItem>
           {status === "published" && (
             <>
               <DropdownMenuItem asChild>
-                <Link href={`${editor}/anunciar`}>Anunciar</Link>
+                <Link href={`${editor}/anunciar`}>
+                  <HugeiconsIcon icon={Megaphone01Icon} aria-hidden="true" />
+                  Anunciar
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href={`${editor}/metricas`}>Métricas</Link>
+                <Link href={`${editor}/metricas`}>
+                  <HugeiconsIcon icon={ChartBarLineIcon} aria-hidden="true" />
+                  Métricas
+                </Link>
               </DropdownMenuItem>
               <DropdownMenuItem asChild>
-                <Link href={`${editor}/destacar`}>Destacar</Link>
+                <Link href={`${editor}/destacar`}>
+                  <HugeiconsIcon icon={StarIcon} aria-hidden="true" />
+                  Destacar
+                </Link>
               </DropdownMenuItem>
             </>
           )}
@@ -122,6 +148,7 @@ export function OwnerProjectActions({
                   setSelected(availableChange);
                 }}
               >
+                <HugeiconsIcon icon={changes[availableChange].icon} aria-hidden="true" />
                 {changes[availableChange].label}
               </DropdownMenuItem>
             </>
