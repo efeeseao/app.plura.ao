@@ -9,6 +9,8 @@ import { listFavorites } from "@/features/favorites/queries";
 import { favoritesHref, favoriteSorts, parseFavoriteParams } from "@/features/favorites/rules";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ProjectCard } from "@/features/projects/project-card";
+import { emptyRating } from "@/features/ratings/rules";
+import { projectRatings } from "@/features/ratings/store";
 import { voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { pageNumber } from "@/lib/pagination";
@@ -48,7 +50,8 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
   const params = parseFavoriteParams(search);
   const result = await listFavorites(user.id, params, pageNumber(search));
   const { items: shown, categories, available, unavailable } = result;
-  const { votes } = await voteContext(shown.map((project) => project.id));
+  const ids = shown.map((project) => project.id);
+  const [{ votes }, ratings] = await Promise.all([voteContext(ids), projectRatings(ids)]);
 
   return (
     <>
@@ -135,6 +138,7 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
                 <li key={project.id}>
                   <ProjectCard
                     project={project}
+                    rating={ratings.get(project.id) ?? emptyRating}
                     href={project.slug ? `/projectos/${project.slug}` : undefined}
                     vote={
                       <>

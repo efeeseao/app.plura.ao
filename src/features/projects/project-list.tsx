@@ -26,6 +26,8 @@ import {
   periodOptions,
 } from "@/features/projects/search";
 import { pickCard, PromotionCard } from "@/features/promotions/display";
+import { emptyRating } from "@/features/ratings/rules";
+import { projectRatings } from "@/features/ratings/store";
 import { voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
@@ -121,10 +123,11 @@ export async function ProjectList({
   // After the third project, or at the end of a shorter list.
   const promotionAfter = Math.min(projects.length, 3) - 1;
   const ids = projects.map((project) => project.id);
-  const [{ viewerId, votes }, saved, featured] = await Promise.all([
+  const [{ viewerId, votes }, saved, featured, ratings] = await Promise.all([
     voteContext(ids),
     savedAmong(ids),
     featuredAmong(ids),
+    projectRatings(ids),
   ]);
   return (
     <>
@@ -134,6 +137,7 @@ export async function ProjectList({
             <li>
               <ProjectCard
                 project={project}
+                rating={ratings.get(project.id) ?? emptyRating}
                 href={project.slug ? `/projectos/${project.slug}` : undefined}
                 aside={featured.has(project.id) ? <FeaturedMark /> : undefined}
                 vote={

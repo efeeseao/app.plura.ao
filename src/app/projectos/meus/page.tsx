@@ -27,6 +27,8 @@ import {
   type ProjectCardData,
 } from "@/features/projects/queries";
 import { MAX_DRAFTS } from "@/features/projects/schema";
+import { emptyRating, type RatingSummary } from "@/features/ratings/rules";
+import { projectRatings } from "@/features/ratings/store";
 import { pageNumber } from "@/lib/pagination";
 import { requireOnboardedUser } from "@/lib/session";
 
@@ -85,12 +87,21 @@ interface WeekNumbers {
   clicks: number;
 }
 
-function OwnProject({ project, week }: { project: ProjectCardData; week?: WeekNumbers }) {
+function OwnProject({
+  project,
+  week,
+  rating,
+}: {
+  project: ProjectCardData;
+  week?: WeekNumbers;
+  rating?: RatingSummary;
+}) {
   const name = project.name || "Projecto sem nome";
   const published = project.status === "published";
   return (
     <ProjectCard
       project={project}
+      rating={project.status === "published" ? (rating ?? emptyRating) : undefined}
       href={published && project.slug ? `/projectos/${project.slug}` : `/publicar/${project.id}`}
       aside={<StatusBadge status={project.status} size="sm" />}
     >
@@ -187,9 +198,10 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
   const projects = own.items;
   const invites = credits.items;
   const notice = typeof aviso === "string" ? notices[aviso] : undefined;
-  const weeks = await weekSummaries(
-    projects.filter((project) => project.status === "published").map((project) => project.id),
-  );
+  const publicIds = projects
+    .filter((project) => project.status === "published")
+    .map((project) => project.id);
+  const [weeks, ratings] = await Promise.all([weekSummaries(publicIds), projectRatings(publicIds)]);
 
   return (
     <>
@@ -256,7 +268,11 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
         <ul className="flex flex-col gap-4">
           {projects.map((project) => (
             <li key={project.id}>
-              <OwnProject project={project} week={weeks.get(project.id)} />
+              <OwnProject
+                project={project}
+                week={weeks.get(project.id)}
+                rating={ratings.get(project.id)}
+              />
             </li>
           ))}
         </ul>

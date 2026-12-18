@@ -6,6 +6,8 @@ import { FeaturedMark } from "@/features/featured/mark";
 import { StageBadge } from "@/features/projects/badges";
 import { labelOf, stageOptions } from "@/features/projects/options";
 import { type ProjectRowData } from "@/features/projects/queries";
+import { RatingSummaryText } from "@/features/ratings/rating-summary";
+import { emptyRating, type RatingSummary } from "@/features/ratings/rules";
 import { categoryName } from "@/lib/categories";
 import { provinces } from "@/lib/provinces";
 
@@ -29,6 +31,7 @@ export function ProjectRow({
   project,
   rank,
   vote,
+  rating = emptyRating,
   featured = false,
 }: {
   project: ProjectRowData;
@@ -37,6 +40,7 @@ export function ProjectRow({
   /** The place in a ranking, when the list is one. */
   rank?: number;
   vote?: ReactNode;
+  rating?: RatingSummary;
 }) {
   const categories = [project.mainCategory, ...project.secondaryCategories].flatMap((key) => {
     const name = key ? categoryName(key) : undefined;
@@ -82,6 +86,7 @@ export function ProjectRow({
             ))}
           </ul>
         )}
+        <RatingSummaryText {...rating} compact />
       </div>
       {(stage ?? base) && (
         <dl className="hidden shrink-0 flex-col items-end gap-1 text-sm sm:flex">

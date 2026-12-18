@@ -3,6 +3,8 @@ import { type ReactNode } from "react";
 import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
 import { StageBadge } from "@/features/projects/badges";
+import { RatingSummaryText } from "@/features/ratings/rating-summary";
+import type { RatingSummary } from "@/features/ratings/rules";
 import { categoryName } from "@/lib/categories";
 
 interface ProjectCardProps {
@@ -19,11 +21,12 @@ interface ProjectCardProps {
   aside?: ReactNode;
   /** The vote arrows, at the far side of the card. */
   vote?: ReactNode;
+  rating?: RatingSummary;
   children?: ReactNode;
 }
 
 /** A project in a list: its logo, name, one-line description, category and stage. */
-export function ProjectCard({ project, href, aside, vote, children }: ProjectCardProps) {
+export function ProjectCard({ project, href, aside, vote, rating, children }: ProjectCardProps) {
   const name = project.name || "Projecto sem nome";
   const category = project.mainCategory ? categoryName(project.mainCategory) : undefined;
 
@@ -55,6 +58,7 @@ export function ProjectCard({ project, href, aside, vote, children }: ProjectCar
             {category}
           </p>
         )}
+        {rating && <RatingSummaryText {...rating} compact />}
         {children}
       </div>
       {vote}

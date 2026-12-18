@@ -6,6 +6,8 @@ import { runningFeatured, runningFeatureOf } from "@/features/featured/queries";
 import { FEATURED_LABEL } from "@/features/featured/rules";
 import { ProjectCard } from "@/features/projects/project-card";
 import { ProjectRow } from "@/features/projects/project-row";
+import { emptyRating } from "@/features/ratings/rules";
+import { projectRatings } from "@/features/ratings/store";
 
 /** The words that mark a featured space as paid. */
 export function FeaturedTag() {
@@ -28,6 +30,7 @@ export async function FeaturedSection({
   if (featured.length === 0) {
     return null;
   }
+  const ratings = await projectRatings(featured.map(({ project }) => project.id));
   return (
     <section data-featured="home" className="rounded-2xl border border-dashed px-4 py-4 sm:px-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -44,7 +47,7 @@ export async function FeaturedSection({
       <ul className="mt-1 flex flex-col">
         {featured.map((item) => (
           <li key={item.id} data-promo-id={item.id}>
-            <ProjectRow project={item.project} />
+            <ProjectRow project={item.project} rating={ratings.get(item.project.id)} />
           </li>
         ))}
       </ul>
@@ -58,11 +61,13 @@ export async function FeaturedSlot({ category }: { category?: string }) {
   if (!item) {
     return null;
   }
+  const ratings = await projectRatings([item.project.id]);
   return (
     <aside aria-label="Projecto em destaque, patrocinado" data-featured="list">
       <div data-promo-id={item.id}>
         <ProjectCard
           project={item.project}
+          rating={ratings.get(item.project.id) ?? emptyRating}
           href={item.project.slug ? `/projectos/${item.project.slug}` : undefined}
           aside={<FeaturedTag />}
         />

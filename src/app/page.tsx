@@ -33,6 +33,8 @@ import { CarouselSlot } from "@/features/promotions/display";
 import { ClosedList } from "@/features/ranking/closed-list";
 import { ensureWeeksClosed, lastWinners } from "@/features/ranking/queries";
 import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/features/ranking/week";
+import type { RatingSummary } from "@/features/ratings/rules";
+import { projectRatings } from "@/features/ratings/store";
 import { type VoteContext, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
@@ -47,6 +49,7 @@ function ProjectSection({
   context,
   saved,
   featured,
+  ratings,
   more,
 }: {
   title: string;
@@ -59,6 +62,7 @@ function ProjectSection({
   saved: Set<string>;
   /** The projects of this list that are in the featured spaces right now. */
   featured: Set<string>;
+  ratings: ReadonlyMap<string, RatingSummary>;
   /** A link beside the title to the rest of the list. */
   more?: { href: string; label: string };
 }) {
@@ -82,6 +86,7 @@ function ProjectSection({
           <li key={project.id}>
             <ProjectRow
               project={project}
+              rating={ratings.get(project.id)}
               rank={ranked ? index + 1 : undefined}
               featured={featured.has(project.id)}
               vote={
@@ -132,11 +137,13 @@ async function Projects() {
       </section>
     );
   }
-  const [context, saved, supports, featured] = await Promise.all([
-    voteContext([...top, ...recent].map((project) => project.id)),
-    savedAmong([...top, ...recent].map((project) => project.id)),
+  const ids = [...top, ...recent].map((project) => project.id);
+  const [context, saved, supports, featured, ratings] = await Promise.all([
+    voteContext(ids),
+    savedAmong(ids),
     supportContext(announcements.map((announcement) => announcement.id)),
-    featuredAmong([...top, ...recent].map((project) => project.id)),
+    featuredAmong(ids),
+    projectRatings(ids),
   ]);
   return (
     <>
@@ -189,6 +196,7 @@ async function Projects() {
           context={context}
           saved={saved}
           featured={featured}
+          ratings={ratings}
           more={{ href: exploreHref({ ordem: "apoiados" }), label: "Ver todos por apoios" }}
         />
       )}
@@ -199,6 +207,7 @@ async function Projects() {
           context={context}
           saved={saved}
           featured={featured}
+          ratings={ratings}
           more={{ href: "/projectos", label: "Ver todos os projectos" }}
         />
       )}
