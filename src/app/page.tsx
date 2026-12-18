@@ -18,6 +18,7 @@ import { savedAmong } from "@/features/favorites/queries";
 import { FeaturedSection } from "@/features/featured/display";
 import { featuredAmong, runningFeatured } from "@/features/featured/queries";
 import { ensureFeaturesClosed } from "@/features/featured/store";
+import { publicTraffic } from "@/features/metrics/queries";
 import { labelOf, requestOptions } from "@/features/projects/options";
 import { ProjectRow } from "@/features/projects/project-row";
 import {
@@ -218,10 +219,11 @@ const sideLink =
   "flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50";
 
 async function Sidebar() {
-  const [counts, members, people] = await Promise.all([
+  const [counts, members, people, traffic] = await Promise.all([
     projectCounts(),
     memberCount(),
     firstMembers(5),
+    publicTraffic(),
   ]);
   const top = (map: Map<string, number>, take: number) =>
     [...map.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, take);
@@ -239,6 +241,12 @@ async function Sidebar() {
       label: counts.countries.size === 1 ? "país da diáspora" : "países da diáspora",
       value: counts.countries.size,
     },
+    { label: traffic.visits === 1 ? "visita à Plura" : "visitas à Plura", value: traffic.visits },
+    {
+      label:
+        traffic.countries === 1 ? "país de origem das visitas" : "países de origem das visitas",
+      value: traffic.countries,
+    },
   ];
   const requests = top(counts.requests, 6);
   const categories = top(counts.categories, 8);
@@ -250,7 +258,9 @@ async function Sidebar() {
           {stats.map((stat) => (
             <div key={stat.label} className="rounded-xl border bg-card px-3 py-2.5">
               {/* The number is read first, as it is seen. */}
-              <dd className="font-heading text-2xl font-extrabold tabular-nums">{stat.value}</dd>
+              <dd className="font-heading text-2xl font-extrabold tabular-nums">
+                {stat.value.toLocaleString("pt-PT")}
+              </dd>
               <dt className="text-xs leading-4 text-muted-foreground">{stat.label}</dt>
             </div>
           ))}

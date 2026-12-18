@@ -6,6 +6,7 @@ import { Link } from "@/components/link";
 import { SiteNav, SiteNavMenu } from "@/components/site-nav";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
+import { SiteVisitBeacon } from "@/features/metrics/beacon";
 import { Bell } from "@/features/notifications/bell";
 import { bellFor } from "@/features/notifications/queries";
 import { ensureProfile } from "@/features/profile/queries";
@@ -62,6 +63,7 @@ async function Account() {
 export function SiteHeader() {
   return (
     <>
+      <SiteVisitBeacon />
       <Suspense fallback={null}>
         <BannerSlot />
       </Suspense>

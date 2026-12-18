@@ -5,7 +5,7 @@
  */
 
 /** The day the texts last changed, as YYYY-MM-DD. */
-export const LEGAL_UPDATED = "2026-12-17";
+export const LEGAL_UPDATED = "2026-12-18";
 
 /** Where questions and requests about the terms and about personal data are sent. */
 export const LEGAL_CONTACT = "ola@plura.ao";

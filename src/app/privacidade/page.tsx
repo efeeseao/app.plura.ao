@@ -72,16 +72,22 @@ const sections: LegalSection[] = [
     body: (
       <>
         <p>
-          Contamos visitas a projectos, cliques nas suas ligações e visualizações de espaços pagos,
-          para dar números aos criadores e aos patrocinadores. Fazemo-lo sem saber quem visitou:
+          Medimos as visitas à Plura e aos projectos, os cliques nas ligações e as visualizações de
+          espaços pagos. Na página inicial mostramos o total de visitas, com uma contagem por pessoa
+          por dia, e quantos países estão representados:
         </p>
         <ul>
           <li>
             cada visitante é transformado num código que só vale para esse dia e que não permite
             chegar ao endereço IP nem à pessoa;
           </li>
-          <li>não se guarda quem clicou em quê;</li>
-          <li>robôs, a equipa e as visitas do próprio criador ficam de fora.</li>
+          <li>
+            quando o alojamento indica a localização aproximada, guardamos apenas o código do país;
+          </li>
+          <li>
+            os robôs e a equipa ficam de fora. Nas métricas de um projecto, também excluímos os seus
+            criadores.
+          </li>
         </ul>
       </>
     ),

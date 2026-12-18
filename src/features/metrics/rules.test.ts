@@ -10,6 +10,7 @@ import {
   lastDays,
   sourceLabel,
   sourceOf,
+  visitCountry,
 } from "@/features/metrics/rules";
 
 const CHROME =
@@ -127,5 +128,17 @@ describe("isInsider", () => {
     expect(isInsider({ id: "c", role: "user" }, project)).toBe(true);
     expect(isInsider({ id: "m", role: "moderator" }, project)).toBe(true);
     expect(isInsider({ id: "a", role: "admin" }, project)).toBe(true);
+  });
+});
+
+describe("visitCountry", () => {
+  it("normalizes known codes, including Angola", () => {
+    expect(visitCountry(" AO ")).toBe("ao");
+    expect(visitCountry("PT")).toBe("pt");
+  });
+
+  it("allows the visitor to be counted without a country", () => {
+    expect(visitCountry(null)).toBeNull();
+    expect(visitCountry("XX")).toBeNull();
   });
 });
