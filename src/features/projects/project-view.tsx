@@ -1,4 +1,9 @@
-import { ArrowUpRight01Icon, Calendar03Icon, Location01Icon } from "@hugeicons/core-free-icons";
+import {
+  ArrowUpRight01Icon,
+  Calendar03Icon,
+  Comment01Icon,
+  Location01Icon,
+} from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { type ReactNode } from "react";
 
@@ -23,7 +28,7 @@ import {
   sourceCodeOptions,
   stageOptions,
 } from "@/features/projects/options";
-import { type OwnProject } from "@/features/projects/queries";
+import type { OwnProject } from "@/features/projects/queries";
 import { shownBadgeOf } from "@/lib/badges";
 import { categoryName } from "@/lib/categories";
 import { provinces } from "@/lib/provinces";
@@ -112,7 +117,13 @@ const labels = (options: readonly { value: string; label: string }[], stored: st
  * The page of a project, exactly as the public sees it. The preview uses this
  * same component, so what the owner checks is what gets published.
  */
-export function ProjectView({ project }: { project: OwnProject }) {
+export function ProjectView({
+  project,
+  feedbackHref,
+}: {
+  project: OwnProject;
+  feedbackHref?: string;
+}) {
   const name = project.name || "Projecto sem nome";
   const categories = [project.mainCategory, ...project.secondaryCategories]
     .map((key) => (key ? categoryName(key) : undefined))
@@ -170,7 +181,7 @@ export function ProjectView({ project }: { project: OwnProject }) {
             ))}
           </ul>
         </div>
-        {project.mainUrl && (
+        {project.mainUrl ? (
           <Button asChild size="lg" className="h-11 shrink-0">
             {/* Written by the member: no credit to the linked site, no access to this window. */}
             <a
@@ -184,6 +195,16 @@ export function ProjectView({ project }: { project: OwnProject }) {
               <span className="sr-only"> (abre noutro separador)</span>
             </a>
           </Button>
+        ) : (
+          project.stage === "idea" &&
+          feedbackHref && (
+            <Button asChild size="lg" className="h-11 shrink-0">
+              <a href={feedbackHref}>
+                <HugeiconsIcon icon={Comment01Icon} aria-hidden="true" />
+                Dar feedback
+              </a>
+            </Button>
+          )
         )}
       </header>
 

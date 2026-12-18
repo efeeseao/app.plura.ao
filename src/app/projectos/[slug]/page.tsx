@@ -217,7 +217,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
             : "Está a ver esta página como membro da equipa: o público não a vê."}
         </p>
       )}
-      <ProjectView project={project} />
+      <ProjectView project={project} feedbackHref={published ? "#dar-feedback" : undefined} />
       {published && !isCreator && !isStaff && <MetricsBeacon projectId={project.id} />}
       {published && <Achievements awards={awards} />}
       {announcements.length > 0 && (
@@ -247,7 +247,7 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
           <h2 id="comentarios-titulo" className="font-heading text-xl font-bold tracking-tight">
             Comentários{project.commentCount > 0 && ` (${project.commentCount})`}
           </h2>
-          <div className="mt-4">
+          <div id="dar-feedback" className="mt-4 scroll-mt-24" tabIndex={-1}>
             <Comments
               projectId={project.id}
               comments={comments}
