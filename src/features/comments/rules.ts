@@ -114,3 +114,7 @@ export function recipientsOf(comment: {
   }
   return notices;
 }
+
+export function commentHref(slug: string, id: string): string {
+  return `/projectos/${slug}?comentario=${encodeURIComponent(id)}#comentario-${encodeURIComponent(id)}`;
+}
