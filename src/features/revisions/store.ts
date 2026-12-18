@@ -1,5 +1,6 @@
 import "server-only";
 
+import { checkedProjectDetails } from "@/features/projects/freshness";
 import { materialFields } from "@/features/projects/schema";
 import { searchTextOf } from "@/features/projects/search";
 import { type Changes, type MaterialValues } from "@/features/revisions/rules";
@@ -31,6 +32,7 @@ export async function applyRevision(
     data: {
       ...changes,
       searchText: searchTextOf(next),
+      ...checkedProjectDetails(),
     },
   });
   await tx.projectRevision.deleteMany({ where: { projectId: project.id } });

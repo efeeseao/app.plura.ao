@@ -12,6 +12,7 @@ import { creditInviteEmail } from "@/features/auth/emails";
 import { UNKNOWN_ERROR } from "@/features/auth/errors";
 import { limitReached } from "@/features/auth/limiter";
 import { creditAnswered, creditInvited, projectQueued } from "@/features/notifications/events";
+import { checkedProjectDetails } from "@/features/projects/freshness";
 import { linkFields, VIDEO_HOSTS } from "@/features/projects/links";
 import { canSubmit } from "@/features/projects/options";
 import { toValues } from "@/features/projects/queries";
@@ -167,16 +168,23 @@ export async function saveProject(id: string, input: unknown): Promise<SaveState
   }
   const material = new Set<string>(materialFields);
   const all = toData(parsed.data);
-  const data =
-    project.status === "published"
-      ? Object.fromEntries(Object.entries(all).filter(([field]) => !material.has(field)))
-      : all;
+  const published = project.status === "published";
+  const fields = Object.keys(all) as (keyof typeof all)[];
+  const publicFields = published ? fields.filter((field) => !material.has(field)) : fields;
+  const data = Object.fromEntries(publicFields.map((field) => [field, all[field]]));
+  const detailsChanged = publicFields.some(
+    (field) =>
+      field !== "tagLinks" && JSON.stringify(project[field]) !== JSON.stringify(all[field]),
+  );
   // What the search looks through, from the text as it will be stored.
   const searchText = searchTextOf({ ...project, ...data });
   let proposal: string | null | undefined;
   try {
-    await db().project.update({ where: { id: project.id }, data: { ...data, searchText } });
-    if (project.status === "published") {
+    await db().project.update({
+      where: { id: project.id },
+      data: { ...data, searchText, ...(published && detailsChanged && checkedProjectDetails()) },
+    });
+    if (published) {
       proposal = await saveProposal(project, materialOf(all));
     }
   } catch (error) {
@@ -195,6 +203,27 @@ export async function saveProject(id: string, input: unknown): Promise<SaveState
     console.error("Could not look for projects with the same links", error);
   }
   return { done: true, proposal, similar };
+}
+
+export async function confirmProjectDetails(id: string): Promise<FormState> {
+  const owner = await requireOnboardedUser();
+  if (typeof id !== "string" || id.length > 64) {
+    return { error: "Este projecto não existe ou não é seu." };
+  }
+  try {
+    const updated = await db().project.updateMany({
+      where: { id, ownerId: owner.id, status: "published" },
+      data: checkedProjectDetails(),
+    });
+    if (updated.count === 0) {
+      return { error: "Este projecto não está publicado ou não é seu." };
+    }
+  } catch (error) {
+    console.error("Could not confirm the project details", error);
+    return { error: UNKNOWN_ERROR };
+  }
+  refresh();
+  return { done: true };
 }
 
 export interface SubmitState extends FormState {
@@ -241,7 +270,7 @@ export async function submitProject(id: string): Promise<SubmitState> {
     reviewNote: null,
     searchText: searchTextOf(project),
     // Without review the project goes public now. Its first date is never moved.
-    ...(!waits && { publishedAt: project.publishedAt ?? now }),
+    ...(!waits && { publishedAt: project.publishedAt ?? now, ...checkedProjectDetails(now) }),
   };
   try {
     if (project.slug) {

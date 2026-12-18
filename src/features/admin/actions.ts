@@ -21,6 +21,7 @@ import {
   projectBadgeEarned,
   teamDecided,
 } from "@/features/notifications/events";
+import { checkedProjectDetails } from "@/features/projects/freshness";
 import { endOfDay, startOfDay } from "@/features/promotions/rules";
 import { awardPioneers } from "@/features/ranking/store";
 import { monthKeyOf } from "@/features/ranking/week";
@@ -142,7 +143,10 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
           status: outcome.status,
           reviewNote: given.reason ?? null,
           // The first approval dates the project. A later one never moves it.
-          ...(decision === "approve" && { publishedAt: found.publishedAt ?? new Date() }),
+          ...(decision === "approve" && {
+            publishedAt: found.publishedAt ?? new Date(),
+            ...checkedProjectDetails(),
+          }),
         },
       });
       await record(tx, actor, {

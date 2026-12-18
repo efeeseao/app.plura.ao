@@ -1,6 +1,7 @@
 import {
   ArrowUp01Icon,
   Award01Icon,
+  Clock01Icon,
   Comment01Icon,
   Flag01Icon,
   Megaphone01Icon,
@@ -23,6 +24,7 @@ const looks: Record<NotificationKind, { icon: typeof Comment01Icon; tint: string
   report: { icon: Flag01Icon, tint: "bg-coral/20" },
   badge: { icon: Award01Icon, tint: "bg-lime/50" },
   announcement: { icon: Megaphone01Icon, tint: "bg-sky-400/20" },
+  "project-reminder": { icon: Clock01Icon, tint: "bg-amber-400/20" },
 };
 
 /** The round mark beside a notification, by what it is about. */

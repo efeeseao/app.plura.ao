@@ -3,6 +3,8 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ConfirmDetailsForm } from "@/features/projects/confirm-details-form";
+import { projectNeedsReview } from "@/features/projects/freshness";
 import { linkFields } from "@/features/projects/links";
 import { statusLabel } from "@/features/projects/options";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
@@ -54,6 +56,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
           </p>
         )}
       </div>
+      {projectNeedsReview(project, new Date()) && <ConfirmDetailsForm projectId={project.id} />}
       <ProjectEditor
         projectId={project.id}
         status={project.status}
