@@ -37,10 +37,14 @@ async function Content() {
 export default function Page() {
   return (
     <ProjectShell narrow>
-      <h1 className="mb-5 font-heading text-3xl font-extrabold tracking-tight">Notificações</h1>
-      <Suspense fallback={<ProjectFallback />}>
-        <Content />
-      </Suspense>
+      <div className="mx-auto w-full max-w-2xl">
+        <h1 className="mb-6 text-center font-heading text-3xl font-extrabold text-balance">
+          Notificações
+        </h1>
+        <Suspense fallback={<ProjectFallback />}>
+          <Content />
+        </Suspense>
+      </div>
     </ProjectShell>
   );
 }

@@ -739,7 +739,6 @@ export async function setUserBadge(_: AdminState, form: FormData): Promise<Admin
   if (!id || !badge) {
     return { error: FAILED };
   }
-  let told: string | undefined;
   const state = await run("change a person's badge", async () => {
     return db().$transaction(async (tx): Promise<AdminState> => {
       const person = await tx.user.findUnique({
@@ -747,7 +746,7 @@ export async function setUserBadge(_: AdminState, form: FormData): Promise<Admin
         select: {
           name: true,
           bannedAt: true,
-          profile: { select: { username: true, shownBadge: true } },
+          profile: { select: { shownBadge: true } },
           badges: { where: { badgeKey: badge.key }, select: { id: true } },
         },
       });
@@ -771,20 +770,19 @@ export async function setUserBadge(_: AdminState, form: FormData): Promise<Admin
         targetLabel: person.name,
         reason: badge.name,
       });
-      told = person.profile ? `/@${person.profile.username}` : "/definicoes/perfil";
       return {
         done: grant ? `Distintivo ${badge.name} atribuído.` : `Distintivo ${badge.name} retirado.`,
       };
     }, patientTransaction);
   });
-  if (state.done && told) {
+  if (state.done) {
     try {
       await teamDecided(
         id,
         grant
           ? `A equipa da Plura atribuiu-lhe o distintivo ${badge.name}.`
           : `A equipa da Plura retirou-lhe o distintivo ${badge.name}.`,
-        told,
+        "/definicoes/perfil",
       );
     } catch (error) {
       console.error("Could not tell the person about the badge", error);
