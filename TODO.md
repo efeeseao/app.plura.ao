@@ -201,6 +201,9 @@ download is in the audit log.
 
 Smaller items from the business document:
 
+- [x] **Algorithmic feed.** The "Para si" sort suggests published projects
+      from the categories a member has saved or supported. Falls back to the
+      latest projects when there is no history.
 - [x] **Public numbers on the home page.** Show visits counted once per
       visitor per day and the number of known countries of origin.
 - [x] **Synonyms in search.** Match app and aplicação, and IA and inteligência
@@ -219,5 +222,5 @@ Smaller items from the business document:
 
 ## Decided against, for now
 
-So that nobody builds them by mistake: private chat, an algorithmic feed,
-star ratings, a forum, payments inside the platform, a public API.
+So that nobody builds them by mistake: private chat, star ratings, a forum,
+payments inside the platform, a public API.
