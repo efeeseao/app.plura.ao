@@ -99,6 +99,42 @@ describe("exploreWhere", () => {
     ]);
   });
 
+  it.each(["app", "Aplicações"])("searches both names for %s", (q) => {
+    expect(exploreWhere({ q }, now).AND).toEqual([
+      {
+        OR: [" app ", " apps ", " aplicacao ", " aplicacoes "].map((contains) => ({
+          searchText: { contains },
+        })),
+      },
+    ]);
+  });
+
+  it.each(["IA", "Inteligência Artificial"])(
+    "requires other words while matching the full synonym %s",
+    (term) => {
+      expect(exploreWhere({ q: `Saúde ${term}` }, now).AND).toEqual([
+        { searchText: { contains: "saude" } },
+        {
+          OR: [
+            { searchText: { contains: " ia " } },
+            { searchText: { contains: " inteligencia artificial " } },
+          ],
+        },
+      ]);
+    },
+  );
+
+  it("delimits acronyms even next to punctuation", () => {
+    const text = searchTextOf({
+      name: "IA: Teste",
+      tagline: "Tecnologia agrícola",
+      description: "Uma aplicação.",
+      mainCategory: null,
+      secondaryCategories: [],
+    });
+    expect(text).toBe(" ia teste tecnologia agricola uma aplicacao ");
+  });
+
   it("finds a category whether it is the main or a secondary one", () => {
     expect(exploreWhere({ categoria: "health" }, now).AND).toEqual([
       { OR: [{ mainCategory: "health" }, { secondaryCategories: { has: "health" } }] },

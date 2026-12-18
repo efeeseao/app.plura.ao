@@ -14,6 +14,17 @@ export function normalizeText(value: string): string {
   return value.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
 }
 
+const synonyms = [
+  ["app", "apps", "aplicacao", "aplicacoes"],
+  ["ia", "inteligencia artificial"],
+] as const satisfies readonly (readonly string[])[];
+
+function searchTokens(value: string): string {
+  return normalizeText(value)
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
 /**
  * What a search looks through for one project. The category names are in it,
  * so a search for "pagamentos" finds a project that only picked the category.
@@ -28,17 +39,18 @@ export function searchTextOf(project: {
   const categories = [project.mainCategory, ...project.secondaryCategories].map((key) =>
     key ? (categoryName(key) ?? "") : "",
   );
-  return normalizeText(
+  const text = searchTokens(
     [project.name, project.tagline, ...categories, project.description].join(" "),
   ).slice(0, 8000);
+  return ` ${text} `;
 }
 
 /** The words of a search, each of which a project must contain. A few short words at most. */
 export function searchWords(query: string | undefined): string[] {
-  return normalizeText(query ?? "")
-    .split(" ")
-    .filter((word) => word.length > 0)
-    .slice(0, MAX_WORDS);
+  return (searchTokens(query ?? "").match(/\binteligencia artificial\b|[^ ]+/g) ?? []).slice(
+    0,
+    MAX_WORDS,
+  );
 }
 
 export const sortOptions = [
@@ -139,7 +151,12 @@ export function exploreWhere(params: ExploreParams, now: Date) {
   return {
     status: "published",
     AND: [
-      ...searchWords(params.q).map((word) => ({ searchText: { contains: word } })),
+      ...searchWords(params.q).map((word) => {
+        const alternatives = synonyms.find((group) => group.some((term) => term === word));
+        return alternatives
+          ? { OR: alternatives.map((term) => ({ searchText: { contains: ` ${term} ` } })) }
+          : { searchText: { contains: word } };
+      }),
       ...(params.categoria
         ? [
             {
