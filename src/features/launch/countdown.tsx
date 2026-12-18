@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
+import { useTranslations } from "@/features/i18n/use-translations";
 import { countdownParts } from "@/features/launch/rules";
 
 const units = [
@@ -18,6 +19,8 @@ const units = [
  * again, and by then it is open.
  */
 export function Countdown({ until, label }: { until: string; label: string }) {
+  const t = useTranslations();
+
   const router = useRouter();
   const target = new Date(until).getTime();
   const [now, setNow] = useState<number | null>(null);
@@ -53,7 +56,11 @@ export function Countdown({ until, label }: { until: string; label: string }) {
   return (
     <div data-countdown>
       {/* Read out as one sentence, and only when it is asked for: not every second. */}
-      <p className="sr-only">Abre a {label}, hora de Luanda.</p>
+      <p className="sr-only">
+        {t("Abre a ")}
+        {label}
+        {t(", hora de Luanda.")}
+      </p>
       <ol aria-hidden="true" className="grid grid-cols-4 gap-2 sm:gap-3">
         {units.map((unit) => {
           const value = parts?.[unit.key];
@@ -72,7 +79,7 @@ export function Countdown({ until, label }: { until: string; label: string }) {
           );
         })}
       </ol>
-      {over && <p className="mt-3 text-sm font-medium">A abrir…</p>}
+      {over && <p className="mt-3 text-sm font-medium">{t("A abrir…")}</p>}
     </div>
   );
 }

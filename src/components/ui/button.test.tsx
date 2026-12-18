@@ -54,11 +54,14 @@ describe("Button", () => {
   it("renders as the child element with asChild, keeping it a link", () => {
     render(
       <Button asChild>
-        <a href="/entrar">Entrar</a>
+        <a href="https://example.test/entrar">Entrar</a>
       </Button>,
     );
 
-    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute("href", "/entrar");
+    expect(screen.getByRole("link", { name: "Entrar" })).toHaveAttribute(
+      "href",
+      "https://example.test/entrar",
+    );
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
   });
 });

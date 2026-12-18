@@ -72,14 +72,10 @@ const nextConfig: NextConfig = {
   },
   // Do not announce which framework serves the site.
   poweredByHeader: false,
-  // The public address of a profile is /@username. A folder cannot start
-  // with "@" (it means something else to the router), so it lives at /u.
-  rewrites() {
-    return Promise.resolve([{ source: "/@:username", destination: "/u/:username" }]);
-  },
   redirects() {
     return Promise.resolve([
       { source: "/u/:username", destination: "/@:username", permanent: true },
+      { source: "/en/u/:username", destination: "/en/@:username", permanent: true },
     ]);
   },
   headers() {

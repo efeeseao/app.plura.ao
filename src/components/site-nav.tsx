@@ -11,6 +11,7 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useTranslations } from "@/features/i18n/use-translations";
 
 /** The ways around the site, in the order the header shows them. */
 export const siteNav = [
@@ -26,13 +27,15 @@ const linkClass =
 
 /** The links in a row, for a screen wide enough to hold them beside the search and the account. */
 export function SiteNav() {
+  const t = useTranslations();
+
   return (
-    <nav aria-label="Principal" className="hidden lg:block">
+    <nav aria-label={t("Principal")} className="hidden lg:block">
       <ul className="flex gap-5 text-sm font-medium">
         {siteNav.map((item) => (
           <li key={item.href}>
             <Link href={item.href} className={linkClass}>
-              {item.label}
+              {t(item.label)}
             </Link>
           </li>
         ))}
@@ -46,6 +49,8 @@ export function SiteNav() {
  * row of them would push the account off the screen.
  */
 export function SiteNavMenu() {
+  const t = useTranslations();
+
   return (
     <div className="lg:hidden">
       <DropdownMenu>
@@ -62,10 +67,10 @@ export function SiteNavMenu() {
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="min-w-48">
-          <nav aria-label="Principal">
+          <nav aria-label={t("Principal")}>
             {siteNav.map((item) => (
               <DropdownMenuItem key={item.href} asChild className="py-2 text-base">
-                <Link href={item.href}>{item.label}</Link>
+                <Link href={item.href}>{t(item.label)}</Link>
               </DropdownMenuItem>
             ))}
           </nav>

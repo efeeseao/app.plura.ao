@@ -1,6 +1,7 @@
 import { type NextRequest, NextResponse } from "next/server";
 
 import { maintenanceIsOn } from "@/features/admin/settings";
+import { isPublicPath, type Locale, localizedHref, splitLocale } from "@/features/i18n/locale";
 import { isBeforeLaunch } from "@/features/launch/rules";
 import { hasEarlyAccess, launchDate } from "@/features/launch/settings";
 import { auth } from "@/lib/auth";
@@ -76,21 +77,29 @@ async function visitor(request: NextRequest): Promise<{ staff: boolean; invited:
 }
 
 /** The maintenance notice, with a 503 so that search engines come back later. */
-async function maintenance(request: NextRequest): Promise<NextResponse> {
+async function maintenance(request: NextRequest, locale: Locale): Promise<NextResponse> {
   const headers = { "Retry-After": "600", "Cache-Control": "no-store" };
-  const plain = new NextResponse("A Plura está em manutenção. Tente daqui a pouco.", {
-    status: 503,
-    headers,
-  });
+  const plain = new NextResponse(
+    locale === "en"
+      ? "Plura is under maintenance. Please try again shortly."
+      : "A Plura está em manutenção. Tente daqui a pouco.",
+    {
+      status: 503,
+      headers,
+    },
+  );
   if (request.method !== "GET" && request.method !== "HEAD") {
     return plain;
   }
   // A rewrite cannot carry a status of its own, so the notice is fetched and
   // sent with the 503.
   try {
-    const notice = await fetch(new URL("/manutencao", request.nextUrl.origin), {
-      cache: "no-store",
-    });
+    const notice = await fetch(
+      new URL(localizedHref("/manutencao", locale), request.nextUrl.origin),
+      {
+        cache: "no-store",
+      },
+    );
     if (notice.ok) {
       return new NextResponse(await notice.text(), {
         status: 503,
@@ -111,34 +120,56 @@ async function maintenance(request: NextRequest): Promise<NextResponse> {
  */
 export async function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (within(pathname, OPEN)) {
-    return NextResponse.next();
+  const { locale, path, prefixed } = splitLocale(pathname);
+  const publicPage = isPublicPath(path);
+  function continueRequest() {
+    if (!publicPage) {
+      return NextResponse.next();
+    }
+    const target = request.nextUrl.clone();
+    if (prefixed && locale === "pt") {
+      target.pathname = path;
+      return NextResponse.redirect(target, 308);
+    }
+    const internal = path.startsWith("/@") ? `/u/${path.slice(2)}` : path;
+    target.pathname = `/${locale}${internal === "/" ? "" : internal}`;
+    return target.pathname === pathname ? NextResponse.next() : NextResponse.rewrite(target);
+  }
+  const gatePath = publicPage ? path : pathname;
+  if (within(gatePath, OPEN)) {
+    return continueRequest();
   }
   const state = await gate();
   const beforeLaunch =
-    isBeforeLaunch(state.launch, new Date()) && !within(pathname, OPEN_BEFORE_LAUNCH);
+    isBeforeLaunch(state.launch, new Date()) && !within(gatePath, OPEN_BEFORE_LAUNCH);
   if (!state.maintenance && !beforeLaunch) {
-    return NextResponse.next();
+    return continueRequest();
   }
   const who = await visitor(request);
   if (who.staff) {
-    return NextResponse.next();
+    return continueRequest();
   }
   // Maintenance closes the site to the invited too: only the team works on it then.
   if (state.maintenance) {
-    return maintenance(request);
+    return maintenance(request, locale);
   }
   if (who.invited) {
-    return NextResponse.next();
+    return continueRequest();
   }
   if (request.method !== "GET" && request.method !== "HEAD") {
-    return new NextResponse("A Plura ainda não abriu.", {
-      status: 503,
-      headers: { "Cache-Control": "no-store" },
-    });
+    return new NextResponse(
+      locale === "en" ? "Plura has not launched yet." : "A Plura ainda não abriu.",
+      {
+        status: 503,
+        headers: { "Cache-Control": "no-store" },
+      },
+    );
   }
   // Temporary, and never remembered: on the day, the same address shows the site.
-  const response = NextResponse.redirect(new URL("/em-breve", request.nextUrl.origin), 307);
+  const response = NextResponse.redirect(
+    new URL(localizedHref("/em-breve", locale), request.nextUrl.origin),
+    307,
+  );
   response.headers.set("Cache-Control", "no-store");
   return response;
 }

@@ -6,6 +6,8 @@ import { Link } from "@/components/link";
 import { SiteNav, SiteNavMenu } from "@/components/site-nav";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
+import { LanguageSwitch } from "@/features/i18n/language-switch";
+import { getTranslations } from "@/features/i18n/server";
 import { SiteVisitBeacon } from "@/features/metrics/beacon";
 import { Bell } from "@/features/notifications/bell";
 import { bellFor } from "@/features/notifications/queries";
@@ -17,11 +19,13 @@ import { ThemeToggle } from "@/features/theme/theme-toggle";
 import { getCurrentUser } from "@/lib/session";
 
 async function Account() {
+  const t = await getTranslations();
+
   const user = await getCurrentUser();
   if (!user) {
     return (
       <Button asChild variant="outline">
-        <Link href="/entrar">Entrar</Link>
+        <Link href="/entrar">{t("Entrar")}</Link>
       </Button>
     );
   }
@@ -29,7 +33,8 @@ async function Account() {
     return (
       <Button asChild variant="outline">
         <Link href="/boas-vindas">
-          Concluir<span className="hidden sm:inline"> o registo</span>
+          {t("Concluir")}
+          <span className="hidden sm:inline">{t(" o registo")}</span>
         </Link>
       </Button>
     );
@@ -46,9 +51,9 @@ async function Account() {
           same link is in the account menu, and the room goes to the bell and the avatar. */}
       <Button asChild className="hidden sm:inline-flex">
         {staff ? (
-          <Link href="/admin">Administração</Link>
+          <Link href="/admin">{t("Administração")}</Link>
         ) : (
-          <Link href="/projectos/meus">Publicar</Link>
+          <Link href="/projectos/meus">{t("Publicar")}</Link>
         )}
       </Button>
       <Bell unread={bell.unread} latest={bell.latest} />
@@ -80,6 +85,9 @@ export function SiteHeader() {
           </div>
           <HeaderSearch className="hidden max-w-xs flex-1 md:block" />
           <div className="flex min-w-0 items-center gap-1 sm:gap-1.5">
+            <Suspense fallback={null}>
+              <LanguageSwitch />
+            </Suspense>
             <ThemeToggle />
             <Suspense
               fallback={

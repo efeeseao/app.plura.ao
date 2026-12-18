@@ -1,14 +1,16 @@
 import { isReadable } from "@/features/comments/rules";
+import { formatLocale, type Locale } from "@/features/i18n/locale";
 import { type BadgeKey, shownBadgeOf } from "@/lib/badges";
 import { db } from "@/lib/db";
 import { LIST_PAGE_SIZE, paginate } from "@/lib/pagination";
 
-const fullDate = new Intl.DateTimeFormat("pt-PT", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Africa/Luanda",
-});
+const fullDate = (locale: Locale) =>
+  new Intl.DateTimeFormat(formatLocale(locale), {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "Africa/Luanda",
+  });
 
 const commentSelect = {
   id: true,
@@ -65,7 +67,9 @@ export async function listComments(
   creatorIds: string[],
   page: number,
   targetId?: string,
+  locale: Locale = "pt",
 ) {
+  const date = fullDate(locale);
   const table = db().projectComment;
   const readable = { status: "visible", deletedAt: null };
   const where = { projectId, parentId: null, OR: [readable, { replies: { some: readable } }] };
@@ -150,7 +154,7 @@ export async function listComments(
             }
           : null,
       byCreator: readable && row.authorId !== null && creatorIds.includes(row.authorId),
-      when: fullDate.format(row.createdAt),
+      when: date.format(row.createdAt),
       edited: readable && row.editedAt !== null,
       score: readable ? row.score : 0,
       voted: voted.has(row.id),
@@ -169,7 +173,8 @@ export async function listComments(
 }
 
 /** What someone wrote most recently on published projects, for their profile. */
-export async function recentCommentsOf(userId: string, page: number) {
+export async function recentCommentsOf(userId: string, page: number, locale: Locale = "pt") {
+  const date = fullDate(locale);
   const table = db().projectComment;
   const where = {
     authorId: userId,
@@ -198,7 +203,7 @@ export async function recentCommentsOf(userId: string, page: number) {
     items: result.items.map((row) => ({
       id: row.id,
       body: row.body,
-      when: fullDate.format(row.createdAt),
+      when: date.format(row.createdAt),
       project: row.project.name,
       slug: row.project.slug ?? "",
     })),
