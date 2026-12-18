@@ -7,6 +7,7 @@ import { FlashToast } from "@/components/flash-toast";
 import { FormButton } from "@/components/form-button";
 import { Link } from "@/components/link";
 import { ListPagination } from "@/components/list-pagination";
+import { Loading, Skeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
 import { weekSummaries } from "@/features/metrics/queries";
 import { countLabel } from "@/features/metrics/rules";
@@ -19,7 +20,7 @@ import {
 } from "@/features/projects/actions";
 import { StatusBadge } from "@/features/projects/badges";
 import { canSubmit } from "@/features/projects/options";
-import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { ProjectShell } from "@/features/projects/page-shell";
 import { ProjectCard } from "@/features/projects/project-card";
 import {
   listOwnProjects,
@@ -36,6 +37,8 @@ export const metadata: Metadata = {
   title: "Os meus projectos · Plura",
   robots: { index: false, follow: false },
 };
+
+const cardGrid = "grid gap-4 @lg:grid-cols-2 @3xl:grid-cols-3 @4xl:grid-cols-4 [&>li]:min-w-0";
 
 const notices: Record<string, string> = {
   enviado:
@@ -205,15 +208,24 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="font-heading text-3xl font-extrabold tracking-tight">Os meus projectos</h1>
-        <form action={createProject}>
-          <FormButton size="lg" className="h-11">
-            <HugeiconsIcon icon={Add01Icon} />
-            Publicar projecto
-          </FormButton>
-        </form>
-      </div>
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          <ListPagination
+            path="/projectos/meus"
+            params={params}
+            pagination={own}
+            label="Páginas dos meus projectos"
+            className="mt-0"
+          />
+          <form action={createProject}>
+            <FormButton size="lg" className="h-11">
+              <HugeiconsIcon icon={Add01Icon} />
+              Publicar projecto
+            </FormButton>
+          </form>
+        </div>
+      </header>
 
       {notice && <FlashToast message={notice} tone={aviso === "rascunhos" ? "error" : "success"} />}
 
@@ -265,32 +277,51 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
           </p>
         </div>
       ) : (
-        <ul className="flex flex-col gap-4">
-          {projects.map((project) => (
-            <li key={project.id}>
-              <OwnProject
-                project={project}
-                week={weeks.get(project.id)}
-                rating={ratings.get(project.id)}
-              />
-            </li>
-          ))}
-        </ul>
+        <div className="@container">
+          <ul className={cardGrid}>
+            {projects.map((project) => (
+              <li key={project.id}>
+                <OwnProject
+                  project={project}
+                  week={weeks.get(project.id)}
+                  rating={ratings.get(project.id)}
+                />
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
-      <ListPagination
-        path="/projectos/meus"
-        params={params}
-        pagination={own}
-        label="Páginas dos meus projectos"
-      />
     </>
+  );
+}
+
+function OwnProjectsFallback() {
+  return (
+    <Loading className="@container flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <Skeleton className="h-9 w-64 max-w-full" />
+        <Skeleton className="h-11 w-40" />
+      </div>
+      <div className={cardGrid}>
+        {Array.from({ length: 4 }, (_, index) => (
+          <div key={index} className="flex flex-col gap-3 rounded-2xl border bg-card p-4">
+            <div className="flex items-center gap-2">
+              <Skeleton className="size-10 shrink-0 rounded-xl" />
+              <Skeleton className="h-5 w-3/5" />
+            </div>
+            <Skeleton className="h-4 w-2/3" />
+            <Skeleton className="h-8 w-full" />
+          </div>
+        ))}
+      </div>
+    </Loading>
   );
 }
 
 export default function Page({ searchParams }: PageProps<"/projectos/meus">) {
   return (
-    <ProjectShell narrow>
-      <Suspense fallback={<ProjectFallback />}>
+    <ProjectShell>
+      <Suspense fallback={<OwnProjectsFallback />}>
         <Content searchParams={searchParams} />
       </Suspense>
     </ProjectShell>

@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { pageHref, type SearchParams } from "@/lib/pagination";
+import { cn } from "@/lib/utils";
 
 export function PaginationBar({
   page,
@@ -12,12 +13,14 @@ export function PaginationBar({
   label,
   previous,
   next,
+  className,
 }: {
   page: number;
   pages: number;
   label: string;
   previous?: ReactNode;
   next?: ReactNode;
+  className?: string;
 }) {
   if (pages <= 1) {
     return null;
@@ -25,7 +28,7 @@ export function PaginationBar({
   return (
     <nav
       aria-label={label}
-      className="mt-5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1"
+      className={cn("mt-5 flex flex-wrap items-center justify-between gap-x-2 gap-y-1", className)}
     >
       <div>{previous}</div>
       <p className="order-last w-full text-center text-sm text-muted-foreground tabular-nums min-[25rem]:order-none min-[25rem]:w-auto">
@@ -44,6 +47,7 @@ export function ListPagination({
   anchor,
   label = "Páginas",
   replace,
+  className,
 }: {
   path: string;
   params: SearchParams;
@@ -52,6 +56,7 @@ export function ListPagination({
   anchor?: string;
   label?: string;
   replace?: boolean;
+  className?: string;
 }) {
   const { page, pages } = pagination;
   return (
@@ -59,6 +64,7 @@ export function ListPagination({
       page={page}
       pages={pages}
       label={label}
+      className={className}
       previous={
         page > 1 && (
           <Button asChild variant="outline" size="sm">
