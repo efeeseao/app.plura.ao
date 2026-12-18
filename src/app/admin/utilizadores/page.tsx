@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { AdminActionMenu } from "@/features/admin/action-menu";
 import {
   banUser,
   setUserBadge,
@@ -12,11 +13,9 @@ import { DecisionForm } from "@/features/admin/decision-form";
 import { adminUsers } from "@/features/admin/queries";
 import { roleLabel, roleOptions } from "@/features/admin/rules";
 import {
-  Actions,
   AdminFallback,
   AdminHeading,
   Empty,
-  Fold,
   formatDateTime,
   Panel,
   SearchForm,
@@ -93,84 +92,121 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                     </p>
                   )}
                   {!self && !banned && (
-                    <Actions>
-                      <DecisionForm
-                        action={setUserTrusted}
-                        fields={{ id: user.id, trusted: user.trusted ? "false" : "true" }}
-                        label={
-                          user.trusted
-                            ? "Retirar a marca de criador de confiança"
-                            : "Marcar como criador de confiança"
-                        }
-                      />
-                      <Fold summary="Distintivos">
-                        <div className="flex flex-col gap-2">
-                          {manualBadges.map((badge) => {
-                            const has = user.badges.some((held) => held.badgeKey === badge.key);
-                            return (
+                    <div className="mt-4 border-t pt-4">
+                      <AdminActionMenu
+                        name={user.name}
+                        actions={[
+                          {
+                            label: user.trusted
+                              ? "Retirar a marca de criador de confiança"
+                              : "Marcar como criador de confiança",
+                            description: user.trusted
+                              ? `Os novos projectos de ${user.name} voltam a seguir as regras gerais de revisão.`
+                              : `Os novos projectos de ${user.name} passam a ser publicados sem revisão prévia.`,
+                            content: (
                               <DecisionForm
-                                key={badge.key}
-                                action={setUserBadge}
-                                fields={{
-                                  id: user.id,
-                                  badge: badge.key,
-                                  grant: has ? "false" : "true",
-                                }}
+                                action={setUserTrusted}
+                                fields={{ id: user.id, trusted: user.trusted ? "false" : "true" }}
                                 label={
-                                  has
-                                    ? `Retirar o distintivo ${badge.name}`
-                                    : `Atribuir o distintivo ${badge.name}`
+                                  user.trusted
+                                    ? "Retirar a marca"
+                                    : "Marcar como criador de confiança"
                                 }
                               />
-                            );
-                          })}
-                        </div>
-                      </Fold>
-                      <Fold summary="Mudar o papel">
-                        <div className="flex flex-col gap-2">
-                          {roleOptions
-                            .filter((option) => option.value !== user.role)
-                            .map((option) => (
+                            ),
+                          },
+                          {
+                            label: "Distintivos",
+                            description: `Gerir os distintivos atribuídos pela equipa a ${user.name}.`,
+                            content: (
+                              <div className="flex flex-col gap-2">
+                                {manualBadges.map((badge) => {
+                                  const has = user.badges.some(
+                                    (held) => held.badgeKey === badge.key,
+                                  );
+                                  return (
+                                    <DecisionForm
+                                      key={badge.key}
+                                      action={setUserBadge}
+                                      fields={{
+                                        id: user.id,
+                                        badge: badge.key,
+                                        grant: has ? "false" : "true",
+                                      }}
+                                      label={
+                                        has
+                                          ? `Retirar o distintivo ${badge.name}`
+                                          : `Atribuir o distintivo ${badge.name}`
+                                      }
+                                    />
+                                  );
+                                })}
+                              </div>
+                            ),
+                          },
+                          {
+                            label: "Mudar o papel",
+                            description: `Escolha o papel de ${user.name} na Plura.`,
+                            content: (
+                              <div className="flex flex-col gap-2">
+                                {roleOptions
+                                  .filter((option) => option.value !== user.role)
+                                  .map((option) => (
+                                    <DecisionForm
+                                      key={option.value}
+                                      action={setUserRole}
+                                      fields={{ id: user.id, role: option.value }}
+                                      label={`Passar a ${option.label}`}
+                                    />
+                                  ))}
+                              </div>
+                            ),
+                          },
+                          user.hiddenAt
+                            ? {
+                                label: "Repor a conta",
+                                description: `O perfil de ${user.name} volta a ficar visível ao público.`,
+                                content: (
+                                  <DecisionForm
+                                    action={setUserHidden}
+                                    fields={{ id: user.id, hidden: "false" }}
+                                    label="Repor a conta"
+                                  />
+                                ),
+                              }
+                            : {
+                                label: "Ocultar a conta",
+                                description: `O perfil e o conteúdo de ${user.name} deixam de estar visíveis ao público.`,
+                                destructive: true,
+                                content: (
+                                  <DecisionForm
+                                    action={setUserHidden}
+                                    fields={{ id: user.id, hidden: "true" }}
+                                    label="Ocultar a conta"
+                                    reason="Motivo para ocultar a conta"
+                                    variant="destructive"
+                                  />
+                                ),
+                              },
+                          {
+                            label: "Banir a conta",
+                            description: `${user.name} perde o acesso à conta e todas as suas sessões terminam. A interface não permite reverter o banimento.`,
+                            destructive: true,
+                            irreversible: true,
+                            content: (
                               <DecisionForm
-                                key={option.value}
-                                action={setUserRole}
-                                fields={{ id: user.id, role: option.value }}
-                                label={`Passar a ${option.label}`}
+                                action={banUser}
+                                fields={{ id: user.id }}
+                                label="Banir a conta"
+                                reason="Motivo para banir a conta"
+                                confirmWord="BANIR"
+                                variant="destructive"
                               />
-                            ))}
-                        </div>
-                      </Fold>
-                      {user.hiddenAt ? (
-                        <DecisionForm
-                          action={setUserHidden}
-                          fields={{ id: user.id, hidden: "false" }}
-                          label="Repor a conta"
-                        />
-                      ) : (
-                        <Fold summary="Ocultar a conta">
-                          <DecisionForm
-                            action={setUserHidden}
-                            fields={{ id: user.id, hidden: "true" }}
-                            label="Ocultar"
-                            reason="Porque é ocultada"
-                          />
-                        </Fold>
-                      )}
-                      <Fold summary="Banir a conta" danger>
-                        <p className="mb-3 text-sm text-muted-foreground">
-                          A conta deixa de poder entrar e todas as sessões terminam. Não há forma de
-                          desfazer isto pela interface.
-                        </p>
-                        <DecisionForm
-                          action={banUser}
-                          fields={{ id: user.id }}
-                          label="Banir"
-                          reason="Porque é banida"
-                          confirmWord="BANIR"
-                          variant="destructive"
-                        />
-                      </Fold>
-                    </Actions>
+                            ),
+                          },
+                        ]}
+                      />
+                    </div>
                   )}
                 </Panel>
               </li>
