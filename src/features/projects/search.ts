@@ -55,6 +55,7 @@ export function searchWords(query: string | undefined): string[] {
 
 export const sortOptions = [
   { value: "recentes", label: "Mais recentes" },
+  { value: "para-si", label: "Para si" },
   { value: "apoiados", label: "Mais apoiados" },
   { value: "antigos", label: "Mais antigos" },
   { value: "nome", label: "Nome (A a Z)" },

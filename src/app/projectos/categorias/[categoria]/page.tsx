@@ -7,7 +7,7 @@ import { Link } from "@/components/link";
 import { Button } from "@/components/ui/button";
 import { FeaturedSlot } from "@/features/featured/display";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
-import { countLabel, ProjectList } from "@/features/projects/project-list";
+import { countLabel, ProjectList, RecommendationNote } from "@/features/projects/project-list";
 import { searchProjects } from "@/features/projects/queries";
 import { exploreHref, parseExploreParams } from "@/features/projects/search";
 import { CategorySponsors } from "@/features/promotions/display";
@@ -59,7 +59,11 @@ async function Category({ params, searchParams }: Props) {
   // Only the page and the order are read from the address here: the category is the filter.
   const { pagina, ordem } = parseExploreParams(await searchParams);
   const base = `/projectos/categorias/${categoria}`;
-  const { total, projects, page, pages } = await searchProjects({ categoria, pagina, ordem });
+  const { total, projects, page, pages, recommendation } = await searchProjects({
+    categoria,
+    pagina,
+    ordem,
+  });
 
   const others = group?.categories.filter((category) => category.key !== categoria) ?? [];
 
@@ -111,6 +115,7 @@ async function Category({ params, searchParams }: Props) {
           <p className="mt-3 flex gap-2 text-sm font-medium">
             {[
               { label: "Mais recentes", value: undefined },
+              { label: "Para si", value: "para-si" },
               { label: "Mais apoiados", value: "apoiados" },
             ].map((order) => (
               <Link
@@ -124,6 +129,7 @@ async function Category({ params, searchParams }: Props) {
             ))}
           </p>
         )}
+        {ordem === "para-si" && <RecommendationNote personal={recommendation === "personal"} />}
       </div>
       <Suspense fallback={null}>
         <FeaturedSlot category={categoria} />

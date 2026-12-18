@@ -178,3 +178,13 @@ export async function ProjectList({
 export function countLabel(total: number): string {
   return total === 1 ? "1 projecto" : `${total} projectos`;
 }
+
+export function RecommendationNote({ personal }: { personal: boolean }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      {personal
+        ? "Sugestões com base nas categorias dos projectos que guardou ou apoiou."
+        : "Mostramos os mais recentes até ter projectos guardados ou apoiados."}
+    </p>
+  );
+}

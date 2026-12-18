@@ -48,6 +48,12 @@ describe("searchWords", () => {
 });
 
 describe("parseExploreParams", () => {
+  it("preserves the recommendation sort alongside filters and a page number", () => {
+    const params = parseExploreParams({ ordem: "para-si", categoria: "health", pagina: "2" });
+
+    expect(exploreHref(params)).toBe("/projectos?categoria=health&ordem=para-si&pagina=2");
+  });
+
   it("reads known filters", () => {
     expect(
       parseExploreParams({ q: " kitanda ", categoria: "health", fase: "idea", pagina: "3" }),

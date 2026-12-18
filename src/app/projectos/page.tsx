@@ -5,7 +5,12 @@ import { Button } from "@/components/ui/button";
 import { FeaturedSlot } from "@/features/featured/display";
 import { ExploreFilters } from "@/features/projects/explore-filters";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
-import { ActiveFilters, countLabel, ProjectList } from "@/features/projects/project-list";
+import {
+  ActiveFilters,
+  countLabel,
+  ProjectList,
+  RecommendationNote,
+} from "@/features/projects/project-list";
 import { searchProjects } from "@/features/projects/queries";
 import { exploreHref, filterNames, parseExploreParams } from "@/features/projects/search";
 import { countryOptions } from "@/lib/countries";
@@ -20,7 +25,7 @@ export const metadata = pageMeta({
 
 async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchParams">) {
   const params = parseExploreParams(await searchParams);
-  const { total, projects, page, pages } = await searchProjects(params);
+  const { total, projects, page, pages, recommendation } = await searchProjects(params);
   const filtered = filterNames.some((name) => params[name]);
 
   return (
@@ -36,6 +41,9 @@ async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchPa
         <p role="status" className="font-heading text-lg font-semibold">
           {filtered ? `${countLabel(total)} com estes filtros` : countLabel(total)}
         </p>
+        {params.ordem === "para-si" && (
+          <RecommendationNote personal={recommendation === "personal"} />
+        )}
         <ActiveFilters params={params} />
       </div>
       <Suspense fallback={null}>
@@ -55,7 +63,7 @@ async function Results({ searchParams }: Pick<PageProps<"/projectos">, "searchPa
           </p>
           <Button asChild className="mt-5">
             {filtered ? (
-              <Link href="/projectos">Ver todos os projectos</Link>
+              <Link href={exploreHref({ ordem: params.ordem })}>Ver todos os projectos</Link>
             ) : (
               <Link href="/projectos/meus">Publicar projecto</Link>
             )}

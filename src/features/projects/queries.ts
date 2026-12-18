@@ -4,6 +4,8 @@ import { io } from "next/cache";
 import { cache } from "react";
 
 import { type MapProject } from "@/features/map/markers";
+import { viewerInterests } from "@/features/projects/recommendations/queries";
+import { recommendProjects } from "@/features/projects/recommendations/rules";
 import { emptyProject, type ProjectValues } from "@/features/projects/schema";
 import {
   exploreOrder,
@@ -12,7 +14,7 @@ import {
   PAGE_SIZE,
 } from "@/features/projects/search";
 import { db } from "@/lib/db";
-import { paginate } from "@/lib/pagination";
+import { paginate, slicePage } from "@/lib/pagination";
 
 /** A person as a project page names them, with what it takes to know the badge beside the name. */
 const personSelect = {
@@ -168,6 +170,33 @@ export async function searchProjects(params: ExploreParams) {
   await io();
   const where = exploreWhere(params, new Date());
   const table = db().project;
+  const orderBy = [...exploreOrder(params), { id: "asc" as const }];
+  const interests = params.ordem === "para-si" ? await viewerInterests() : null;
+  const recommendation = interests?.weights.size ? "personal" : "recent";
+
+  if (interests?.weights.size) {
+    const candidates = await table.findMany({
+      where,
+      orderBy,
+      select: { id: true, mainCategory: true, secondaryCategories: true },
+    });
+    const { items, ...result } = slicePage(
+      recommendProjects(candidates, interests),
+      params.pagina ?? 1,
+      PAGE_SIZE,
+    );
+    const ids = items.map(({ id }) => id);
+    const cards = ids.length
+      ? await table.findMany({ where: { ...where, id: { in: ids } }, select: cardSelect })
+      : [];
+    const byId = new Map(cards.map((card) => [card.id, card]));
+    const projects = ids.flatMap((id) => {
+      const card = byId.get(id);
+      return card ? [card] : [];
+    });
+    return { ...result, projects, recommendation };
+  }
+
   const { items, ...result } = await paginate(
     params.pagina ?? 1,
     () => table.count({ where }),
@@ -176,11 +205,11 @@ export async function searchProjects(params: ExploreParams) {
         ...window,
         where,
         select: cardSelect,
-        orderBy: [...exploreOrder(params), { id: "asc" }],
+        orderBy,
       }),
     PAGE_SIZE,
   );
-  return { ...result, projects: items };
+  return { ...result, projects: items, recommendation };
 }
 
 export const rowSelect = {
