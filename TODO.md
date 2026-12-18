@@ -204,6 +204,10 @@ Smaller items from the business document:
 - [x] **Algorithmic feed.** The "Para si" sort suggests published projects
       from the categories a member has saved or supported. Falls back to the
       latest projects when there is no history.
+- [x] **Star ratings.** Members can give a published project one rating
+      from 1 to 5 stars, change it or withdraw it. Project cards show the
+      average and the number of ratings. Members can add a private comment
+      to their rating, which the owner can read after receiving a notification.
 - [x] **Public numbers on the home page.** Show visits counted once per
       visitor per day and the number of known countries of origin.
 - [x] **Synonyms in search.** Match app and aplicação, and IA and inteligência
@@ -222,5 +226,4 @@ Smaller items from the business document:
 
 ## Decided against, for now
 
-So that nobody builds them by mistake: private chat, star ratings, a forum,
-payments inside the platform, a public API.
+So that nobody builds them by mistake: private chat, a forum, payments inside the platform, a public API.
