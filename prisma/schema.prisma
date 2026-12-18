@@ -41,6 +41,7 @@ model User {
   projects             Project[]
   credits              ProjectCredit[]
   votes                ProjectVote[]
+  ratings              ProjectRating[]
   comments             ProjectComment[]
   commentVotes         CommentVote[]
   commentReports       CommentReport[]
@@ -233,6 +234,7 @@ model Project {
   downvotes           Int              @default(0)
   score               Int              @default(0)
   votes               ProjectVote[]
+  ratings             ProjectRating[]
   // How many comments people can read: recounted whenever one changes.
   commentCount        Int              @default(0)
   comments            ProjectComment[]
@@ -312,6 +314,21 @@ model ProjectVote {
   @@id([projectId, userId])
   @@index([userId, value])
   @@map("project_vote")
+}
+
+model ProjectRating {
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  stars     Int
+  comment   String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@id([projectId, userId])
+  @@index([userId])
+  @@map("project_rating")
 }
 
 // A comment on a project, or a reply to one (replies have a parent and go no
