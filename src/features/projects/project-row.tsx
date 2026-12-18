@@ -3,6 +3,7 @@ import { type ReactNode } from "react";
 import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
 import { FeaturedMark } from "@/features/featured/mark";
+import { getTranslations } from "@/features/i18n/server";
 import { StageBadge } from "@/features/projects/badges";
 import { labelOf, stageOptions } from "@/features/projects/options";
 import { type ProjectRowData } from "@/features/projects/queries";
@@ -27,7 +28,7 @@ function baseOf(project: ProjectRowData): string | undefined {
  * and to the side where it is and how far along. The whole line leads to the
  * project; the categories lead to their own pages.
  */
-export function ProjectRow({
+export async function ProjectRow({
   project,
   rank,
   vote,
@@ -42,6 +43,8 @@ export function ProjectRow({
   vote?: ReactNode;
   rating?: RatingSummary;
 }) {
+  const t = await getTranslations();
+
   const categories = [project.mainCategory, ...project.secondaryCategories].flatMap((key) => {
     const name = key ? categoryName(key) : undefined;
     return key && name ? [{ key, name }] : [];
@@ -53,7 +56,7 @@ export function ProjectRow({
     <article className="relative -mx-3 flex items-center gap-4 rounded-2xl px-3 py-3.5 transition-colors focus-within:bg-card hover:bg-card">
       <ProjectLogo name={project.name} logoUrl={project.logoUrl} className="size-13 rounded-xl" />
       <div className="min-w-0 flex-1">
-        <h3 className="font-heading text-base font-bold tracking-tight break-words">
+        <h3 className="font-heading text-base font-bold tracking-tight wrap-break-word">
           <Link
             href={`/projectos/${project.slug ?? ""}`}
             className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
@@ -69,7 +72,7 @@ export function ProjectRow({
           )}
         </h3>
         {project.tagline && (
-          <p className="text-pretty break-words text-muted-foreground">{project.tagline}</p>
+          <p className="text-pretty wrap-break-word text-muted-foreground">{project.tagline}</p>
         )}
         {categories.length > 0 && (
           <ul className="mt-1 flex flex-wrap gap-x-1.5 text-sm text-muted-foreground">
@@ -80,7 +83,7 @@ export function ProjectRow({
                   href={`/projectos/categorias/${category.key}`}
                   className="relative z-10 rounded-sm outline-none hover:text-foreground hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
                 >
-                  {category.name}
+                  {t(category.name)}
                 </Link>
               </li>
             ))}
@@ -92,7 +95,7 @@ export function ProjectRow({
         <dl className="hidden shrink-0 flex-col items-end gap-1 text-sm sm:flex">
           {stage && (
             <div>
-              <dt className="sr-only">Fase</dt>
+              <dt className="sr-only">{t("Fase")}</dt>
               <dd>
                 <StageBadge stage={project.stage} size="sm" />
               </dd>
@@ -100,7 +103,7 @@ export function ProjectRow({
           )}
           {base && (
             <div>
-              <dt className="sr-only">Base</dt>
+              <dt className="sr-only">{t("Base")}</dt>
               <dd className="text-muted-foreground">{base}</dd>
             </div>
           )}

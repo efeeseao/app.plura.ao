@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { useTranslations } from "@/features/i18n/use-translations";
 import { castVote } from "@/features/votes/actions";
 import {
   formatScore,
@@ -41,6 +42,8 @@ export function VoteControl({
   layout = "box",
   className,
 }: VoteControlProps) {
+  const t = useTranslations();
+
   const router = useRouter();
   const [state, setState] = useState({ score, vote });
   // The page can come back with newer numbers (after signing in, or when a
@@ -65,7 +68,7 @@ export function VoteControl({
         router.push(result.goTo);
       } else {
         setState(before);
-        toast.error(result.error);
+        toast.error(t(result.error));
       }
     });
   };
@@ -79,8 +82,10 @@ export function VoteControl({
         type="button"
         disabled={own || pending}
         aria-pressed={active}
-        aria-label={`${up ? "Votar a favor de" : "Votar contra"} ${projectName}`}
-        title={own ? "Não pode votar num projecto seu" : up ? "Votar a favor" : "Votar contra"}
+        aria-label={up ? t`Votar a favor de ${projectName}` : t`Votar contra ${projectName}`}
+        title={
+          own ? t("Não pode votar num projecto seu") : up ? t("Votar a favor") : t("Votar contra")
+        }
         onClick={() => {
           click(value);
         }}
@@ -109,7 +114,7 @@ export function VoteControl({
     <div className={cn("relative z-10 flex flex-col items-center gap-1", className)}>
       <div
         role="group"
-        aria-label={`Votos em ${projectName}`}
+        aria-label={t`Votos em ${projectName}`}
         className={cn(
           "flex items-center rounded-xl border bg-background p-0.5",
           bar ? "w-full justify-between gap-2 p-1" : "flex-col",
@@ -122,7 +127,7 @@ export function VoteControl({
             bar ? "text-2xl" : "min-w-11 px-1 text-center text-sm leading-5",
           )}
         >
-          <span className="sr-only">Saldo de votos: </span>
+          <span className="sr-only">{t("Saldo de votos: ")}</span>
           {formatScore(state.score)}
         </span>
         {arrow(-1)}

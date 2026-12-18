@@ -8,6 +8,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { setRating } from "@/features/ratings/actions";
 import { RatingSummaryText } from "@/features/ratings/rating-summary";
 import {
@@ -29,6 +30,8 @@ export function RatingControl({
   initialComment?: string;
   initialSummary: RatingSummary;
 }) {
+  const t = useTranslations();
+
   const router = useRouter();
   const commentId = useId();
   const [saved, setSaved] = useState(initialStars);
@@ -52,14 +55,14 @@ export function RatingControl({
           setSavedComment(text);
           setComment(text);
           setSummary(result.summary);
-          toast.success(stars === null ? "Avaliação retirada." : "Avaliação guardada.");
+          toast.success(stars === null ? t("Avaliação retirada.") : t("Avaliação guardada."));
         } else if ("goTo" in result && result.goTo) {
           router.push(result.goTo);
         } else {
-          toast.error(result.error);
+          toast.error(t(result.error));
         }
       } catch {
-        toast.error("Não foi possível guardar a avaliação. Tente outra vez.");
+        toast.error(t("Não foi possível guardar a avaliação. Tente outra vez."));
       }
     });
   }
@@ -80,7 +83,7 @@ export function RatingControl({
         }}
       >
         <fieldset disabled={pending} className="space-y-2">
-          <legend className="text-sm font-medium">A sua avaliação</legend>
+          <legend className="text-sm font-medium">{t("A sua avaliação")}</legend>
           <div className="grid max-w-64 grid-cols-5 gap-1">
             {starOptions.map((stars) => (
               <label key={stars}>
@@ -94,7 +97,9 @@ export function RatingControl({
                   }}
                   className="peer sr-only"
                 />
-                <span className="sr-only">{stars === 1 ? "1 estrela" : `${stars} estrelas`}</span>
+                <span className="sr-only">
+                  {stars === 1 ? t("1 estrela") : t`${stars} estrelas`}
+                </span>
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -117,10 +122,10 @@ export function RatingControl({
           </div>
           <div>
             <label htmlFor={commentId} className="text-sm font-medium">
-              Comentário privado (opcional)
+              {t("Comentário privado (opcional)")}
             </label>
             <p id={`${commentId}-ajuda`} className="mt-1 text-sm text-muted-foreground">
-              O dono do projecto poderá ler o comentário e receberá uma notificação.
+              {t("O dono do projecto poderá ler o comentário e receberá uma notificação.")}
             </p>
             <Textarea
               id={commentId}
@@ -135,7 +140,7 @@ export function RatingControl({
           </div>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={!changed}>
-              {saved === null ? "Avaliar" : "Guardar avaliação"}
+              {saved === null ? t("Avaliar") : t("Guardar avaliação")}
             </Button>
             {saved !== null && (
               <Button
@@ -146,7 +151,7 @@ export function RatingControl({
                   save(null);
                 }}
               >
-                Retirar avaliação
+                {t("Retirar avaliação")}
               </Button>
             )}
           </div>

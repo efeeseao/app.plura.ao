@@ -1,14 +1,20 @@
+"use client";
+
 import { StarIcon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 
+import { formatLocale } from "@/features/i18n/locale";
+import { useLocale } from "@/features/i18n/locale-provider";
+import { useTranslations } from "@/features/i18n/use-translations";
 import type { RatingSummary } from "@/features/ratings/rules";
 import { starOptions } from "@/features/ratings/rules";
 import { cn } from "@/lib/utils";
 
-const averageFormat = new Intl.NumberFormat("pt-PT", {
-  minimumFractionDigits: 1,
-  maximumFractionDigits: 1,
-});
+const averageFormat = (locale: string) =>
+  new Intl.NumberFormat(locale, {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
 
 export function RatingStars({ value }: { value: number }) {
   return (
@@ -39,9 +45,14 @@ export function RatingSummaryText({
   compact = false,
   className,
 }: RatingSummary & { compact?: boolean; className?: string }) {
+  const t = useTranslations();
+  const locale = formatLocale(useLocale());
+
   if (average === null && !compact) {
     return (
-      <p className={cn("text-sm text-muted-foreground", className)}>Ainda não há avaliações.</p>
+      <p className={cn("text-sm text-muted-foreground", className)}>
+        {t("Ainda não há avaliações.")}
+      </p>
     );
   }
   return (
@@ -54,10 +65,13 @@ export function RatingSummaryText({
     >
       <RatingStars value={average ?? 0} />
       {average !== null && (
-        <span className="font-semibold">{averageFormat.format(average)} de 5</span>
+        <span className="font-semibold">
+          {averageFormat(locale).format(average)}
+          {t(" de 5")}
+        </span>
       )}
       <span className="text-muted-foreground">
-        {count.toLocaleString("pt-PT")} {count === 1 ? "avaliação" : "avaliações"}
+        {count.toLocaleString(locale)} {count === 1 ? t("avaliação") : t("avaliações")}
       </span>
     </p>
   );

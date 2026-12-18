@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { Link } from "@/components/link";
 import { Loading, Skeleton } from "@/components/skeleton";
 import { Button } from "@/components/ui/button";
+import { getTranslations } from "@/features/i18n/server";
 import { RatingControl } from "@/features/ratings/rating-control";
 import { RatingSummaryText } from "@/features/ratings/rating-summary";
 import { readRating } from "@/features/ratings/store";
@@ -14,6 +15,8 @@ interface RatingPanelProps {
 }
 
 async function RatingContent({ projectId, creatorIds, viewer }: RatingPanelProps) {
+  const t = await getTranslations();
+
   const isCreator = viewer !== null && creatorIds.includes(viewer.id);
   const { summary, own } = await readRating(
     projectId,
@@ -35,12 +38,12 @@ async function RatingContent({ projectId, creatorIds, viewer }: RatingPanelProps
       <RatingSummaryText {...summary} />
       {isCreator ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          Só outras pessoas podem avaliar o seu projecto.
+          {t("Só outras pessoas podem avaliar o seu projecto.")}
         </p>
       ) : (
         <Button asChild variant="outline" size="sm" className="mt-3">
           <Link href={viewer ? "/boas-vindas" : "/entrar"}>
-            {viewer ? "Concluir o perfil para avaliar" : "Entrar para avaliar"}
+            {viewer ? t("Concluir o perfil para avaliar") : t("Entrar para avaliar")}
           </Link>
         </Button>
       )}
@@ -48,11 +51,13 @@ async function RatingContent({ projectId, creatorIds, viewer }: RatingPanelProps
   );
 }
 
-export function RatingPanel(props: RatingPanelProps) {
+export async function RatingPanel(props: RatingPanelProps) {
+  const t = await getTranslations();
+
   return (
     <section aria-labelledby="avaliacoes" className="rounded-2xl border bg-card p-4">
       <h2 id="avaliacoes" className="mb-2 font-heading text-lg font-bold tracking-tight">
-        Avaliações
+        {t("Avaliações")}
       </h2>
       <Suspense
         fallback={

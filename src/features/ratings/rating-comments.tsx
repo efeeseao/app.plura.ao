@@ -1,4 +1,5 @@
 import { ListPagination } from "@/components/list-pagination";
+import { getTranslations } from "@/features/i18n/server";
 import { RatingStars } from "@/features/ratings/rating-summary";
 import { ratingCommentsAnchor } from "@/features/ratings/rules";
 import { readRatingComments } from "@/features/ratings/store";
@@ -17,6 +18,8 @@ export async function RatingComments({
   path: string;
   params: SearchParams;
 }) {
+  const t = await getTranslations();
+
   const comments = await readRatingComments(projectId, ownerId, pageNumber(params, pageKey));
   return (
     <section
@@ -28,11 +31,11 @@ export async function RatingComments({
         id="titulo-comentarios-avaliacoes"
         className="font-heading text-xl font-bold tracking-tight"
       >
-        Comentários das avaliações
+        {t("Comentários das avaliações")}
       </h2>
       {comments.total === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          Ainda não recebeu comentários nas avaliações.
+          {t("Ainda não recebeu comentários nas avaliações.")}
         </p>
       ) : (
         <ul className="mt-2 divide-y">
@@ -40,7 +43,8 @@ export async function RatingComments({
             <li key={userId} className="space-y-1 py-3">
               <p className="flex items-center gap-2 text-sm font-medium">
                 <RatingStars value={stars} />
-                {stars} de 5
+                {stars}
+                {t(" de 5")}
               </p>
               <p className="wrap-anywhere whitespace-pre-wrap">{comment}</p>
             </li>
@@ -52,7 +56,7 @@ export async function RatingComments({
         params={params}
         pagination={comments}
         pageKey={pageKey}
-        label="Páginas de comentários das avaliações"
+        label={t("Páginas de comentários das avaliações")}
         anchor={ratingCommentsAnchor}
       />
     </section>

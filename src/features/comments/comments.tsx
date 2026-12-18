@@ -20,6 +20,7 @@ import {
 } from "@/features/comments/actions";
 import { MAX_COMMENT_LENGTH, reportReasons } from "@/features/comments/limits";
 import type { CommentView } from "@/features/comments/queries";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 const textButton =
@@ -47,6 +48,8 @@ function CommentForm({
   onDone,
   onCancel,
 }: CommentFormProps) {
+  const t = useTranslations();
+
   const id = useId();
   const [body, setBody] = useState(initial);
   const [error, setError] = useState<string>();
@@ -59,7 +62,7 @@ function CommentForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (body.trim() === "") {
-          setError("Escreva o comentário.");
+          setError(t("Escreva o comentário."));
           return;
         }
         setError(undefined);
@@ -69,7 +72,7 @@ function CommentForm({
             setBody("");
             onDone?.();
           } else {
-            toast.error(result.error);
+            toast.error(t(result.error));
           }
         });
       }}
@@ -98,7 +101,7 @@ function CommentForm({
         </Button>
         {onCancel && (
           <Button type="button" variant="ghost" onClick={onCancel}>
-            Cancelar
+            {t("Cancelar")}
           </Button>
         )}
         <p id={`${id}-help`} className="ml-auto text-sm text-muted-foreground">
@@ -116,6 +119,8 @@ function CommentForm({
 }
 
 function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boolean }) {
+  const t = useTranslations();
+
   const [state, setState] = useState({ score: comment.score, voted: comment.voted });
   // Newer numbers from the server replace what is on screen.
   const [seen, setSeen] = useState({ score: comment.score, voted: comment.voted });
@@ -124,14 +129,16 @@ function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boo
     setState({ score: comment.score, voted: comment.voted });
   }
   const [pending, startTransition] = useTransition();
-  const label = state.voted ? "Retirar o voto neste comentário" : "Votar a favor deste comentário";
+  const label = state.voted
+    ? t("Retirar o voto neste comentário")
+    : t("Votar a favor deste comentário");
 
   if (!signedIn) {
     return (
       <Link
         href="/entrar"
         className={cn(textButton, "flex items-center gap-1")}
-        title="Entre para votar"
+        title={t("Entre para votar")}
       >
         <HugeiconsIcon
           icon={ArrowUp01Icon}
@@ -140,7 +147,7 @@ function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boo
           aria-hidden="true"
         />
         <span className="tabular-nums">{state.score}</span>
-        <span className="sr-only"> votos. Entre para votar</span>
+        <span className="sr-only">{t(" votos. Entre para votar")}</span>
       </Link>
     );
   }
@@ -150,7 +157,7 @@ function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boo
       disabled={comment.mine || pending}
       aria-pressed={state.voted}
       aria-label={`${label} (${state.score})`}
-      title={comment.mine ? "Não pode votar no seu comentário" : label}
+      title={comment.mine ? t("Não pode votar no seu comentário") : label}
       className={cn(
         "flex items-center gap-1 rounded-full border px-2 py-0.5 text-sm font-semibold tabular-nums outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
         state.voted
@@ -167,7 +174,7 @@ function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boo
             setState({ score: result.score, voted: result.voted });
           } else {
             setState(before);
-            toast.error(result.error);
+            toast.error(t(result.error));
           }
         });
       }}
@@ -179,6 +186,8 @@ function VoteButton({ comment, signedIn }: { comment: CommentView; signedIn: boo
 }
 
 function Report({ commentId, onClose }: { commentId: string; onClose: () => void }) {
+  const t = useTranslations();
+
   const id = useId();
   const [reason, setReason] = useState("");
   const [pending, startTransition] = useTransition();
@@ -191,16 +200,16 @@ function Report({ commentId, onClose }: { commentId: string; onClose: () => void
         startTransition(async () => {
           const result = await reportComment({ commentId, reason });
           if (result.ok) {
-            toast.success("Denúncia enviada. A equipa da Plura vai ver este comentário.");
+            toast.success(t("Denúncia enviada. A equipa da Plura vai ver este comentário."));
             onClose();
           } else {
-            toast.error(result.error);
+            toast.error(t(result.error));
           }
         });
       }}
     >
       <label htmlFor={id} className="text-sm font-medium">
-        Porque denuncia?
+        {t("Porque denuncia?")}
       </label>
       <select
         id={id}
@@ -211,18 +220,18 @@ function Report({ commentId, onClose }: { commentId: string; onClose: () => void
           setReason(event.currentTarget.value);
         }}
       >
-        <option value="">Escolha um motivo</option>
+        <option value="">{t("Escolha um motivo")}</option>
         {reportReasons.map((item) => (
           <option key={item.value} value={item.value}>
-            {item.label}
+            {t(item.label)}
           </option>
         ))}
       </select>
       <Button type="submit" size="sm" pending={pending}>
-        Enviar denúncia
+        {t("Enviar denúncia")}
       </Button>
       <Button type="button" size="sm" variant="ghost" onClick={onClose}>
-        Cancelar
+        {t("Cancelar")}
       </Button>
     </form>
   );
@@ -238,6 +247,8 @@ interface CommentProps {
 }
 
 function Comment({ comment, projectId, signedIn, canReply, children }: CommentProps) {
+  const t = useTranslations();
+
   const [mode, setMode] = useState<"read" | "reply" | "edit" | "delete" | "report">("read");
   const [pending, startTransition] = useTransition();
   const read = () => {
@@ -249,8 +260,8 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
       <li id={`comentario-${comment.id}`} className="flex flex-col gap-3">
         <p className="rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground italic">
           {comment.state === "deleted"
-            ? "Comentário apagado por quem o escreveu."
-            : "Comentário ocultado pela equipa da Plura."}
+            ? t("Comentário apagado por quem o escreveu.")
+            : t("Comentário ocultado pela equipa da Plura.")}
         </p>
         {children}
       </li>
@@ -277,7 +288,7 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
             <NameBadge badgeKey={comment.author?.badge} />
             {comment.byCreator && (
               <span className="rounded-full bg-lime/60 px-2 py-0.5 text-xs font-semibold">
-                Criador
+                {t("Criador")}
               </span>
             )}
             <span className="text-muted-foreground">
@@ -289,8 +300,8 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
           {mode === "edit" ? (
             <div className="mt-2">
               <CommentForm
-                label="Editar o comentário"
-                placeholder="Escreva o comentário"
+                label={t("Editar o comentário")}
+                placeholder={t("Escreva o comentário")}
                 submitLabel="Guardar"
                 initial={comment.body}
                 autoFocus
@@ -315,7 +326,7 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
                     setMode(mode === "reply" ? "read" : "reply");
                   }}
                 >
-                  Responder
+                  {t("Responder")}
                 </button>
               )}
               {comment.mine && (
@@ -327,7 +338,7 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
                       setMode("edit");
                     }}
                   >
-                    Editar
+                    {t("Editar")}
                   </button>
                   <button
                     type="button"
@@ -336,7 +347,7 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
                       setMode("delete");
                     }}
                   >
-                    Apagar
+                    {t("Apagar")}
                   </button>
                 </>
               )}
@@ -349,7 +360,7 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
                     setMode(mode === "report" ? "read" : "report");
                   }}
                 >
-                  Denunciar
+                  {t("Denunciar")}
                 </button>
               )}
             </div>
@@ -357,7 +368,7 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
 
           {mode === "delete" && (
             <div className="mt-2 flex flex-wrap items-center gap-2 rounded-lg border bg-background p-3 text-sm">
-              <p className="font-medium">Apagar este comentário?</p>
+              <p className="font-medium">{t("Apagar este comentário?")}</p>
               <Button
                 type="button"
                 size="sm"
@@ -367,15 +378,15 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
                   startTransition(async () => {
                     const result = await deleteComment({ commentId: comment.id });
                     if (!result.ok) {
-                      toast.error(result.error);
+                      toast.error(t(result.error));
                     }
                   });
                 }}
               >
-                Sim, apagar
+                {t("Sim, apagar")}
               </Button>
               <Button type="button" size="sm" variant="ghost" onClick={read}>
-                Não
+                {t("Não")}
               </Button>
             </div>
           )}
@@ -383,8 +394,8 @@ function Comment({ comment, projectId, signedIn, canReply, children }: CommentPr
           {mode === "reply" && (
             <div className="mt-3">
               <CommentForm
-                label={`Responder a ${name}`}
-                placeholder={`Responder a ${name}`}
+                label={t`Responder a ${name}`}
+                placeholder={t`Responder a ${name}`}
                 submitLabel="Responder"
                 autoFocus
                 onSend={(body) => addComment({ projectId, parentId: comment.id, body })}
@@ -411,26 +422,31 @@ interface CommentsProps {
 
 /** The conversation under a project: the box to write in, then every comment with its replies. */
 export function Comments({ projectId, comments, signedIn, signInHref }: CommentsProps) {
+  const t = useTranslations();
+
   return (
     <div className="flex flex-col gap-6">
       {signedIn ? (
         <CommentForm
-          label="Escrever um comentário"
-          placeholder="O que achou deste projecto? Uma pergunta, uma sugestão, uma experiência."
+          label={t("Escrever um comentário")}
+          placeholder={t(
+            "O que achou deste projecto? Uma pergunta, uma sugestão, uma experiência.",
+          )}
           submitLabel="Comentar"
           onSend={(body) => addComment({ projectId, body })}
         />
       ) : (
         <p className="rounded-lg border bg-background px-4 py-3 text-sm">
           <Link href={signInHref} className="font-semibold underline underline-offset-4">
-            Entre na sua conta
+            {t("Entre na sua conta")}
           </Link>{" "}
-          para comentar, responder e votar.
+          {t("para comentar, responder e votar.")}
         </p>
       )}
       {comments.length === 0 ? (
         <p className="text-muted-foreground">
-          Ainda ninguém comentou. {signedIn && "O primeiro comentário pode ser o seu."}
+          {t("Ainda ninguém comentou. ")}
+          {signedIn && t("O primeiro comentário pode ser o seu.")}
         </p>
       ) : (
         <ul className="flex flex-col gap-6">

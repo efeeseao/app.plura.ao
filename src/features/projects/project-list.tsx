@@ -9,6 +9,8 @@ import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
 import { FeaturedMark } from "@/features/featured/mark";
 import { featuredAmong } from "@/features/featured/queries";
+import { getTranslations } from "@/features/i18n/server";
+import type { Translate } from "@/features/i18n/translate";
 import {
   angolaTieOptions,
   availabilityOptions,
@@ -34,22 +36,22 @@ import { categoryName } from "@/lib/categories";
 import { provinces } from "@/lib/provinces";
 
 /** How an active filter reads to a person. */
-function filterLabel(name: (typeof filterNames)[number], value: string): string {
+function filterLabel(t: Translate, name: (typeof filterNames)[number], value: string): string {
   switch (name) {
     case "q":
       return `"${value}"`;
     case "categoria":
-      return categoryName(value) ?? value;
+      return t(categoryName(value) ?? value);
     case "fase":
-      return labelOf(stageOptions, value) ?? value;
+      return t(labelOf(stageOptions, value) ?? value);
     case "disponibilidade":
-      return labelOf(availabilityOptions, value) ?? value;
+      return t(labelOf(availabilityOptions, value) ?? value);
     case "procura":
-      return `Procura: ${labelOf(requestOptions, value) ?? value}`;
+      return t`Procura: ${t(labelOf(requestOptions, value) ?? value)}`;
     case "modelo":
-      return labelOf(monetizationOptions, value) ?? value;
+      return t(labelOf(monetizationOptions, value) ?? value);
     case "ligacao":
-      return labelOf(angolaTieOptions, value) ?? value;
+      return t(labelOf(angolaTieOptions, value) ?? value);
     case "provincia":
       return provinces.find((province) => province.key === value)?.name ?? value;
     case "pais":
@@ -57,21 +59,23 @@ function filterLabel(name: (typeof filterNames)[number], value: string): string 
         ? "Angola"
         : (new Intl.DisplayNames("pt-PT", { type: "region" }).of(value.toUpperCase()) ?? value);
     case "periodo":
-      return labelOf(periodOptions, value) ?? value;
+      return t(labelOf(periodOptions, value) ?? value);
   }
 }
 
 /** The filters in use, each with a way to drop it, and one to drop them all. */
-export function ActiveFilters({ params, base }: { params: ExploreParams; base?: string }) {
+export async function ActiveFilters({ params, base }: { params: ExploreParams; base?: string }) {
+  const t = await getTranslations();
+
   const active = filterNames.flatMap((name) => {
     const value = params[name];
-    return value ? [{ name, label: filterLabel(name, value) }] : [];
+    return value ? [{ name, label: filterLabel(t, name, value) }] : [];
   });
   if (active.length === 0) {
     return null;
   }
   return (
-    <ul aria-label="Filtros em uso" className="flex flex-wrap items-center gap-2">
+    <ul aria-label={t("Filtros em uso")} className="flex flex-wrap items-center gap-2">
       {active.map((filter) => (
         <li key={filter.name}>
           <Link
@@ -80,7 +84,7 @@ export function ActiveFilters({ params, base }: { params: ExploreParams; base?: 
           >
             {filter.label}
             <HugeiconsIcon icon={Cancel01Icon} className="size-3.5" aria-hidden="true" />
-            <span className="sr-only">Retirar este filtro</span>
+            <span className="sr-only">{t("Retirar este filtro")}</span>
           </Link>
         </li>
       ))}
@@ -90,7 +94,7 @@ export function ActiveFilters({ params, base }: { params: ExploreParams; base?: 
             href={exploreHref({ ordem: params.ordem }, base)}
             className="rounded-sm text-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
-            Limpar filtros
+            {t("Limpar filtros")}
           </Link>
         </li>
       )}
@@ -179,16 +183,18 @@ export async function ProjectList({
 }
 
 /** "1 projecto", "12 projectos". */
-export function countLabel(total: number): string {
-  return total === 1 ? "1 projecto" : `${total} projectos`;
+export function countLabel(total: number, t: Translate): string {
+  return total === 1 ? t("1 projecto") : t`${total} projectos`;
 }
 
-export function RecommendationNote({ personal }: { personal: boolean }) {
+export async function RecommendationNote({ personal }: { personal: boolean }) {
+  const t = await getTranslations();
+
   return (
     <p className="text-sm text-muted-foreground">
       {personal
-        ? "Sugestões com base nas categorias dos projectos que guardou ou apoiou."
-        : "Mostramos os mais recentes até ter projectos guardados ou apoiados."}
+        ? t("Sugestões com base nas categorias dos projectos que guardou ou apoiou.")
+        : t("Mostramos os mais recentes até ter projectos guardados ou apoiados.")}
     </p>
   );
 }
