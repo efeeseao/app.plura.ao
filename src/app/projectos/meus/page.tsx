@@ -7,29 +7,24 @@ import { FlashToast } from "@/components/flash-toast";
 import { FormButton } from "@/components/form-button";
 import { Link } from "@/components/link";
 import { ListPagination } from "@/components/list-pagination";
+import { ProjectLogo } from "@/components/project-logo";
 import { Loading, Skeleton } from "@/components/skeleton";
-import { Button } from "@/components/ui/button";
 import { weekSummaries } from "@/features/metrics/queries";
 import { countLabel } from "@/features/metrics/rules";
-import {
-  answerCredit,
-  cancelSubmission,
-  createProject,
-  deleteProject,
-  withdrawProject,
-} from "@/features/projects/actions";
-import { StatusBadge } from "@/features/projects/badges";
-import { canSubmit } from "@/features/projects/options";
+import { answerCredit, createProject } from "@/features/projects/actions";
+import { StageBadge, StatusBadge } from "@/features/projects/badges";
+import { OwnerProjectActions } from "@/features/projects/owner-project-actions";
 import { ProjectShell } from "@/features/projects/page-shell";
-import { ProjectCard } from "@/features/projects/project-card";
 import {
   listOwnProjects,
   listPendingCredits,
   type ProjectCardData,
 } from "@/features/projects/queries";
 import { MAX_DRAFTS } from "@/features/projects/schema";
+import { RatingSummaryText } from "@/features/ratings/rating-summary";
 import { emptyRating, type RatingSummary } from "@/features/ratings/rules";
 import { projectRatings } from "@/features/ratings/store";
+import { categoryName } from "@/lib/categories";
 import { pageNumber } from "@/lib/pagination";
 import { requireOnboardedUser } from "@/lib/session";
 
@@ -49,34 +44,13 @@ const notices: Record<string, string> = {
 
 /** What each status means for the owner, in a sentence. */
 const statusHelp: Record<string, string> = {
-  draft: "Só você o vê. Complete-o e envie para revisão.",
   "in-review": "À espera da revisão da equipa. Não pode ser editado enquanto espera.",
   "changes-requested": "A equipa pediu alterações. Corrija e envie outra vez.",
   rejected: "Não foi aceite. Pode corrigir e enviar outra vez.",
   withdrawn: "Retirado da Plura. Pode enviá-lo outra vez para revisão.",
-  published: "Está público.",
   hidden:
     "A equipa ocultou este projecto: o público deixou de o ver. O motivo está na nota abaixo.",
 };
-
-function Action({
-  action,
-  projectId,
-  children,
-}: {
-  action: (form: FormData) => Promise<void>;
-  projectId: string;
-  children: string;
-}) {
-  return (
-    <form action={action}>
-      <input type="hidden" name="projectId" value={projectId} />
-      <FormButton variant="ghost" size="sm">
-        {children}
-      </FormButton>
-    </form>
-  );
-}
 
 /** Where the changes proposed to a published project stand. */
 const revisionHelp: Record<string, string> = {
@@ -101,93 +75,70 @@ function OwnProject({
 }) {
   const name = project.name || "Projecto sem nome";
   const published = project.status === "published";
+  const publicHref = published && project.slug ? `/projectos/${project.slug}` : null;
+  const category = project.mainCategory ? categoryName(project.mainCategory) : undefined;
+  const help = statusHelp[project.status];
   return (
-    <ProjectCard
-      project={project}
-      rating={project.status === "published" ? (rating ?? emptyRating) : undefined}
-      href={published && project.slug ? `/projectos/${project.slug}` : `/publicar/${project.id}`}
-      aside={<StatusBadge status={project.status} size="sm" />}
-    >
-      <p className="mt-2 text-sm">{statusHelp[project.status]}</p>
-      {published && (
-        <p className="mt-2 text-sm text-muted-foreground">
-          Votos: {project.upvotes} a favor, {project.downvotes} contra (saldo {project.score}).
+    <article className="flex h-full flex-col gap-3 rounded-2xl border bg-card p-4">
+      <div className="flex items-start gap-2">
+        <ProjectLogo name={name} logoUrl={project.logoUrl} className="size-10 rounded-xl text-lg" />
+        <h3 className="min-w-0 flex-1 self-center font-heading text-base font-bold tracking-tight">
+          <Link
+            href={publicHref ?? `/publicar/${project.id}`}
+            className="line-clamp-2 rounded-sm wrap-anywhere outline-none hover:underline focus-visible:ring-3 focus-visible:ring-ring/50"
+            title={name}
+          >
+            {name}
+          </Link>
+        </h3>
+        <OwnerProjectActions
+          id={project.id}
+          name={name}
+          status={project.status}
+          publicHref={publicHref}
+        />
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <StatusBadge status={project.status} size="sm" />
+        <StageBadge stage={project.stage} size="sm" />
+        {category && <span className="text-xs text-muted-foreground">{category}</span>}
+      </div>
+      {project.tagline && (
+        <p className="line-clamp-2 text-sm wrap-anywhere text-muted-foreground">
+          {project.tagline}
         </p>
       )}
-      {published && week && (
-        <p className="mt-1 text-sm text-muted-foreground" data-metrics>
-          Últimos 7 dias: {countLabel(week.visits, "visita", "visitas")} e{" "}
-          {countLabel(week.clicks, "clique", "cliques")} nas ligações.
-        </p>
-      )}
+      {help && <p className="text-sm text-muted-foreground">{help}</p>}
       {published && project.revision && (
-        <p className="mt-2 text-sm font-medium" data-revision={project.revision.status}>
+        <p className="text-sm font-medium" data-revision={project.revision.status}>
           {revisionHelp[project.revision.status] ?? ""}
         </p>
       )}
       {project.reviewNote && (
-        <p className="mt-2 rounded-lg border border-coral/60 bg-coral/10 px-3 py-2 text-sm">
-          <span className="font-semibold">Nota da equipa:</span> {project.reviewNote}
-        </p>
+        <details className="rounded-lg border border-coral/60 bg-coral/10 px-3 py-2 text-sm">
+          <summary className="cursor-pointer font-semibold">Nota da equipa</summary>
+          <p className="mt-1 wrap-anywhere">{project.reviewNote}</p>
+        </details>
       )}
-      <div className="mt-3 flex flex-wrap items-center gap-1">
-        {project.status !== "in-review" && (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/publicar/${project.id}`}>
-              Editar<span className="sr-only"> {name}</span>
-            </Link>
-          </Button>
-        )}
-        {published && (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/publicar/${project.id}/anunciar`}>
-              Anunciar<span className="sr-only"> {name}</span>
-            </Link>
-          </Button>
-        )}
-        {published && (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/publicar/${project.id}/metricas`}>
-              Métricas<span className="sr-only"> de {name}</span>
-            </Link>
-          </Button>
-        )}
-        {published && (
-          <Button asChild variant="outline" size="sm">
-            <Link href={`/publicar/${project.id}/destacar`}>
-              Destacar<span className="sr-only"> {name}</span>
-            </Link>
-          </Button>
-        )}
-        <Button asChild variant="ghost" size="sm">
-          <Link
-            href={
-              published && project.slug
-                ? `/projectos/${project.slug}`
-                : `/publicar/${project.id}/previsualizar`
-            }
-          >
-            {published ? "Ver página" : "Pré-visualizar"}
-            <span className="sr-only"> de {name}</span>
-          </Link>
-        </Button>
-        {project.status === "in-review" && (
-          <Action action={cancelSubmission} projectId={project.id}>
-            Cancelar envio
-          </Action>
-        )}
-        {published && (
-          <Action action={withdrawProject} projectId={project.id}>
-            Retirar da Plura
-          </Action>
-        )}
-        {canSubmit(project.status) && (
-          <Action action={deleteProject} projectId={project.id}>
-            Apagar
-          </Action>
-        )}
-      </div>
-    </ProjectCard>
+      {published && (
+        <footer className="mt-auto border-t pt-3">
+          <RatingSummaryText
+            {...(rating ?? emptyRating)}
+            compact
+            className="mt-0 gap-x-1.5 text-xs"
+          />
+          <p className="mt-1 text-xs text-muted-foreground">
+            Votos: {project.upvotes} a favor, {project.downvotes} contra (saldo {project.score}).
+          </p>
+          {week && (
+            <p className="mt-1 text-xs text-muted-foreground" data-metrics>
+              Últimos 7 dias: {countLabel(week.visits, "visita", "visitas")} e{" "}
+              {countLabel(week.clicks, "clique", "cliques")} nas ligações.
+            </p>
+          )}
+        </footer>
+      )}
+    </article>
   );
 }
 

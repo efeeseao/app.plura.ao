@@ -37,12 +37,21 @@ export function RatingSummaryText({
   average,
   count,
   compact = false,
-}: RatingSummary & { compact?: boolean }) {
+  className,
+}: RatingSummary & { compact?: boolean; className?: string }) {
   if (average === null && !compact) {
-    return <p className="text-sm text-muted-foreground">Ainda não há avaliações.</p>;
+    return (
+      <p className={cn("text-sm text-muted-foreground", className)}>Ainda não há avaliações.</p>
+    );
   }
   return (
-    <p className={cn("flex flex-wrap items-center gap-x-2 gap-y-1 text-sm", compact && "mt-2")}>
+    <p
+      className={cn(
+        "flex flex-wrap items-center gap-x-2 gap-y-1 text-sm",
+        compact && "mt-2",
+        className,
+      )}
+    >
       <RatingStars value={average ?? 0} />
       {average !== null && (
         <span className="font-semibold">{averageFormat.format(average)} de 5</span>
