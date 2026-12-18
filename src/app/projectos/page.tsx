@@ -72,14 +72,7 @@ export default function Page({ searchParams }: PageProps<"/projectos">) {
       <div>
         <h1 className="font-heading text-3xl font-extrabold tracking-tight">Explorar projectos</h1>
         <p className="mt-1.5 text-muted-foreground">
-          Produtos digitais feitos em Angola e pela diáspora.{" "}
-          <Link href="/projectos/categorias" className="underline underline-offset-4">
-            Ver por categoria
-          </Link>{" "}
-          ·{" "}
-          <Link href="/mapa" className="underline underline-offset-4">
-            Ver no mapa
-          </Link>
+          Produtos digitais feitos em Angola e pela diáspora.
         </p>
       </div>
       <Suspense fallback={<ProjectFallback />}>

@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 
-import { Link } from "@/components/link";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { recentAnnouncements, supportContext } from "@/features/announcements/queries";
 import { announcementKinds } from "@/features/announcements/rules";
@@ -64,11 +63,6 @@ function About() {
         <h2 className="font-heading text-lg font-bold tracking-tight">Tem um projecto?</h2>
         <p className="mt-2 text-sm text-pretty text-muted-foreground">
           Cada projecto publicado pode fazer um anúncio por semana.
-        </p>
-        <p className="mt-2 text-sm">
-          <Link href="/projectos/meus" className="font-medium underline underline-offset-4">
-            Anunciar um projecto meu
-          </Link>
         </p>
       </section>
     </>

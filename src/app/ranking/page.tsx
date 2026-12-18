@@ -86,14 +86,6 @@ async function Live() {
       {announcements.length === 0 ? (
         <div className="rounded-xl border border-dashed px-5 py-10 text-center text-muted-foreground">
           <p>Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.</p>
-          <p className="mt-2">
-            <Link
-              href="/projectos/meus"
-              className="font-medium text-foreground underline underline-offset-4"
-            >
-              Anunciar um projecto meu
-            </Link>
-          </p>
         </div>
       ) : (
         <ol className="flex flex-col">
@@ -104,11 +96,6 @@ async function Live() {
           ))}
         </ol>
       )}
-      <p>
-        <Link href="/anuncios" className="font-medium underline underline-offset-4">
-          Ver todos os anúncios
-        </Link>
-      </p>
     </>
   );
 }
