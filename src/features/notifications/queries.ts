@@ -2,6 +2,7 @@ import "server-only";
 
 import { BELL_SIZE, kindOf, PAGE_SIZE, timeAgo } from "@/features/notifications/rules";
 import { db } from "@/lib/db";
+import { paginate } from "@/lib/pagination";
 
 const select = { id: true, kind: true, text: true, readAt: true, updatedAt: true } as const;
 
@@ -35,15 +36,22 @@ export async function bellFor(userId: string) {
 }
 
 /** Everything behind the bell, newest first. */
-export async function listNotifications(userId: string) {
-  const [unread, rows] = await Promise.all([
-    db().notification.count({ where: { userId, readAt: null } }),
-    db().notification.findMany({
-      where: { userId },
-      orderBy: { updatedAt: "desc" },
-      take: PAGE_SIZE,
-      select,
-    }),
+export async function listNotifications(userId: string, page: number) {
+  const table = db().notification;
+  const [unread, result] = await Promise.all([
+    table.count({ where: { userId, readAt: null } }),
+    paginate(
+      page,
+      () => table.count({ where: { userId } }),
+      (window) =>
+        table.findMany({
+          ...window,
+          where: { userId },
+          orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+          select,
+        }),
+      PAGE_SIZE,
+    ),
   ]);
-  return { unread, items: view(rows) };
+  return { unread, ...result, items: view(result.items) };
 }

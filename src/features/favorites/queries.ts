@@ -1,6 +1,8 @@
 import "server-only";
 
+import { arrange, categoryCounts, type FavoriteParams } from "@/features/favorites/rules";
 import { db } from "@/lib/db";
+import { slicePage } from "@/lib/pagination";
 import { getCurrentUser } from "@/lib/session";
 
 /** Which of these projects the person looking has saved, in one query for a whole list. */
@@ -20,35 +22,53 @@ export async function savedAmong(projectIds: string[]): Promise<Set<string>> {
  * Everything someone saved that is public now, and how many saved projects
  * are out of sight. Those stay on the list and come back if the project does.
  */
-export async function listFavorites(userId: string) {
-  const [rows, total] = await Promise.all([
-    db().favorite.findMany({
-      where: { userId, project: { status: "published" } },
-      orderBy: { createdAt: "desc" },
-      take: 500,
+export async function listFavorites(userId: string, params: FavoriteParams, page: number) {
+  const table = db().favorite;
+  const where = { userId, project: { status: "published" } };
+  const [keys, unavailable] = await Promise.all([
+    table.findMany({
+      where,
+      orderBy: [{ createdAt: "desc" }, { projectId: "asc" }],
       select: {
         createdAt: true,
-        project: {
-          select: {
-            id: true,
-            slug: true,
-            name: true,
-            tagline: true,
-            logoUrl: true,
-            mainCategory: true,
-            stage: true,
-            ownerId: true,
-            score: true,
-            commentCount: true,
-          },
-        },
+        project: { select: { id: true, name: true, mainCategory: true } },
       },
     }),
-    db().favorite.count({ where: { userId } }),
+    table.count({ where: { userId, project: { status: { not: "published" } } } }),
   ]);
+  const saved = keys.map((row) => ({ ...row.project, savedAt: row.createdAt }));
+  const categories = categoryCounts(saved);
+  const result = slicePage(arrange(saved, params), page);
+  const rows = await table.findMany({
+    where: { ...where, projectId: { in: result.items.map(({ id }) => id) } },
+    select: {
+      createdAt: true,
+      project: {
+        select: {
+          id: true,
+          slug: true,
+          name: true,
+          tagline: true,
+          logoUrl: true,
+          mainCategory: true,
+          stage: true,
+          ownerId: true,
+          score: true,
+          commentCount: true,
+        },
+      },
+    },
+  });
+  const byId = new Map(
+    rows.map((row) => [row.project.id, { ...row.project, savedAt: row.createdAt }]),
+  );
+  const { items, ...pagination } = result;
   return {
-    projects: rows.map((row) => ({ ...row.project, savedAt: row.createdAt })),
-    unavailable: Math.max(0, total - rows.length),
+    ...pagination,
+    items: items.flatMap(({ id }) => byId.get(id) ?? []),
+    available: saved.length,
+    unavailable,
+    categories,
   };
 }
 

@@ -2,20 +2,16 @@ import { type Metadata } from "next";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { listFavorites } from "@/features/favorites/queries";
-import {
-  arrange,
-  categoryCounts,
-  favoritesHref,
-  favoriteSorts,
-  parseFavoriteParams,
-} from "@/features/favorites/rules";
+import { favoritesHref, favoriteSorts, parseFavoriteParams } from "@/features/favorites/rules";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ProjectCard } from "@/features/projects/project-card";
 import { voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
+import { pageNumber } from "@/lib/pagination";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -48,13 +44,10 @@ function Choice({ href, active, children }: { href: string; active: boolean; chi
 
 async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchParams">) {
   const user = await requireUser();
-  const [search, { projects, unavailable }] = await Promise.all([
-    searchParams,
-    listFavorites(user.id),
-  ]);
+  const search = await searchParams;
   const params = parseFavoriteParams(search);
-  const categories = categoryCounts(projects);
-  const shown = arrange(projects, params);
+  const result = await listFavorites(user.id, params, pageNumber(search));
+  const { items: shown, categories, available, unavailable } = result;
   const { votes } = await voteContext(shown.map((project) => project.id));
 
   return (
@@ -67,7 +60,7 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
         </p>
       </div>
 
-      {projects.length === 0 ? (
+      {available === 0 ? (
         <div className="rounded-2xl border border-dashed px-5 py-12 text-center">
           <p className="font-heading text-lg font-semibold">Ainda não guardou nenhum projecto</p>
           <p className="mx-auto mt-1 max-w-md text-muted-foreground">
@@ -111,7 +104,7 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
                       href={favoritesHref({ ...params, category: undefined })}
                       active={!params.category}
                     >
-                      {`Todas (${projects.length})`}
+                      {`Todas (${available})`}
                     </Choice>
                   </li>
                   {categories.map((category) => (
@@ -172,6 +165,7 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
               ))}
             </ul>
           )}
+          <ListPagination path="/favoritos" params={search} pagination={result} />
         </>
       )}
 
