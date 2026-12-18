@@ -8,7 +8,8 @@ import { DecisionForm } from "@/features/admin/decision-form";
 import { adminProjects } from "@/features/admin/queries";
 import {
   Actions,
-  AdminFallback,
+  AdminCardGrid,
+  AdminCardGridFallback,
   AdminHeading,
   Empty,
   Panel,
@@ -41,10 +42,10 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
       {projects.length === 0 ? (
         <Empty>Nenhum projecto encontrado.</Empty>
       ) : (
-        <ul className="flex flex-col gap-4">
+        <AdminCardGrid>
           {projects.map((project) => (
             <li key={project.id}>
-              <Panel>
+              <Panel className="h-full p-4 wrap-anywhere">
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="min-w-0">
                     <h2 className="font-heading text-lg font-semibold">
@@ -155,7 +156,7 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
               </Panel>
             </li>
           ))}
-        </ul>
+        </AdminCardGrid>
       )}
     </>
   );
@@ -168,7 +169,7 @@ export default function Page({ searchParams }: PageProps<"/admin/projectos">) {
         Os projectos publicados e os ocultados. Ocultar tira o projecto da vista do público sem
         apagar votos nem comentários, e pode ser desfeito.
       </AdminHeading>
-      <Suspense fallback={<AdminFallback />}>
+      <Suspense fallback={<AdminCardGridFallback />}>
         <Projects searchParams={searchParams} />
       </Suspense>
     </>

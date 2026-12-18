@@ -13,7 +13,8 @@ import { DecisionForm } from "@/features/admin/decision-form";
 import { adminUsers } from "@/features/admin/queries";
 import { roleLabel, roleOptions } from "@/features/admin/rules";
 import {
-  AdminFallback,
+  AdminCardGrid,
+  AdminCardGridFallback,
   AdminHeading,
   Empty,
   formatDateTime,
@@ -41,13 +42,13 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
       {users.length === 0 ? (
         <Empty>Nenhuma conta encontrada.</Empty>
       ) : (
-        <ul className="flex flex-col gap-4">
+        <AdminCardGrid>
           {users.map((user) => {
             const self = user.id === actor.id;
             const banned = Boolean(user.bannedAt);
             return (
               <li key={user.id}>
-                <Panel>
+                <Panel className="h-full p-4 wrap-anywhere">
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <div className="min-w-0">
                       <h2 className="font-heading text-lg font-semibold">
@@ -212,7 +213,7 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
               </li>
             );
           })}
-        </ul>
+        </AdminCardGrid>
       )}
     </>
   );
@@ -225,7 +226,7 @@ export default function Page({ searchParams }: PageProps<"/admin/utilizadores">)
         As 50 contas mais recentes, ou as que procurar. Ninguém é sancionado em segredo: a pessoa
         recebe um email com o motivo que escrever. As contas não se apagam por aqui.
       </AdminHeading>
-      <Suspense fallback={<AdminFallback />}>
+      <Suspense fallback={<AdminCardGridFallback />}>
         <Users searchParams={searchParams} />
       </Suspense>
     </>

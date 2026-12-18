@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { AdminState } from "@/features/admin/actions";
 import { Field } from "@/features/auth/form-parts";
+import { cn } from "@/lib/utils";
 
 /** The dates of a feature: used to approve a request and to feature a project directly. */
 export function PeriodForm({
@@ -27,7 +28,7 @@ export function PeriodForm({
   const [pending, startTransition] = useTransition();
   return (
     <form
-      className="flex flex-col gap-3"
+      className="@container flex flex-col gap-3"
       onSubmit={(event) => {
         event.preventDefault();
         const data = new FormData(event.currentTarget);
@@ -44,7 +45,7 @@ export function PeriodForm({
       {Object.entries(fields ?? {}).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className={cn("grid gap-3", withProject ? "@lg:grid-cols-3" : "@xs:grid-cols-2")}>
         {withProject && (
           <Field
             label="Projecto"

@@ -4,7 +4,16 @@ import { Suspense } from "react";
 import { Link } from "@/components/link";
 import { createFeature, endFeature, reviewFeature } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
-import { Actions, AdminFallback, AdminHeading, Empty, Fold, Panel, Tag } from "@/features/admin/ui";
+import {
+  Actions,
+  AdminCardGrid,
+  AdminCardGridFallback,
+  AdminHeading,
+  Empty,
+  Fold,
+  Panel,
+  Tag,
+} from "@/features/admin/ui";
 import { PeriodForm } from "@/features/featured/period-form";
 import { type AdminFeature, adminFeatures, reachOfTargets } from "@/features/featured/queries";
 import { durationLabel, featureState, featureStateLabels } from "@/features/featured/rules";
@@ -20,6 +29,9 @@ const dayFormat = new Intl.DateTimeFormat("pt-PT", {
 });
 
 const number = (value: number) => value.toLocaleString("pt-PT");
+
+const featureCard =
+  "h-full p-4 wrap-anywhere [&_form_button]:h-auto [&_form_button]:min-h-8 [&_form_button]:max-w-full [&_form_button]:py-1.5 [&_form_button]:whitespace-normal";
 
 function Heading({ feature }: { feature: AdminFeature }) {
   const { project } = feature;
@@ -85,10 +97,10 @@ async function Content() {
             <Empty>Não há pedidos de destaque à espera.</Empty>
           </div>
         ) : (
-          <ul className="mt-3 flex flex-col gap-4" data-feature-requests>
+          <AdminCardGrid className="mt-3" data-feature-requests>
             {requests.map((feature) => (
               <li key={feature.id}>
-                <Panel>
+                <Panel className={featureCard}>
                   <div className="flex flex-wrap items-start justify-between gap-3">
                     <Heading feature={feature} />
                     <Tag>{durationLabel(feature.days)}</Tag>
@@ -127,7 +139,7 @@ async function Content() {
                 </Panel>
               </li>
             ))}
-          </ul>
+          </AdminCardGrid>
         )}
       </section>
 
@@ -140,12 +152,12 @@ async function Content() {
             <Empty>Nenhum projecto em destaque.</Empty>
           </div>
         ) : (
-          <ul className="mt-3 flex flex-col gap-4" data-feature-live>
+          <AdminCardGrid className="mt-3" data-feature-live>
             {live.map((feature) => {
               const state = featureState(feature, now);
               return (
                 <li key={feature.id}>
-                  <Panel>
+                  <Panel className={featureCard}>
                     <div className="flex flex-wrap items-start justify-between gap-3">
                       <Heading feature={feature} />
                       <Tag tone={state === "running" ? "good" : undefined}>
@@ -174,7 +186,7 @@ async function Content() {
                 </li>
               );
             })}
-          </ul>
+          </AdminCardGrid>
         )}
         <Panel className="mt-4">
           <h3 className="font-heading text-lg font-semibold">Destacar um projecto</h3>
@@ -202,17 +214,17 @@ async function Content() {
             <Empty>Ainda nenhum destaque terminou.</Empty>
           </div>
         ) : (
-          <ul className="mt-3 flex flex-col gap-4" data-feature-past>
+          <AdminCardGrid className="mt-3" data-feature-past>
             {past.map((feature) => (
               <li key={feature.id}>
-                <Panel>
+                <Panel className="h-full p-4 wrap-anywhere">
                   <Heading feature={feature} />
                   <Period feature={feature} />
                   <Reach reach={reach.get(feature.id)} />
                 </Panel>
               </li>
             ))}
-          </ul>
+          </AdminCardGrid>
         )}
       </section>
     </>
@@ -227,7 +239,7 @@ export default function Page() {
         combinado fora do site. Um destaque está sempre identificado como patrocinado e nunca entra
         no ranking nem muda a ordem dos projectos.
       </AdminHeading>
-      <Suspense fallback={<AdminFallback />}>
+      <Suspense fallback={<AdminCardGridFallback />}>
         <Content />
       </Suspense>
     </>
