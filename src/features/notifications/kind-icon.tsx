@@ -6,6 +6,7 @@ import {
   Flag01Icon,
   Megaphone01Icon,
   Shield01Icon,
+  StarIcon,
   Task01Icon,
   UserAdd01Icon,
 } from "@hugeicons/core-free-icons";
@@ -25,6 +26,7 @@ const looks: Record<NotificationKind, { icon: typeof Comment01Icon; tint: string
   badge: { icon: Award01Icon, tint: "bg-lime/50" },
   announcement: { icon: Megaphone01Icon, tint: "bg-sky-400/20" },
   "project-reminder": { icon: Clock01Icon, tint: "bg-amber-400/20" },
+  "rating-comment": { icon: StarIcon, tint: "bg-yellow-400/25" },
 };
 
 /** The round mark beside a notification, by what it is about. */
