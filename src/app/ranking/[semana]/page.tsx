@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ClosedList } from "@/features/ranking/closed-list";
 import { closedRanking, ensureWeeksClosed } from "@/features/ranking/queries";
@@ -15,6 +16,7 @@ import {
   weekOf,
   weekTitle,
 } from "@/features/ranking/week";
+import { pageNumber } from "@/lib/pagination";
 import { hiddenFromSearch, pageMeta } from "@/lib/seo";
 
 export async function generateMetadata({
@@ -41,7 +43,7 @@ const dateTime = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Africa/Luanda",
 });
 
-async function Week({ params }: Pick<PageProps<"/ranking/[semana]">, "params">) {
+async function Week({ params, searchParams }: PageProps<"/ranking/[semana]">) {
   const { semana } = await params;
   const week = weekFromKey(semana);
   if (!week) {
@@ -57,7 +59,8 @@ async function Week({ params }: Pick<PageProps<"/ranking/[semana]">, "params">) 
   if (week.start.getTime() > current.start.getTime()) {
     notFound();
   }
-  const ranking = await closedRanking(week.key);
+  const search = await searchParams;
+  const ranking = await closedRanking(week.key, pageNumber(search));
   const before = previousWeek(week);
   const after = nextWeek(week);
   return (
@@ -77,6 +80,9 @@ async function Week({ params }: Pick<PageProps<"/ranking/[semana]">, "params">) 
           Nesta semana não houve anúncios no ranking.
         </p>
       )}
+      {ranking && (
+        <ListPagination path={`/ranking/${week.key}`} params={search} pagination={ranking} />
+      )}
       <nav aria-label="Outras semanas" className="flex flex-wrap justify-between gap-3 text-sm">
         <Link href={`/ranking/${before.key}`} className="font-medium underline underline-offset-4">
           {weekTitle(before)}
@@ -92,12 +98,12 @@ async function Week({ params }: Pick<PageProps<"/ranking/[semana]">, "params">) 
   );
 }
 
-export default function Page({ params }: PageProps<"/ranking/[semana]">) {
+export default function Page({ params, searchParams }: PageProps<"/ranking/[semana]">) {
   return (
     <ProjectShell narrow>
       <div className="flex flex-col gap-6">
         <Suspense fallback={<ProjectFallback />}>
-          <Week params={params} />
+          <Week params={params} searchParams={searchParams} />
         </Suspense>
       </div>
     </ProjectShell>

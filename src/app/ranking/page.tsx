@@ -1,11 +1,13 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
-import { supportContext, weekAnnouncements } from "@/features/announcements/queries";
+import { supportContext, weekAnnouncementPage } from "@/features/announcements/queries";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { closedWeeks, ensureWeeksClosed } from "@/features/ranking/queries";
 import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/features/ranking/week";
+import { pageNumber } from "@/lib/pagination";
 import { WEEKLY_BADGE_MIN_UPVOTES } from "@/lib/project-badges";
 import { pageMeta } from "@/lib/seo";
 
@@ -16,10 +18,12 @@ export const metadata = pageMeta({
   path: "/ranking",
 });
 
-async function Past() {
-  const weeks = await closedWeeks();
+async function Past({ searchParams }: Pick<PageProps<"/ranking">, "searchParams">) {
+  const params = await searchParams;
+  const result = await closedWeeks(pageNumber(params, "pagina-semanas"));
+  const weeks = result.items;
   return (
-    <section>
+    <section id="semanas">
       <h2 className="font-heading text-lg font-bold tracking-tight">Semanas anteriores</h2>
       {weeks.length === 0 ? (
         <p className="mt-2 text-sm text-muted-foreground">
@@ -40,6 +44,14 @@ async function Past() {
           ))}
         </ul>
       )}
+      <ListPagination
+        path="/ranking"
+        params={params}
+        pagination={result}
+        pageKey="pagina-semanas"
+        label="Páginas de semanas anteriores"
+        anchor="semanas"
+      />
     </section>
   );
 }
@@ -70,9 +82,11 @@ function Rules() {
   );
 }
 
-async function Live() {
+async function Live({ searchParams }: Pick<PageProps<"/ranking">, "searchParams">) {
   await ensureWeeksClosed();
-  const { week, announcements } = await weekAnnouncements();
+  const params = await searchParams;
+  const { week, ranking } = await weekAnnouncementPage(pageNumber(params));
+  const announcements = ranking.items;
   const context = await supportContext(announcements.map((announcement) => announcement.id));
   return (
     <>
@@ -91,16 +105,26 @@ async function Live() {
         <ol className="flex flex-col">
           {announcements.map((announcement, index) => (
             <li key={announcement.id}>
-              <AnnouncementRow announcement={announcement} context={context} rank={index + 1} />
+              <AnnouncementRow
+                announcement={announcement}
+                context={context}
+                rank={ranking.skip + index + 1}
+              />
             </li>
           ))}
         </ol>
       )}
+      <ListPagination
+        path="/ranking"
+        params={params}
+        pagination={ranking}
+        label="Páginas do ranking da semana"
+      />
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/ranking">) {
   return (
     <ProjectShell>
       <Columns
@@ -109,13 +133,13 @@ export default function Page() {
           <>
             <Rules />
             <Suspense fallback={null}>
-              <Past />
+              <Past searchParams={searchParams} />
             </Suspense>
           </>
         }
       >
         <Suspense fallback={<ProjectFallback />}>
-          <Live />
+          <Live searchParams={searchParams} />
         </Suspense>
       </Columns>
     </ProjectShell>

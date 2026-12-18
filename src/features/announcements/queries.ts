@@ -2,9 +2,9 @@ import "server-only";
 
 import { io } from "next/cache";
 
-import { compareCandidates } from "@/features/ranking/rules";
 import { weekOf } from "@/features/ranking/week";
 import { db } from "@/lib/db";
+import { paginate } from "@/lib/pagination";
 import { getCurrentUser } from "@/lib/session";
 
 const viewSelect = {
@@ -30,40 +30,62 @@ const viewSelect = {
 /** What the public may read: published, on a project that is public too. */
 const isPublic = { status: "published", project: { status: "published" } } as const;
 
-export type AnnouncementView = Awaited<ReturnType<typeof recentAnnouncements>>[number];
+export type AnnouncementView = Awaited<ReturnType<typeof recentAnnouncements>>["items"][number];
 
-/** The week in progress: its announcements in today's order. */
-export async function weekAnnouncements(take = 50) {
+const rankingOrder = [
+  { supportCount: "desc" },
+  { publishedAt: { sort: "asc", nulls: "first" } },
+  { id: "asc" },
+] as const;
+
+export async function weekAnnouncements(take: number) {
   await io();
   const week = weekOf(new Date());
-  const rows = await db().announcement.findMany({
+  const announcements = await db().announcement.findMany({
     where: { ...isPublic, weekKey: week.key },
+    orderBy: [...rankingOrder],
     select: viewSelect,
+    take,
   });
-  const candidate = (row: (typeof rows)[number]) => ({
-    id: row.id,
-    score: row.supportCount,
-    upvotes: row.supportCount,
-    publishedAt: row.publishedAt ?? week.start,
-  });
-  const announcements = rows
-    .sort((a, b) => compareCandidates(candidate(a), candidate(b)))
-    .slice(0, take);
   return { week, announcements };
 }
 
-/** The newest announcements of every project. */
-export async function recentAnnouncements(take = 30) {
+export async function weekAnnouncementPage(page: number) {
   await io();
-  return db().announcement.findMany({
-    where: isPublic,
-    select: viewSelect,
-    orderBy: { publishedAt: "desc" },
-    take,
-  });
+  const week = weekOf(new Date());
+  const table = db().announcement;
+  const where = { ...isPublic, weekKey: week.key };
+  const ranking = await paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({ ...window, where, select: viewSelect, orderBy: [...rankingOrder] }),
+  );
+  return { week, ranking };
 }
 
-/** A project's public announcements, newest first: its story on Plura. */
+async function announcementPage(page: number, where: { projectId?: string }) {
+  const table = db().announcement;
+  const publicWhere = { ...isPublic, ...where };
+  return paginate(
+    page,
+    () => table.count({ where: publicWhere }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where: publicWhere,
+        select: viewSelect,
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      }),
+  );
+}
+
+/** The newest announcements of every project. */
+export async function recentAnnouncements(page: number) {
+  await io();
+  return announcementPage(page, {});
+}
+
 export async function announcementsOf(projectId: string, take = 20) {
   return db().announcement.findMany({
     where: { ...isPublic, projectId },

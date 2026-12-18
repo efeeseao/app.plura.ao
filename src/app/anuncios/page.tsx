@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 
+import { ListPagination } from "@/components/list-pagination";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { recentAnnouncements, supportContext } from "@/features/announcements/queries";
 import { announcementKinds } from "@/features/announcements/rules";
 import { Columns, ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
+import { pageNumber } from "@/lib/pagination";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -13,8 +15,10 @@ export const metadata = pageMeta({
   path: "/anuncios",
 });
 
-async function Feed() {
-  const announcements = await recentAnnouncements();
+async function Feed({ searchParams }: Pick<PageProps<"/anuncios">, "searchParams">) {
+  const params = await searchParams;
+  const result = await recentAnnouncements(pageNumber(params));
+  const announcements = result.items;
   const context = await supportContext(announcements.map((announcement) => announcement.id));
   return (
     <>
@@ -37,6 +41,7 @@ async function Feed() {
           ))}
         </ul>
       )}
+      <ListPagination path="/anuncios" params={params} pagination={result} />
     </>
   );
 }
@@ -69,12 +74,12 @@ function About() {
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/anuncios">) {
   return (
     <ProjectShell>
       <Columns asideLabel="Sobre os anúncios" aside={<About />}>
         <Suspense fallback={<ProjectFallback />}>
-          <Feed />
+          <Feed searchParams={searchParams} />
         </Suspense>
       </Columns>
     </ProjectShell>
