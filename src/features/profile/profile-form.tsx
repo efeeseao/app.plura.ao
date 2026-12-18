@@ -3,6 +3,8 @@
 import { useId } from "react";
 import { useWatch } from "react-hook-form";
 
+import { Link } from "@/components/link";
+import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Field, SubmitButton } from "@/features/auth/form-parts";
@@ -123,6 +125,9 @@ export function ProfileForm({ defaults, usernameLockedUntil }: ProfileFormProps)
         <SubmitButton pending={pending} className="sm:w-auto">
           Guardar perfil
         </SubmitButton>
+        <Button asChild variant="outline">
+          <Link href={`/@${defaults.username}`}>Ver o meu perfil público</Link>
+        </Button>
       </div>
     </form>
   );

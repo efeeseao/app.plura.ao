@@ -1,6 +1,5 @@
 import { Suspense } from "react";
 
-import { Link } from "@/components/link";
 import { AvatarUploader } from "@/features/profile/avatar-uploader";
 import { BadgeChoiceForm } from "@/features/profile/badge-choice-form";
 import { ProfileForm } from "@/features/profile/profile-form";
@@ -50,14 +49,6 @@ async function Content() {
             showLocation: profile.showLocation,
           }}
         />
-        <p className="mt-5 text-sm text-muted-foreground">
-          <Link
-            href={`/@${profile.username}`}
-            className="font-medium text-foreground underline underline-offset-4"
-          >
-            Ver o meu perfil público
-          </Link>
-        </p>
       </SettingsSection>
       {held.length > 0 && (
         <SettingsSection
