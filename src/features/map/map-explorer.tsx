@@ -4,6 +4,7 @@
 import { useMemo, useState } from "react";
 
 import { Link } from "@/components/link";
+import { PaginationBar } from "@/components/list-pagination";
 import { ProjectLogo } from "@/components/project-logo";
 import { SelectField } from "@/components/select-field";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
 import { type MapCamera, ProjectMap } from "@/features/map/project-map";
 import { categoryGroups } from "@/lib/categories";
 import { countryCentres } from "@/lib/country-centres";
+import { slicePage } from "@/lib/pagination";
 import { angolaBounds, provinceCentres } from "@/lib/province-centres";
 import { provinces } from "@/lib/provinces";
 import { cn } from "@/lib/utils";
@@ -62,6 +64,7 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [group, setGroup] = useState<MapMarker | null>(null);
   const [far, setFar] = useState(false);
+  const [page, setPage] = useState(1);
 
   const countryName = useMemo(() => {
     const names = new Map(countries.map((country) => [country.code, country.name]));
@@ -85,12 +88,14 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
   const selectedKey = markers.find((marker) => selectedId && marker.ids.includes(selectedId))?.key;
   const unplaced = visible.filter((project) => !positionOf(project)).length;
   const listed = group ? visible.filter((project) => group.ids.includes(project.id)) : visible;
+  const listing = slicePage(listed, page);
   const activeFilters = [
     filters.world ? filters.country : filters.province,
     filters.category,
   ].filter(Boolean).length;
 
   const change = (next: Partial<MapFilters>) => {
+    setPage(1);
     setFilters((current) => ({ ...current, ...next }));
     setSelectedId(null);
     setGroup(null);
@@ -189,6 +194,7 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
           label={filters.world ? "Mapa mundial dos projectos" : "Mapa dos projectos em Angola"}
           onFarChange={setFar}
           onPick={(marker) => {
+            setPage(1);
             setGroup(marker);
             setSelectedId(marker.ids.length === 1 ? (marker.ids[0] ?? null) : null);
           }}
@@ -229,6 +235,7 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
                 size="sm"
                 variant="outline"
                 onClick={() => {
+                  setPage(1);
                   setGroup(null);
                   setSelectedId(null);
                 }}
@@ -251,7 +258,7 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
           </div>
         )}
         <ul className="flex flex-col gap-2">
-          {listed.map((project) => {
+          {listing.items.map((project) => {
             const isSelected = project.id === selectedId;
             return (
               <li
@@ -288,6 +295,39 @@ export function MapExplorer({ projects, countries }: MapExplorerProps) {
             );
           })}
         </ul>
+        <PaginationBar
+          page={listing.page}
+          pages={listing.pages}
+          label="Páginas dos projectos no mapa"
+          previous={
+            listing.page > 1 && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage(listing.page - 1);
+                }}
+              >
+                Anterior
+              </Button>
+            )
+          }
+          next={
+            listing.page < listing.pages && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => {
+                  setPage(listing.page + 1);
+                }}
+              >
+                Seguinte
+              </Button>
+            )
+          }
+        />
         <p className="mt-auto pt-2 text-xs leading-5 text-muted-foreground">
           Cada marcador junta os projectos de uma província ou de um país. A posição é aproximada: é
           a base que cada projecto declarou, não uma morada.
