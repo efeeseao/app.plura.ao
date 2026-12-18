@@ -219,8 +219,8 @@ Smaller items from the business document:
 - [x] **Reminders to keep a project current.** Notify the owner after 90
       days without a change to the public details or confirmation, and let them
       confirm the details in the project editor.
-- **English.** The site is in Portuguese only. Texts are written in the
-  components, not in a catalogue.
+- [x] **English on public pages.** Portuguese keeps the original URLs, and
+      English is available under `/en` through the language selector.
 - **Involvement of AI in the project.** An optional field the document
   allows and the editor does not have.
 
