@@ -1,3 +1,5 @@
+"use client";
+
 /*
  * Adapted from Hub Digital (https://github.com/NunoLima10/hubdigital),
  * web/src/components/badge/profile-badge.tsx, AGPL-3.0-only. See NOTICE.md.
@@ -5,6 +7,7 @@
 
 import { badgeLabel } from "@/components/badge/badge-label";
 import { BadgeMedal } from "@/components/badge/badge-medal";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { badgeCatalog, type BadgeKey } from "@/lib/badges";
 import { cn } from "@/lib/utils";
 
@@ -23,8 +26,9 @@ export function ProfileBadge({
   className?: string;
   tooltip?: boolean;
 }) {
+  const t = useTranslations();
   const badge = badgeCatalog[badgeKey];
-  const label = badgeLabel(badgeKey, membershipNumber);
+  const label = badgeLabel(badgeKey, membershipNumber, t);
 
   return (
     <span
@@ -40,11 +44,11 @@ export function ProfileBadge({
       {/* Out of the layout until shown, so it never widens the page. */}
       {tooltip && (
         <span className="pointer-events-none absolute bottom-[calc(100%+8px)] left-1/2 z-20 hidden w-max max-w-52 -translate-x-1/2 animate-in rounded-md bg-foreground px-2.5 py-1.5 text-center text-xs font-medium text-background shadow-lg duration-150 fade-in-0 slide-in-from-bottom-1 group-hover:block group-focus-visible:block">
-          {badge.name}
+          {t(badge.name)}
           {membershipNumber && badgeKey.startsWith("founding-")
-            ? ` · Membro #${membershipNumber}`
+            ? ` · ${t`Membro #${membershipNumber}`}`
             : ""}
-          <span className="block font-normal opacity-75">{badge.material}</span>
+          <span className="block font-normal opacity-75">{t(badge.material)}</span>
         </span>
       )}
     </span>

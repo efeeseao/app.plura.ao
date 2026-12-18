@@ -17,6 +17,8 @@ import {
   ANGOLA_YELLOW,
   starPoints,
 } from "@/components/project-plaque/shared";
+import { formatLocale, type Locale } from "@/features/i18n/locale";
+import { translations } from "@/features/i18n/translate";
 
 export const embedBannerKinds = [
   "featured",
@@ -72,35 +74,50 @@ const monthsShort = [
   "DEZ",
 ] as const;
 
-function periodShort(period?: string) {
+function periodShort(locale: Locale, period?: string) {
   if (!period) {
     return "";
   }
   const week = /^(\d{4})-W(\d{2})$/.exec(period);
   if (week) {
-    return ` · S${Number(week[2])} ${week[1] ?? ""}`;
+    return ` · ${locale === "en" ? "W" : "S"}${Number(week[2])} ${week[1] ?? ""}`;
   }
   const month = /^(\d{4})-(\d{2})$/.exec(period);
-  const name = month ? monthsShort[Number(month[2]) - 1] : undefined;
+  const index = Number(month?.[2]) - 1;
+  const localMonth = monthsShort[index];
+  const name =
+    locale === "en" && localMonth
+      ? new Intl.DateTimeFormat(formatLocale(locale), { month: "short", timeZone: "UTC" })
+          .format(new Date(Date.UTC(2000, index, 1)))
+          .toUpperCase()
+      : localMonth;
   return name && month ? ` · ${name} ${month[1] ?? ""}` : "";
 }
 
 /** The small line above the name: what the banner says about the project. */
-export function embedBannerLabel(kind: EmbedBannerKind, period?: string, rank?: number) {
+export function embedBannerLabel(
+  kind: EmbedBannerKind,
+  period?: string,
+  rank?: number,
+  locale: Locale = "pt",
+) {
+  const t = translations(locale);
   switch (kind) {
     case "featured":
-      return "PUBLICADO NA";
+      return t("PUBLICADO NA");
     case "upvotes":
-      return "APOIE NA";
+      return t("APOIE NA");
     case "weekly-top-1":
-      return `1º DA SEMANA${periodShort(period)}`;
+      return t("1º DA SEMANA") + periodShort(locale, period);
     case "weekly-top-3":
     case "weekly-top-10":
-      return `${rank ?? (kind === "weekly-top-3" ? 3 : 10)}º DA SEMANA${periodShort(period)}`;
+      return (
+        t`${rank ?? (kind === "weekly-top-3" ? 3 : 10)}º DA SEMANA` + periodShort(locale, period)
+      );
     case "staff-pick":
-      return "ESCOLHA DA EQUIPA";
+      return t("ESCOLHA DA EQUIPA");
     case "project-of-month":
-      return `PROJECTO DO MÊS${periodShort(period)}`;
+      return t("PROJECTO DO MÊS") + periodShort(locale, period);
   }
 }
 
@@ -199,6 +216,7 @@ function FlagEdge({ clipId }: { clipId: string }) {
 }
 
 interface ProjectEmbedBannerProps {
+  locale?: Locale;
   kind: EmbedBannerKind;
   theme?: EmbedBannerTheme;
   /** Upvote total, for the `upvotes` banner. */
@@ -213,6 +231,7 @@ interface ProjectEmbedBannerProps {
 export function ProjectEmbedBanner({
   kind,
   theme = "light",
+  locale = "pt",
   count = 0,
   period,
   rank,
@@ -220,7 +239,8 @@ export function ProjectEmbedBanner({
 }: ProjectEmbedBannerProps) {
   const t = themes[theme];
   const clipId = `embed-${kind}-${theme}`;
-  const label = embedBannerLabel(kind, period, rank);
+  const label = embedBannerLabel(kind, period, rank, locale);
+  const translate = translations(locale);
   const isUpvotes = kind === "upvotes";
 
   return (
@@ -230,7 +250,7 @@ export function ProjectEmbedBanner({
       height="54"
       viewBox="0 0 250 54"
       role="img"
-      aria-label={`${label} Plura${isUpvotes ? `: ${count} apoios` : ""}`}
+      aria-label={`${label} Plura${isUpvotes ? `: ${translate`${count} apoios`}` : ""}`}
       className={className}
     >
       <defs>

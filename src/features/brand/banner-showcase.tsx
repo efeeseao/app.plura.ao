@@ -14,6 +14,8 @@ import {
   ProjectEmbedBanner,
 } from "@/components/project-plaque/project-embed-banner";
 import { Button } from "@/components/ui/button";
+import { useLocale } from "@/features/i18n/locale-provider";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 const samples: {
@@ -32,9 +34,12 @@ const samples: {
   { kind: "project-of-month", name: "Projecto do mês", period: "2026-11" },
 ];
 
-const EMBED_SNIPPET = `<a href="https://plura.example/projectos/o-meu-projecto" target="_blank" rel="noopener">
+const embedSnippet = (
+  alt: string,
+  projectPath: string,
+) => `<a href="https://plura.example${projectPath}" target="_blank" rel="noopener">
   <img src="https://plura.example/embed/o-meu-projecto.svg?type=upvotes&theme=light"
-       alt="Apoie o meu projecto na Plura" width="250" height="54" />
+       alt="${alt}" width="250" height="54" />
 </a>`;
 
 const rules = [
@@ -49,11 +54,17 @@ const rules = [
 ];
 
 export function BannerShowcase() {
+  const t = useTranslations();
+  const locale = useLocale();
+  const snippet = embedSnippet(
+    t("Apoie o meu projecto na Plura"),
+    locale === "en" ? "/en/projectos/o-meu-projecto" : "/projectos/o-meu-projecto",
+  );
   const [copied, setCopied] = useState(false);
 
   async function copy() {
     try {
-      await navigator.clipboard.writeText(EMBED_SNIPPET);
+      await navigator.clipboard.writeText(snippet);
       setCopied(true);
       setTimeout(() => {
         setCopied(false);
@@ -77,7 +88,7 @@ export function BannerShowcase() {
             )}
           >
             <p className="mb-4 text-xs font-medium opacity-70">
-              {theme === "light" ? "Tema claro" : "Tema escuro"}
+              {theme === "light" ? t("Tema claro") : t("Tema escuro")}
             </p>
             <ul className="grid gap-4">
               {samples.map((sample) => (
@@ -86,6 +97,7 @@ export function BannerShowcase() {
                   className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5"
                 >
                   <ProjectEmbedBanner
+                    locale={locale}
                     kind={sample.kind}
                     theme={theme}
                     period={sample.period}
@@ -93,7 +105,7 @@ export function BannerShowcase() {
                     count={sample.count}
                     className="h-auto w-[250px] max-w-full"
                   />
-                  <span className="text-xs opacity-70">{sample.name}</span>
+                  <span className="text-xs opacity-70">{t(sample.name)}</span>
                 </li>
               ))}
             </ul>
@@ -104,30 +116,30 @@ export function BannerShowcase() {
       <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="min-w-0 overflow-hidden rounded-xl border">
           <div className="flex items-center justify-between gap-3 border-b px-4 py-2.5">
-            <p className="text-sm font-medium">Código para o site do projecto</p>
+            <p className="text-sm font-medium">{t("Código para o site do projecto")}</p>
             <Button type="button" variant="ghost" size="sm" onClick={copy}>
               <HugeiconsIcon icon={copied ? Tick02Icon : Copy01Icon} />
-              <span aria-live="polite">{copied ? "Copiado" : "Copiar"}</span>
+              <span aria-live="polite">{copied ? t("Copiado") : t("Copiar")}</span>
             </Button>
           </div>
           <pre className="overflow-x-auto bg-muted/50 p-4 text-xs leading-5">
-            <code className="font-mono">{EMBED_SNIPPET}</code>
+            <code className="font-mono">{snippet}</code>
           </pre>
           <p className="border-t px-4 py-2.5 text-xs text-muted-foreground">
-            Endereço de exemplo: o domínio da Plura ainda está por definir.
+            {t("Endereço de exemplo: o domínio da Plura ainda está por definir.")}
           </p>
         </div>
         <ul className="space-y-2.5 text-sm">
           {rules.map((rule) => (
-            <li key={rule.text} className="flex items-start gap-2">
+            <li key={t(rule.text)} className="flex items-start gap-2">
               <HugeiconsIcon
                 icon={rule.ok ? Tick02Icon : Cancel01Icon}
                 className={cn("mt-0.5 size-4 shrink-0", !rule.ok && "text-destructive")}
                 aria-hidden
               />
               <span className={rule.ok ? undefined : "text-muted-foreground"}>
-                <span className="sr-only">{rule.ok ? "Sim: " : "Não: "}</span>
-                {rule.text}
+                <span className="sr-only">{rule.ok ? t("Sim: ") : t("Não: ")}</span>
+                {t(rule.text)}
               </span>
             </li>
           ))}

@@ -31,6 +31,8 @@ import {
   plaquePeriodLabel,
   starPoints,
 } from "@/components/project-plaque/shared";
+import { useLocale } from "@/features/i18n/locale-provider";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
 
 export const projectPlaqueKinds = [
@@ -568,7 +570,9 @@ export function ProjectPlaque({
 }: ProjectPlaqueProps) {
   const id = `plaque${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
   const material = materials[kind];
-  const label = plaquePeriodLabel(period) ?? fallbackRibbon[kind];
+  const locale = useLocale();
+  const t = useTranslations();
+  const label = plaquePeriodLabel(period, locale) ?? t(fallbackRibbon[kind]);
   const rib = ribbonColors(ribbonStyle, kind);
   // Bumped on every hover so the upvote count runs again.
   const [play, setPlay] = useState(0);

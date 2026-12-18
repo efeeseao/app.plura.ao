@@ -22,6 +22,7 @@ import { DOCK_IMPACT_MS, DockReveal } from "@/components/badge/dock-reveal";
 import { getRevealVariant, type RevealVariant } from "@/components/badge/reveal-variants";
 import { Link } from "@/components/link";
 import { buttonVariants } from "@/components/ui/button";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { type BadgeKey } from "@/lib/badges";
 import { prefersReducedMotion } from "@/lib/motion";
 import { cn } from "@/lib/utils";
@@ -118,6 +119,7 @@ export function OnboardingSuccess({
   onBadgesSeen,
   onNextStep,
 }: OnboardingSuccessProps) {
+  const t = useTranslations();
   const firstName = user.name?.split(" ")[0];
   const wantsToLaunch = result.objectiveResponses.includes("launch-product");
   // A dead photo URL would otherwise show the browser's broken-image icon.
@@ -159,7 +161,7 @@ export function OnboardingSuccess({
       onClick={() => onNextStep?.("explore", !wantsToLaunch)}
     >
       <HugeiconsIcon icon={Compass01Icon} />
-      Explorar projectos
+      {t("Explorar projectos")}
     </Link>
   );
   const publish = publishHref && (
@@ -170,7 +172,7 @@ export function OnboardingSuccess({
       onClick={() => onNextStep?.("publish", wantsToLaunch)}
     >
       <HugeiconsIcon icon={Add01Icon} />
-      Publicar o meu primeiro projecto
+      {t("Publicar o meu primeiro projecto")}
     </Link>
   );
 
@@ -214,7 +216,7 @@ export function OnboardingSuccess({
         ) : (
           <button
             type="button"
-            aria-label="Celebrar outra vez"
+            aria-label={t("Celebrar outra vez")}
             onClick={() => celebrate(reveal, false)}
             className="relative mx-auto block animate-in rounded-full duration-500 ease-[cubic-bezier(0.3,1.5,0.5,1)] fade-in-0 outline-none zoom-in-50 focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
@@ -229,13 +231,15 @@ export function OnboardingSuccess({
           className="mt-7 animate-in font-heading text-3xl font-extrabold tracking-tight text-balance delay-150 duration-500 fade-in-0 [animation-fill-mode:backwards] slide-in-from-bottom-2 sm:text-4xl"
           style={after(1450)}
         >
-          Boas-vindas{firstName ? `, ${firstName}` : ""}!
+          {t("Boas-vindas")}
+          {firstName ? `, ${firstName}` : ""}!
         </h1>
         <p
           className="mx-auto mt-3 max-w-md animate-in text-base leading-7 text-pretty text-muted-foreground delay-250 duration-500 fade-in-0 [animation-fill-mode:backwards] slide-in-from-bottom-2"
           style={after(1600)}
         >
-          Já faz parte da comunidade que está a pôr Angola no mapa digital. {message}
+          {t("Já faz parte da comunidade que está a pôr Angola no mapa digital.")}{" "}
+          {message && t(message)}
         </p>
 
         {docked ? (
@@ -275,7 +279,7 @@ export function OnboardingSuccess({
           {wantsToLaunch ? publish : explore}
           {!exploreHref && !publishHref && continueHref && (
             <Link href={continueHref} aria-disabled={!ready} className={linkClass(true)}>
-              Continuar
+              {t("Continuar")}
             </Link>
           )}
         </div>

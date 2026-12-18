@@ -1,4 +1,7 @@
+"use client";
+
 import { badgeLabel } from "@/components/badge/badge-label";
+import { useTranslations } from "@/features/i18n/use-translations";
 import { type BadgeKey } from "@/lib/badges";
 import { cn } from "@/lib/utils";
 
@@ -25,10 +28,11 @@ export function NameBadge({
   membershipNumber?: number;
   className?: string;
 }) {
+  const t = useTranslations();
   if (!badgeKey) {
     return null;
   }
-  const label = badgeLabel(badgeKey, membershipNumber);
+  const label = badgeLabel(badgeKey, membershipNumber, t);
   return (
     <span
       role="img"
