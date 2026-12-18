@@ -5,7 +5,7 @@ import { io } from "next/cache";
 import { closeDueWeeks } from "@/features/ranking/store";
 import { weekFromKey } from "@/features/ranking/week";
 import { db } from "@/lib/db";
-import { paginate } from "@/lib/pagination";
+import { paginate, slicePage } from "@/lib/pagination";
 import {
   type ProjectBadgeAward,
   projectBadgeCatalog,
@@ -148,18 +148,17 @@ export async function closedWeekKeys() {
 }
 
 /** A project's badges, the most important first. */
-export async function badgesOf(project: {
-  id: string;
-  name: string;
-  logoUrl: string | null;
-}): Promise<ProjectBadgeAward[]> {
+export async function badgesOf(
+  project: { id: string; name: string; logoUrl: string | null },
+  page: number,
+) {
   const rows = await db().projectBadge.findMany({
     where: { projectId: project.id },
-    orderBy: { awardedAt: "desc" },
+    orderBy: [{ awardedAt: "desc" }, { id: "desc" }],
     select: { badgeKey: true, period: true, rank: true },
   });
-  return rows
-    .flatMap((row) => {
+  const awards = rows
+    .flatMap<ProjectBadgeAward>((row) => {
       const key = projectBadgeKeySchema.safeParse(row.badgeKey).data;
       return key
         ? [
@@ -173,4 +172,5 @@ export async function badgesOf(project: {
         : [];
     })
     .sort((a, b) => projectBadgeCatalog[a.key].sortOrder - projectBadgeCatalog[b.key].sortOrder);
+  return slicePage(awards, page);
 }

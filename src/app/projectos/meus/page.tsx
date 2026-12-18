@@ -6,6 +6,7 @@ import { Suspense } from "react";
 import { FlashToast } from "@/components/flash-toast";
 import { FormButton } from "@/components/form-button";
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { Button } from "@/components/ui/button";
 import { weekSummaries } from "@/features/metrics/queries";
 import { countLabel } from "@/features/metrics/rules";
@@ -26,6 +27,7 @@ import {
   type ProjectCardData,
 } from "@/features/projects/queries";
 import { MAX_DRAFTS } from "@/features/projects/schema";
+import { pageNumber } from "@/lib/pagination";
 import { requireOnboardedUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -177,11 +179,13 @@ function OwnProject({ project, week }: { project: ProjectCardData; week?: WeekNu
 
 async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "searchParams">) {
   const user = await requireOnboardedUser();
-  const [{ aviso }, projects, invites] = await Promise.all([
-    searchParams,
-    listOwnProjects(user.id),
-    listPendingCredits(user.id),
+  const { aviso, ...params } = await searchParams;
+  const [own, credits] = await Promise.all([
+    listOwnProjects(user.id, pageNumber(params)),
+    listPendingCredits(user.id, pageNumber(params, "pagina-convites")),
   ]);
+  const projects = own.items;
+  const invites = credits.items;
   const notice = typeof aviso === "string" ? notices[aviso] : undefined;
   const weeks = await weekSummaries(
     projects.filter((project) => project.status === "published").map((project) => project.id),
@@ -202,7 +206,7 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
       {notice && <FlashToast message={notice} tone={aviso === "rascunhos" ? "error" : "success"} />}
 
       {invites.length > 0 && (
-        <section className="rounded-2xl border bg-card px-5 py-5 sm:px-6">
+        <section id="convites" className="rounded-2xl border bg-card px-5 py-5 sm:px-6">
           <h2 className="font-heading text-lg font-semibold">Convites de crédito</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             Alguém indicou-o como criador de um projecto. O crédito só fica público se aceitar.
@@ -229,6 +233,14 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
               </li>
             ))}
           </ul>
+          <ListPagination
+            path="/projectos/meus"
+            params={params}
+            pagination={credits}
+            pageKey="pagina-convites"
+            label="Páginas de convites de crédito"
+            anchor="convites"
+          />
         </section>
       )}
 
@@ -249,6 +261,12 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
           ))}
         </ul>
       )}
+      <ListPagination
+        path="/projectos/meus"
+        params={params}
+        pagination={own}
+        label="Páginas dos meus projectos"
+      />
     </>
   );
 }

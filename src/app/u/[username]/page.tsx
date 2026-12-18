@@ -16,9 +16,11 @@ import { NameBadge } from "@/components/badge/name-badge";
 import { ProfileBadge } from "@/components/badge/profile-badge";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { SiteHeader } from "@/components/site-header";
 import { Button } from "@/components/ui/button";
 import { recentCommentsOf } from "@/features/comments/queries";
+import { commentHref } from "@/features/comments/rules";
 import { profileOptions } from "@/features/onboarding/questions";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
 import { getPublicProfile, type PublicProfile } from "@/features/profile/queries";
@@ -26,6 +28,7 @@ import { USERNAME_MAX } from "@/features/profile/username";
 import { ProjectList } from "@/features/projects/project-list";
 import { listPublishedProjectsOf, listSupportedProjects } from "@/features/projects/queries";
 import { ReportButton } from "@/features/reports/report-button";
+import { pageHref, pageNumber } from "@/lib/pagination";
 import { provinces } from "@/lib/provinces";
 import { hiddenFromSearch, pageMeta } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
@@ -116,7 +119,7 @@ async function ViewerActions({ userId }: { userId: string }) {
   );
 }
 
-async function Profile({ params }: { params: Promise<{ username: string }> }) {
+async function Profile({ params, searchParams }: PageProps<"/u/[username]">) {
   const profile = await profileFor(params);
   if (!profile) {
     notFound();
@@ -129,15 +132,16 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
     }
   }
   // One address per profile: /@Ana goes to /@ana.
-  const { username } = await params;
+  const [{ username }, search] = await Promise.all([params, searchParams]);
+  const path = `/@${profile.username}`;
   if (username !== profile.username) {
-    redirect(`/@${profile.username}`);
+    redirect(pageHref(path, search, pageNumber(search)));
   }
 
   const [projects, supported, comments] = await Promise.all([
-    listPublishedProjectsOf(profile.userId),
-    listSupportedProjects(profile.userId),
-    recentCommentsOf(profile.userId),
+    listPublishedProjectsOf(profile.userId, pageNumber(search)),
+    listSupportedProjects(profile.userId, pageNumber(search, "pagina-apoiados")),
+    recentCommentsOf(profile.userId, pageNumber(search, "pagina-comentarios")),
   ]);
   const place = profile.location ? placeOf(profile.location) : null;
   const roles = profileOptions.filter((option) => profile.profiles.includes(option.value));
@@ -259,32 +263,47 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
           </section>
         )}
       </article>
-      {projects.length > 0 && (
-        <section className="mt-8">
+      {projects.total > 0 && (
+        <section id="publicados" className="mt-8">
           <h2 className="font-heading text-xl font-bold tracking-tight">Projectos</h2>
           <div className="mt-4 flex flex-col gap-4">
-            <ProjectList projects={projects} />
+            <ProjectList projects={projects.items} />
           </div>
+          <ListPagination
+            path={path}
+            params={search}
+            pagination={projects}
+            label="Páginas dos projectos publicados"
+            anchor="publicados"
+          />
         </section>
       )}
-      {supported.length > 0 && (
-        <section className="mt-8">
+      {supported.total > 0 && (
+        <section id="apoiados" className="mt-8">
           <h2 className="font-heading text-xl font-bold tracking-tight">Projectos que apoia</h2>
           <div className="mt-4 flex flex-col gap-4">
-            <ProjectList projects={supported} />
+            <ProjectList projects={supported.items} />
           </div>
+          <ListPagination
+            path={path}
+            params={search}
+            pagination={supported}
+            pageKey="pagina-apoiados"
+            label="Páginas dos projectos apoiados"
+            anchor="apoiados"
+          />
         </section>
       )}
-      {comments.length > 0 && (
-        <section className="mt-8">
+      {comments.total > 0 && (
+        <section id="comentarios" className="mt-8">
           <h2 className="font-heading text-xl font-bold tracking-tight">Comentários recentes</h2>
           <ul className="mt-4 flex flex-col gap-3">
-            {comments.map((comment) => (
+            {comments.items.map((comment) => (
               <li key={comment.id} className="rounded-2xl border bg-card px-5 py-4">
                 <p className="text-sm text-muted-foreground">
                   Em{" "}
                   <Link
-                    href={`/projectos/${comment.slug}#comentario-${comment.id}`}
+                    href={commentHref(comment.slug, comment.id)}
                     className="font-semibold text-foreground underline underline-offset-4"
                   >
                     {comment.project}
@@ -297,13 +316,21 @@ async function Profile({ params }: { params: Promise<{ username: string }> }) {
               </li>
             ))}
           </ul>
+          <ListPagination
+            path={path}
+            params={search}
+            pagination={comments}
+            pageKey="pagina-comentarios"
+            label="Páginas dos comentários recentes"
+            anchor="comentarios"
+          />
         </section>
       )}
     </>
   );
 }
 
-export default function Page({ params }: PageProps<"/u/[username]">) {
+export default function Page({ params, searchParams }: PageProps<"/u/[username]">) {
   return (
     <div className="min-h-dvh">
       <SiteHeader />
@@ -313,7 +340,7 @@ export default function Page({ params }: PageProps<"/u/[username]">) {
             <div aria-hidden="true" className="h-80 animate-pulse rounded-2xl bg-muted/60" />
           }
         >
-          <Profile params={params} />
+          <Profile params={params} searchParams={searchParams} />
         </Suspense>
         <Suspense fallback={null}>
           <ProfileData params={params} />

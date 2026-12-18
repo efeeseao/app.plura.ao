@@ -5,9 +5,11 @@ import { Suspense } from "react";
 import { Avatar } from "@/components/avatar";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { Button } from "@/components/ui/button";
 import { AnnouncementRow } from "@/features/announcements/announcement-row";
 import { announcementsOf, supportContext } from "@/features/announcements/queries";
+import { CommentPermalink } from "@/features/comments/comment-permalink";
 import { Comments } from "@/features/comments/comments";
 import { listComments } from "@/features/comments/queries";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
@@ -31,6 +33,7 @@ import { badgesOf } from "@/features/ranking/queries";
 import { ReportButton } from "@/features/reports/report-button";
 import { supportersOf, voteContext } from "@/features/votes/queries";
 import { VoteControl } from "@/features/votes/vote-control";
+import { pageNumber, slicePage } from "@/lib/pagination";
 import { hiddenFromSearch, pageMeta } from "@/lib/seo";
 import { getCurrentUser } from "@/lib/session";
 import { projectGraph } from "@/lib/structured-data";
@@ -74,11 +77,13 @@ async function ProjectData({ params }: { params: Promise<{ slug: string }> }) {
   );
 }
 
-async function Project({ params }: { params: Promise<{ slug: string }> }) {
+async function Project({ params, searchParams }: PageProps<"/projectos/[slug]">) {
   const { slug } = await params;
   if (!looksLikeSlug(slug)) {
     notFound();
   }
+  const { comentario, ...search } = await searchParams;
+  const targetComment = typeof comentario === "string" ? comentario : undefined;
   const viewer = await getCurrentUser();
   const isStaff = viewer !== null && viewer.role !== "user";
   const project = await getProjectBySlug(slug, viewer?.id ?? null, isStaff);
@@ -96,16 +101,30 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
   const [related, supporters, context, awards, savedIds, announcements, comments] = published
     ? await Promise.all([
         relatedProjects(project),
-        supportersOf(project.id),
+        supportersOf(project.id, pageNumber(search, "pagina-apoiantes")),
         voteContext([project.id]),
-        badgesOf(project),
+        badgesOf(project, pageNumber(search, "pagina-conquistas")),
         savedAmong([project.id]),
-        announcementsOf(project.id),
-        listComments(project.id, viewer?.id ?? null, creatorIds),
+        announcementsOf(project.id, pageNumber(search, "pagina-anuncios")),
+        listComments(
+          project.id,
+          viewer?.id ?? null,
+          creatorIds,
+          pageNumber(search, "pagina-comentarios"),
+          targetComment,
+        ),
       ])
-    : [[], [], null, [], new Set<string>(), [], []];
+    : [
+        [],
+        slicePage([], 1),
+        null,
+        slicePage([], 1),
+        new Set<string>(),
+        slicePage([], 1),
+        slicePage([], 1),
+      ];
   const saved = savedIds.has(project.id);
-  const supports = await supportContext(announcements.map((announcement) => announcement.id));
+  const supports = await supportContext(announcements.items.map((announcement) => announcement.id));
 
   return (
     <Columns
@@ -173,11 +192,11 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
               />
             )}
           </div>
-          {supporters.length > 0 && (
-            <section>
+          {supporters.total > 0 && (
+            <section id="apoiantes">
               <h2 className="font-heading text-lg font-bold tracking-tight">Quem apoia</h2>
               <ul className="-mx-2 mt-2">
-                {supporters.map((person) => (
+                {supporters.items.map((person) => (
                   <li key={person.username}>
                     <Link
                       href={`/@${person.username}`}
@@ -189,11 +208,19 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
                   </li>
                 ))}
               </ul>
-              {project.upvotes > supporters.length && (
+              {project.upvotes > supporters.total && (
                 <p className="mt-1 text-sm text-muted-foreground">
-                  e mais {project.upvotes - supporters.length}
+                  e mais {project.upvotes - supporters.total}
                 </p>
               )}
+              <ListPagination
+                path={`/projectos/${slug}`}
+                params={search}
+                pagination={supporters}
+                pageKey="pagina-apoiantes"
+                label="Páginas de apoiantes"
+                anchor="apoiantes"
+              />
             </section>
           )}
           {published && (
@@ -219,8 +246,8 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
       )}
       <ProjectView project={project} feedbackHref={published ? "#dar-feedback" : undefined} />
       {published && !isCreator && !isStaff && <MetricsBeacon projectId={project.id} />}
-      {published && <Achievements awards={awards} />}
-      {announcements.length > 0 && (
+      {published && <Achievements awards={awards} path={`/projectos/${slug}`} params={search} />}
+      {announcements.total > 0 && (
         <section
           id="anuncios"
           aria-labelledby="anuncios-titulo"
@@ -230,12 +257,20 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
             Anúncios
           </h2>
           <ul className="mt-1 divide-y">
-            {announcements.map((announcement) => (
+            {announcements.items.map((announcement) => (
               <li key={announcement.id}>
                 <AnnouncementRow announcement={announcement} context={supports} onProjectPage />
               </li>
             ))}
           </ul>
+          <ListPagination
+            path={`/projectos/${slug}`}
+            params={search}
+            pagination={announcements}
+            pageKey="pagina-anuncios"
+            label="Páginas de anúncios do projecto"
+            anchor="anuncios"
+          />
         </section>
       )}
       {published && (
@@ -250,11 +285,20 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
           <div id="dar-feedback" className="mt-4 scroll-mt-24" tabIndex={-1}>
             <Comments
               projectId={project.id}
-              comments={comments}
+              comments={comments.items}
               signedIn={viewer?.onboarded === true}
               signInHref={viewer ? "/boas-vindas" : "/entrar"}
             />
           </div>
+          <CommentPermalink target={targetComment} />
+          <ListPagination
+            path={`/projectos/${slug}`}
+            params={search}
+            pagination={comments}
+            pageKey="pagina-comentarios"
+            label="Páginas de comentários do projecto"
+            anchor="comentarios"
+          />
         </section>
       )}
       {related.length > 0 && (
@@ -267,14 +311,14 @@ async function Project({ params }: { params: Promise<{ slug: string }> }) {
   );
 }
 
-export default function Page({ params }: PageProps<"/projectos/[slug]">) {
+export default function Page({ params, searchParams }: PageProps<"/projectos/[slug]">) {
   return (
     <ProjectShell>
       <Suspense fallback={null}>
         <ProjectData params={params} />
       </Suspense>
       <Suspense fallback={<ProjectFallback />}>
-        <Project params={params} />
+        <Project params={params} searchParams={searchParams} />
       </Suspense>
     </ProjectShell>
   );

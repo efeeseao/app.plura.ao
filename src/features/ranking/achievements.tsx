@@ -1,6 +1,9 @@
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { ProjectPlaque } from "@/components/project-plaque/project-plaque";
+import type { badgesOf } from "@/features/ranking/queries";
 import { placeLabel } from "@/features/ranking/rules";
+import type { SearchParams } from "@/lib/pagination";
 import { type ProjectBadgeAward, projectBadgeCatalog } from "@/lib/project-badges";
 
 /** What a badge says under its plaque: the rule, with the place or number when it has one. */
@@ -15,8 +18,16 @@ function detailOf(award: ProjectBadgeAward): string {
 }
 
 /** The badges a project has earned, on its page. They belong to the project, never to a person. */
-export function Achievements({ awards }: { awards: ProjectBadgeAward[] }) {
-  if (awards.length === 0) {
+export function Achievements({
+  awards,
+  path,
+  params,
+}: {
+  awards: Awaited<ReturnType<typeof badgesOf>>;
+  path: string;
+  params: SearchParams;
+}) {
+  if (awards.total === 0) {
     return null;
   }
   return (
@@ -29,7 +40,7 @@ export function Achievements({ awards }: { awards: ProjectBadgeAward[] }) {
         Conquistas
       </h2>
       <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3 lg:grid-cols-4">
-        {awards.map((award) => {
+        {awards.items.map((award) => {
           const week = award.period?.includes("-W") ? award.period : null;
           return (
             <li
@@ -57,6 +68,14 @@ export function Achievements({ awards }: { awards: ProjectBadgeAward[] }) {
           );
         })}
       </ul>
+      <ListPagination
+        path={path}
+        params={params}
+        pagination={awards}
+        pageKey="pagina-conquistas"
+        anchor="conquistas"
+        label="Paginação de conquistas"
+      />
     </section>
   );
 }

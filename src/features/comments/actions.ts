@@ -8,6 +8,7 @@ import { limitReached } from "@/features/auth/limiter";
 import {
   canChange,
   canReact,
+  commentHref,
   commentIdSchema,
   editCommentSchema,
   excerpt,
@@ -91,7 +92,7 @@ async function notify(comment: {
           from: comment.author.name,
           project: comment.project.name,
           excerpt: excerpt(comment.body),
-          url: `${base}/projectos/${comment.project.slug}#comentario-${comment.id}`,
+          url: `${base}${commentHref(comment.project.slug, comment.id)}`,
           settingsUrl: `${base}/definicoes/preferencias`,
         }),
       );

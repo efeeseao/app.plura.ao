@@ -4,9 +4,6 @@ import { MAX_COMMENT_LENGTH, reportReasons } from "@/features/comments/limits";
 
 export { MAX_COMMENT_LENGTH, reportReasons } from "@/features/comments/limits";
 
-/** How many comments a project shows at once, replies apart. */
-export const MAX_THREADS = 100;
-
 /** A comment as it is kept: trimmed, with at most one empty line between paragraphs. */
 export function tidyBody(value: string): string {
   return value

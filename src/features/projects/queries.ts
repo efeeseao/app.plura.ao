@@ -116,33 +116,51 @@ const cardSelect = {
   commentCount: true,
 } as const;
 
-export type ProjectCardData = Awaited<ReturnType<typeof listPublishedProjectsOf>>[number] & {
+export type ProjectCardData = Awaited<
+  ReturnType<typeof listPublishedProjectsOf>
+>["items"][number] & {
   /** Only on the owner's own list: the changes proposed to a published project. */
   revision?: { status: string } | null;
 };
 
 /** Every project a person is responsible for, most recently touched first. */
-export async function listOwnProjects(ownerId: string) {
-  return db().project.findMany({
-    where: { ownerId },
-    select: { ...cardSelect, revision: { select: { status: true } } },
-    orderBy: { updatedAt: "desc" },
-  });
+export async function listOwnProjects(ownerId: string, page: number) {
+  const table = db().project;
+  const where = { ownerId };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: { ...cardSelect, revision: { select: { status: true } } },
+        orderBy: [{ updatedAt: "desc" }, { id: "desc" }],
+      }),
+  );
 }
 
 /**
  * The published projects on someone's profile: the ones they are responsible
  * for and the ones where they accepted a creator credit.
  */
-export async function listPublishedProjectsOf(userId: string) {
-  return db().project.findMany({
-    where: {
-      status: "published",
-      OR: [{ ownerId: userId }, { credits: { some: { userId, status: "accepted" } } }],
-    },
-    select: cardSelect,
-    orderBy: { publishedAt: "desc" },
-  });
+export async function listPublishedProjectsOf(userId: string, page: number) {
+  const table = db().project;
+  const where = {
+    status: "published",
+    OR: [{ ownerId: userId }, { credits: { some: { userId, status: "accepted" } } }],
+  };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: cardSelect,
+        orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      }),
+  );
 }
 
 /** One page of the published projects that match the filters, and how many match in all. */
@@ -200,14 +218,21 @@ export async function homeProjects() {
 }
 
 /** The published projects someone voted for, most recent vote first. Votes against stay private. */
-export async function listSupportedProjects(userId: string, take = 12) {
-  const rows = await db().projectVote.findMany({
-    where: { userId, value: 1, valid: true, project: { status: "published" } },
-    select: { project: { select: cardSelect } },
-    orderBy: { createdAt: "desc" },
-    take,
-  });
-  return rows.map((row) => row.project);
+export async function listSupportedProjects(userId: string, page: number) {
+  const table = db().projectVote;
+  const where = { userId, value: 1, valid: true, project: { status: "published" } };
+  const result = await paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        select: { project: { select: cardSelect } },
+        orderBy: [{ createdAt: "desc" }, { projectId: "asc" }],
+      }),
+  );
+  return { ...result, items: result.items.map((row) => row.project) };
 }
 
 /** The first people to join, in the order they joined. Only what their public profile shows. */
@@ -364,21 +389,29 @@ export async function publicAddresses() {
 }
 
 /** The creator credits waiting for this person's answer. */
-export async function listPendingCredits(userId: string) {
-  return db().projectCredit.findMany({
-    where: { userId, status: "pending" },
-    orderBy: { invitedAt: "desc" },
-    select: {
-      id: true,
-      role: true,
-      project: {
+export async function listPendingCredits(userId: string, page: number) {
+  const table = db().projectCredit;
+  const where = { userId, status: "pending" };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        orderBy: [{ invitedAt: "desc" }, { id: "desc" }],
         select: {
-          name: true,
-          owner: { select: { name: true, profile: { select: { username: true } } } },
+          id: true,
+          role: true,
+          project: {
+            select: {
+              name: true,
+              owner: { select: { name: true, profile: { select: { username: true } } } },
+            },
+          },
         },
-      },
-    },
-  });
+      }),
+  );
 }
 
 /** A stored project as the form holds it: "" where nothing was answered. */

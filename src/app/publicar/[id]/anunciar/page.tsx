@@ -4,6 +4,7 @@ import { Suspense } from "react";
 
 import { FormButton } from "@/components/form-button";
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { withdrawAnnouncement } from "@/features/announcements/actions";
 import { AnnounceForm } from "@/features/announcements/announce-form";
 import { KindBadge } from "@/features/announcements/announcement-row";
@@ -16,6 +17,7 @@ import {
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { RANKING_TIME_ZONE_LABEL, weekFromKey, weekOf, weekTitle } from "@/features/ranking/week";
 import { db } from "@/lib/db";
+import { pageNumber } from "@/lib/pagination";
 import { requireOnboardedUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -30,9 +32,9 @@ const dateTime = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Africa/Luanda",
 });
 
-async function Announce({ params }: { params: Promise<{ id: string }> }) {
+async function Announce({ params, searchParams }: PageProps<"/publicar/[id]/anunciar">) {
   const user = await requireOnboardedUser();
-  const { id } = await params;
+  const [{ id }, search] = await Promise.all([params, searchParams]);
   const project = await db().project.findFirst({
     where: { id, ownerId: user.id },
     select: { id: true, name: true, slug: true, status: true, availability: true },
@@ -40,10 +42,17 @@ async function Announce({ params }: { params: Promise<{ id: string }> }) {
   if (!project) {
     notFound();
   }
-  const announcements = await ownAnnouncements(project.id);
   const week = weekOf(new Date());
+  const [history, standing] = await Promise.all([
+    ownAnnouncements(project.id, pageNumber(search)),
+    db().announcement.findMany({
+      where: { projectId: project.id, OR: [{ status: "in-review" }, { weekKey: week.key }] },
+      select: { status: true, weekKey: true, kind: true },
+    }),
+  ]);
+  const announcements = history.items;
   // What stops any announcement now, whatever its kind.
-  const blocked = announceRefusal(project, "presentation", announcements, week.key);
+  const blocked = announceRefusal(project, "presentation", standing, week.key);
 
   return (
     <>
@@ -126,17 +135,22 @@ async function Announce({ params }: { params: Promise<{ id: string }> }) {
               );
             })}
           </ul>
+          <ListPagination
+            path={`/publicar/${project.id}/anunciar`}
+            params={search}
+            pagination={history}
+          />
         </section>
       )}
     </>
   );
 }
 
-export default function Page({ params }: PageProps<"/publicar/[id]/anunciar">) {
+export default function Page({ params, searchParams }: PageProps<"/publicar/[id]/anunciar">) {
   return (
     <ProjectShell narrow>
       <Suspense fallback={<ProjectFallback />}>
-        <Announce params={params} />
+        <Announce params={params} searchParams={searchParams} />
       </Suspense>
     </ProjectShell>
   );

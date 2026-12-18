@@ -86,33 +86,35 @@ export async function recentAnnouncements(page: number) {
   return announcementPage(page, {});
 }
 
-export async function announcementsOf(projectId: string, take = 20) {
-  return db().announcement.findMany({
-    where: { ...isPublic, projectId },
-    select: viewSelect,
-    orderBy: { publishedAt: "desc" },
-    take,
-  });
+export function announcementsOf(projectId: string, page: number) {
+  return announcementPage(page, { projectId });
 }
 
-/** Every announcement of a project, whatever its state, for its owner. */
-export async function ownAnnouncements(projectId: string) {
-  return db().announcement.findMany({
-    where: { projectId },
-    orderBy: { submittedAt: "desc" },
-    select: {
-      id: true,
-      kind: true,
-      title: true,
-      body: true,
-      status: true,
-      reviewNote: true,
-      weekKey: true,
-      supportCount: true,
-      submittedAt: true,
-      publishedAt: true,
-    },
-  });
+export async function ownAnnouncements(projectId: string, page: number) {
+  const table = db().announcement;
+  const where = { projectId };
+  return paginate(
+    page,
+    () => table.count({ where }),
+    (window) =>
+      table.findMany({
+        ...window,
+        where,
+        orderBy: [{ submittedAt: "desc" }, { id: "desc" }],
+        select: {
+          id: true,
+          kind: true,
+          title: true,
+          body: true,
+          status: true,
+          reviewNote: true,
+          weekKey: true,
+          supportCount: true,
+          submittedAt: true,
+          publishedAt: true,
+        },
+      }),
+  );
 }
 
 export interface SupportContext {
