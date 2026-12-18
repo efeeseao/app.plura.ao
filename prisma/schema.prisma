@@ -210,6 +210,7 @@ model Project {
   docsUrl             String?
   otherUrl            String?
   videoUrl            String?
+  tagLinks            Boolean          @default(false)
   logoUrl             String?
   // UploadThing keys, to delete the files when they are replaced.
   logoKey             String?
@@ -247,6 +248,8 @@ model Project {
   rankings            RankingEntry[]
   submittedAt         DateTime?
   publishedAt         DateTime?
+  detailsCheckedAt    DateTime?
+  detailsReminderAt   DateTime?
   createdAt           DateTime         @default(now())
   updatedAt           DateTime         @updatedAt
   images              ProjectImage[]
@@ -255,6 +258,7 @@ model Project {
   @@index([ownerId])
   @@index([status, publishedAt])
   @@index([status, score])
+  @@index([status, detailsReminderAt, detailsCheckedAt])
   @@map("project")
 }
 
@@ -587,6 +591,16 @@ model ProjectVisit {
   @@id([projectId, day, visitor])
   @@index([day])
   @@map("project_visit")
+}
+
+// One visit to Plura per visitor per day. The country is optional.
+model SiteVisit {
+  day     String
+  visitor String
+  country String?
+
+  @@id([day, visitor])
+  @@map("site_visit")
 }
 
 // One click on one of a project's links: one per visitor per link per day.
