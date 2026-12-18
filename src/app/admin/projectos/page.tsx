@@ -1,6 +1,8 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { Button } from "@/components/ui/button";
+import { AdminActionMenu } from "@/features/admin/action-menu";
 import { hideProject, restoreProject, setEditorialBadge } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminProjects } from "@/features/admin/queries";
@@ -9,7 +11,6 @@ import {
   AdminFallback,
   AdminHeading,
   Empty,
-  Fold,
   Panel,
   SearchForm,
   Tag,
@@ -75,60 +76,81 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
                   </p>
                 )}
                 <Actions>
-                  <p>
+                  <Button asChild variant="outline">
                     <Link
                       href={`/admin/projectos/${project.id}/votos`}
-                      className="text-sm font-medium underline underline-offset-4"
+                      prefetch={false}
+                      scroll={false}
                     >
                       Ver os votos
                     </Link>
-                  </p>
-                  {project.status === "published" && (
-                    <Fold summary="Distintivos da equipa">
-                      <p className="mb-3 text-sm text-muted-foreground">
-                        Escolhas editoriais, identificadas como tal na página do projecto. O
-                        projecto do mês vale para o mês em curso e só um projecto o pode ter.
-                      </p>
-                      <div className="flex flex-col gap-2">
-                        {editorialBadges.map((badge) => {
-                          const held = project.badges.some((item) =>
-                            badge.key === "project-of-month"
-                              ? item.badgeKey === badge.key && item.period === month
-                              : item.badgeKey === badge.key,
-                          );
-                          return (
-                            <DecisionForm
-                              key={badge.key}
-                              action={setEditorialBadge}
-                              fields={{
-                                id: project.id,
-                                badge: badge.key,
-                                grant: held ? "false" : "true",
-                              }}
-                              label={held ? `Retirar "${badge.name}"` : `Atribuir "${badge.name}"`}
-                            />
-                          );
-                        })}
-                      </div>
-                    </Fold>
-                  )}
-                  {project.status === "hidden" ? (
-                    <DecisionForm
-                      action={restoreProject}
-                      fields={{ id: project.id }}
-                      label="Repor o projecto"
-                    />
-                  ) : (
-                    <Fold summary="Ocultar o projecto" danger>
-                      <DecisionForm
-                        action={hideProject}
-                        fields={{ id: project.id }}
-                        label="Ocultar"
-                        reason="Porque é ocultado"
-                        variant="destructive"
-                      />
-                    </Fold>
-                  )}
+                  </Button>
+                  <AdminActionMenu
+                    name={project.name}
+                    actions={[
+                      ...(project.status === "published"
+                        ? [
+                            {
+                              label: "Distintivos da equipa",
+                              description: `Escolhas editoriais para ${project.name}. O distintivo de projecto do mês só pode ser atribuído a um projecto por mês.`,
+                              content: (
+                                <div className="flex flex-col gap-2">
+                                  {editorialBadges.map((badge) => {
+                                    const held = project.badges.some((item) =>
+                                      badge.key === "project-of-month"
+                                        ? item.badgeKey === badge.key && item.period === month
+                                        : item.badgeKey === badge.key,
+                                    );
+                                    return (
+                                      <DecisionForm
+                                        key={badge.key}
+                                        action={setEditorialBadge}
+                                        fields={{
+                                          id: project.id,
+                                          badge: badge.key,
+                                          grant: held ? "false" : "true",
+                                        }}
+                                        label={
+                                          held
+                                            ? `Retirar "${badge.name}"`
+                                            : `Atribuir "${badge.name}"`
+                                        }
+                                      />
+                                    );
+                                  })}
+                                </div>
+                              ),
+                            },
+                          ]
+                        : []),
+                      project.status === "hidden"
+                        ? {
+                            label: "Repor o projecto",
+                            description: `${project.name} volta a ficar visível ao público.`,
+                            content: (
+                              <DecisionForm
+                                action={restoreProject}
+                                fields={{ id: project.id }}
+                                label="Repor o projecto"
+                              />
+                            ),
+                          }
+                        : {
+                            label: "Ocultar o projecto",
+                            description: `${project.name} deixa de estar visível ao público. Os votos e os comentários são preservados.`,
+                            destructive: true,
+                            content: (
+                              <DecisionForm
+                                action={hideProject}
+                                fields={{ id: project.id }}
+                                label="Ocultar o projecto"
+                                reason="Motivo para ocultar o projecto"
+                                variant="destructive"
+                              />
+                            ),
+                          },
+                    ]}
+                  />
                 </Actions>
               </Panel>
             </li>
