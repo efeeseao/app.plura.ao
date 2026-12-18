@@ -201,26 +201,6 @@ download is in the audit log.
 
 Smaller items from the business document:
 
-- [x] **Algorithmic feed.** The "Para si" sort suggests published projects
-      from the categories a member has saved or supported. Falls back to the
-      latest projects when there is no history.
-- [x] **Star ratings.** Members can give a published project one rating
-      from 1 to 5 stars, change it or withdraw it. Project cards show the
-      average and the number of ratings. Members can add a private comment
-      to their rating, which the owner can read after receiving a notification.
-- [x] **Public numbers on the home page.** Show visits counted once per
-      visitor per day and the number of known countries of origin.
-- [x] **Synonyms in search.** Match app and aplicação, and IA and inteligência
-      artificial, including searches that combine them with other terms.
-- [x] **Origin tag on outgoing links.** Let a creator opt in to
-      `utm_source=plura` and see the resulting links in the project editor.
-- [x] **"Dar feedback" on ideas.** Offer a button that jumps to the comment
-      box for ideas without a primary link.
-- [x] **Reminders to keep a project current.** Notify the owner after 90
-      days without a change to the public details or confirmation, and let them
-      confirm the details in the project editor.
-- [x] **English on public pages.** Portuguese keeps the original URLs, and
-      English is available under `/en` through the language selector.
 - **Involvement of AI in the project.** An optional field the document
   allows and the editor does not have.
 
