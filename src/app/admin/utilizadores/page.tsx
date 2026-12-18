@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { AdminActionMenu } from "@/features/admin/action-menu";
 import {
   banUser,
@@ -23,6 +24,7 @@ import {
   Tag,
 } from "@/features/admin/ui";
 import { badgeCatalog, heldBadges, manualBadges } from "@/lib/badges";
+import { pageNumber } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 const searchOf = (value: string | string[] | undefined) =>
@@ -30,8 +32,10 @@ const searchOf = (value: string | string[] | undefined) =>
 
 async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "searchParams">) {
   const actor = await requireStaff("admin");
-  const search = searchOf((await searchParams).q);
-  const users = await adminUsers(search);
+  const params = await searchParams;
+  const search = searchOf(params.q);
+  const result = await adminUsers(search, pageNumber(params));
+  const users = result.items;
   return (
     <>
       <SearchForm
@@ -215,6 +219,7 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
           })}
         </AdminCardGrid>
       )}
+      <ListPagination path="/admin/utilizadores" params={params} pagination={result} />
     </>
   );
 }
@@ -223,7 +228,7 @@ export default function Page({ searchParams }: PageProps<"/admin/utilizadores">)
   return (
     <>
       <AdminHeading title="Utilizadores">
-        As 50 contas mais recentes, ou as que procurar. Ninguém é sancionado em segredo: a pessoa
+        As contas mais recentes, ou as que procurar. Ninguém é sancionado em segredo: a pessoa
         recebe um email com o motivo que escrever. As contas não se apagam por aqui.
       </AdminHeading>
       <Suspense fallback={<AdminCardGridFallback />}>

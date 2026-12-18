@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { Button } from "@/components/ui/button";
 import { AdminActionMenu } from "@/features/admin/action-menu";
 import { hideProject, restoreProject, setEditorialBadge } from "@/features/admin/actions";
@@ -17,6 +18,7 @@ import {
   Tag,
 } from "@/features/admin/ui";
 import { monthKeyOf } from "@/features/ranking/week";
+import { pageNumber } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 const editorialBadges = [
@@ -29,8 +31,10 @@ const searchOf = (value: string | string[] | undefined) =>
 
 async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "searchParams">) {
   await requireStaff("admin");
-  const search = searchOf((await searchParams).q);
-  const projects = await adminProjects(search);
+  const params = await searchParams;
+  const search = searchOf(params.q);
+  const result = await adminProjects(search, pageNumber(params));
+  const projects = result.items;
   const month = monthKeyOf(new Date());
   return (
     <>
@@ -158,6 +162,7 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
           ))}
         </AdminCardGrid>
       )}
+      <ListPagination path="/admin/projectos" params={params} pagination={result} />
     </>
   );
 }

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { reviewAnnouncement, setAnnouncementHidden } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { adminAnnouncements } from "@/features/admin/queries";
@@ -17,9 +18,10 @@ import {
 import { kindLabel, supportsLabel } from "@/features/announcements/rules";
 import { availabilityOptions, labelOf } from "@/features/projects/options";
 import { weekFromKey, weekTitle } from "@/features/ranking/week";
+import { pageNumber } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
-type Row = Awaited<ReturnType<typeof adminAnnouncements>>["waiting"][number];
+type Row = Awaited<ReturnType<typeof adminAnnouncements>>["waiting"]["items"][number];
 
 function Announcement({ row }: { row: Row }) {
   const week = row.weekKey ? weekFromKey(row.weekKey) : null;
@@ -114,49 +116,67 @@ function Announcement({ row }: { row: Row }) {
   );
 }
 
-async function Lists() {
+async function Lists({ searchParams }: Pick<PageProps<"/admin/anuncios">, "searchParams">) {
   await requireStaff();
-  const { waiting, decided } = await adminAnnouncements();
+  const params = await searchParams;
+  const { waiting, decided } = await adminAnnouncements(
+    pageNumber(params),
+    pageNumber(params, "pagina-publicos"),
+  );
   return (
     <>
       <section aria-labelledby="espera">
         <h2 id="espera" className="font-heading text-xl font-bold tracking-tight">
           À espera de revisão
         </h2>
-        {waiting.length === 0 ? (
+        {waiting.total === 0 ? (
           <div className="mt-3">
             <Empty>Nenhum anúncio à espera.</Empty>
           </div>
         ) : (
           <ol className="mt-3 flex flex-col gap-4">
-            {waiting.map((row) => (
+            {waiting.items.map((row) => (
               <li key={row.id}>
                 <Announcement row={row} />
               </li>
             ))}
           </ol>
         )}
+        <ListPagination
+          path="/admin/anuncios"
+          params={params}
+          pagination={waiting}
+          label="Páginas de anúncios à espera"
+          anchor="espera"
+        />
       </section>
-      {decided.length > 0 && (
+      {decided.total > 0 && (
         <section aria-labelledby="publicos" className="mt-10">
           <h2 id="publicos" className="font-heading text-xl font-bold tracking-tight">
             Públicos e ocultados
           </h2>
-          <p className="mt-1 text-sm text-muted-foreground">Os 50 mais recentes.</p>
           <ul className="mt-3 flex flex-col gap-4">
-            {decided.map((row) => (
+            {decided.items.map((row) => (
               <li key={row.id}>
                 <Announcement row={row} />
               </li>
             ))}
           </ul>
+          <ListPagination
+            path="/admin/anuncios"
+            params={params}
+            pagination={decided}
+            pageKey="pagina-publicos"
+            label="Páginas de anúncios públicos e ocultados"
+            anchor="publicos"
+          />
         </section>
       )}
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/admin/anuncios">) {
   return (
     <>
       <AdminHeading title="Anúncios">
@@ -164,7 +184,7 @@ export default function Page() {
         Ocultar tira-o do ranking e da página do projecto, e guarda os apoios.
       </AdminHeading>
       <Suspense fallback={<AdminFallback />}>
-        <Lists />
+        <Lists searchParams={searchParams} />
       </Suspense>
     </>
   );

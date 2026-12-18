@@ -1,16 +1,17 @@
 import { Suspense } from "react";
 
+import { ListPagination } from "@/components/list-pagination";
 import { notifyWaitlist } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { AdminFallback, AdminHeading, Empty, Panel, Tag } from "@/features/admin/ui";
 import { isBeforeLaunch } from "@/features/launch/rules";
 import { launchDate } from "@/features/launch/settings";
 import { db } from "@/lib/db";
+import { pageNumber, paginate } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 export const metadata = { title: "Lista de espera · Administração · Plura" };
 
-const SHOWN = 200;
 const when = new Intl.DateTimeFormat("pt-PT", {
   day: "numeric",
   month: "short",
@@ -20,14 +21,23 @@ const when = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Africa/Luanda",
 });
 
-async function Content() {
+async function Content({
+  searchParams,
+}: Pick<PageProps<"/admin/lista-de-espera">, "searchParams">) {
   await requireStaff("admin");
-  const [total, pending, entries, launch] = await Promise.all([
-    db().waitlistEntry.count(),
-    db().waitlistEntry.count({ where: { notifiedAt: null } }),
-    db().waitlistEntry.findMany({ orderBy: { createdAt: "desc" }, take: SHOWN }),
+  const params = await searchParams;
+  const waitlist = db().waitlistEntry;
+  const [result, pending, launch] = await Promise.all([
+    paginate(
+      pageNumber(params),
+      () => waitlist.count(),
+      (window) =>
+        waitlist.findMany({ ...window, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
+    ),
+    waitlist.count({ where: { notifiedAt: null } }),
     launchDate(),
   ]);
+  const { items: entries, total } = result;
   const beforeLaunch = isBeforeLaunch(launch, new Date());
   return (
     <>
@@ -84,21 +94,17 @@ async function Content() {
               </li>
             ))}
           </ul>
-          {total > SHOWN && (
-            <p className="mt-3 text-sm text-muted-foreground">
-              Mostram-se os {SHOWN} mais recentes. O ficheiro CSV tem todos.
-            </p>
-          )}
+          <ListPagination path="/admin/lista-de-espera" params={params} pagination={result} />
         </Panel>
       )}
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/admin/lista-de-espera">) {
   return (
     <Suspense fallback={<AdminFallback />}>
-      <Content />
+      <Content searchParams={searchParams} />
     </Suspense>
   );
 }

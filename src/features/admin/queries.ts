@@ -6,7 +6,9 @@ import { similarProjects } from "@/features/projects/similar";
 import { reasonLabel, type ReportTarget } from "@/features/reports/rules";
 import { readChanges } from "@/features/revisions/rules";
 import { materialOf } from "@/features/revisions/store";
+import type { Prisma } from "@/generated/prisma/client";
 import { db } from "@/lib/db";
+import { paginate, slicePage } from "@/lib/pagination";
 
 /** The numbers on the first page of the administration area. */
 export async function adminCounts() {
@@ -32,38 +34,46 @@ export async function adminCounts() {
 }
 
 /** Projects waiting for the team, oldest first. One that is sent again goes to the end. */
-export async function reviewQueue() {
-  const projects = await db().project.findMany({
-    where: { status: "in-review" },
-    orderBy: { submittedAt: "asc" },
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      tagline: true,
-      mainCategory: true,
-      submittedAt: true,
-      publishedAt: true,
-      ownerId: true,
-      mainUrl: true,
-      storeUrl: true,
-      sourceUrl: true,
-      demoUrl: true,
-      docsUrl: true,
-      otherUrl: true,
-      owner: {
+export async function reviewQueue(page: number) {
+  const projects = db().project;
+  const where = { status: "in-review" };
+  const result = await paginate(
+    page,
+    () => projects.count({ where }),
+    (window) =>
+      projects.findMany({
+        ...window,
+        where,
+        orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
         select: {
+          id: true,
           name: true,
-          email: true,
-          createdAt: true,
-          profile: { select: { username: true } },
+          slug: true,
+          tagline: true,
+          mainCategory: true,
+          submittedAt: true,
+          publishedAt: true,
+          ownerId: true,
+          mainUrl: true,
+          storeUrl: true,
+          sourceUrl: true,
+          demoUrl: true,
+          docsUrl: true,
+          otherUrl: true,
+          owner: {
+            select: {
+              name: true,
+              email: true,
+              createdAt: true,
+              profile: { select: { username: true } },
+            },
+          },
         },
-      },
-    },
-  });
+      }),
+  );
   // Other projects with the same links, so that one sent twice is seen before it is approved.
-  return Promise.all(
-    projects.map(async (project) => ({
+  const items = await Promise.all(
+    result.items.map(async (project) => ({
       ...project,
       similar: await similarProjects(
         project,
@@ -72,6 +82,7 @@ export async function reviewQueue() {
       ),
     })),
   );
+  return { ...result, items };
 }
 
 const announcementRow = {
@@ -98,38 +109,60 @@ const announcementRow = {
 } as const;
 
 /** Announcements waiting for the team, oldest first, then the latest public and hidden ones. */
-export async function adminAnnouncements() {
+export async function adminAnnouncements(waitingPage: number, decidedPage: number) {
+  const announcements = db().announcement;
+  const waitingWhere = { status: "in-review" };
+  const decidedWhere = { status: { in: ["published", "hidden"] } };
   const [waiting, decided] = await Promise.all([
-    db().announcement.findMany({
-      where: { status: "in-review" },
-      orderBy: { submittedAt: "asc" },
-      select: announcementRow,
-    }),
-    db().announcement.findMany({
-      where: { status: { in: ["published", "hidden"] } },
-      orderBy: { publishedAt: "desc" },
-      take: 50,
-      select: announcementRow,
-    }),
+    paginate(
+      waitingPage,
+      () => announcements.count({ where: waitingWhere }),
+      (window) =>
+        announcements.findMany({
+          ...window,
+          where: waitingWhere,
+          orderBy: [{ submittedAt: "asc" }, { id: "asc" }],
+          select: announcementRow,
+        }),
+    ),
+    paginate(
+      decidedPage,
+      () => announcements.count({ where: decidedWhere }),
+      (window) =>
+        announcements.findMany({
+          ...window,
+          where: decidedWhere,
+          orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+          select: announcementRow,
+        }),
+    ),
   ]);
   return { waiting, decided };
 }
 
 /** Changes proposed to published projects, oldest first, with the page as it is now. */
-export async function revisionQueue() {
-  const revisions = await db().projectRevision.findMany({
-    where: { status: "pending", project: { status: "published" } },
-    orderBy: { sentAt: "asc" },
-    include: {
-      project: {
+export async function revisionQueue(page: number) {
+  const revisions = db().projectRevision;
+  const where = { status: "pending", project: { status: "published" } };
+  const result = await paginate(
+    page,
+    () => revisions.count({ where }),
+    (window) =>
+      revisions.findMany({
+        ...window,
+        where,
+        orderBy: [{ sentAt: "asc" }, { id: "asc" }],
         include: {
-          owner: { select: { name: true, profile: { select: { username: true } } } },
+          project: {
+            include: {
+              owner: { select: { name: true, profile: { select: { username: true } } } },
+            },
+          },
         },
-      },
-    },
-  });
-  return Promise.all(
-    revisions.map(async (revision) => {
+      }),
+  );
+  const items = await Promise.all(
+    result.items.map(async (revision) => {
       const changes = readChanges(revision.changes);
       return {
         id: revision.id,
@@ -151,17 +184,33 @@ export async function revisionQueue() {
       };
     }),
   );
+  return { ...result, items };
 }
 
 /**
  * Projects and profiles with open reports, the most reported first. Each
  * carries who reported it, why, and what the team can still do about it.
  */
-export async function openReports() {
-  const reports = await db().report.findMany({
-    where: { resolvedAt: null },
-    orderBy: { createdAt: "asc" },
-    take: 500,
+export async function openReports(page: number) {
+  const database = db();
+  const groupsOnPage = slicePage(
+    await database.$queryRaw<{ targetType: string; targetId: string }[]>`
+      SELECT r."targetType", r."targetId"
+      FROM "report" r
+      LEFT JOIN "project" p ON r."targetType" = 'project' AND r."targetId" = p."id"
+      LEFT JOIN "user" u ON r."targetType" = 'profile' AND r."targetId" = u."id"
+      WHERE r."resolvedAt" IS NULL AND (p."id" IS NOT NULL OR u."id" IS NOT NULL)
+      GROUP BY r."targetType", r."targetId"
+      ORDER BY COUNT(*) DESC, MIN(r."createdAt") ASC, r."targetType", r."targetId"
+    `,
+    page,
+  );
+  if (groupsOnPage.items.length === 0) {
+    return { ...groupsOnPage, items: [] };
+  }
+  const reports = await database.report.findMany({
+    where: { resolvedAt: null, OR: groupsOnPage.items },
+    orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   const idsOf = (type: ReportTarget) => [
     ...new Set(reports.filter((report) => report.targetType === type).map((r) => r.targetId)),
@@ -190,8 +239,9 @@ export async function openReports() {
     const key = `${report.targetType}:${report.targetId}`;
     groups.set(key, [...(groups.get(key) ?? []), report]);
   }
-  return [...groups.values()]
-    .map((group) => {
+  const items = groupsOnPage.items
+    .map(({ targetType, targetId }) => {
+      const group = groups.get(`${targetType}:${targetId}`) ?? [];
       const first = group[0];
       if (!first) {
         return null;
@@ -230,34 +280,51 @@ export async function openReports() {
         })),
       };
     })
-    .filter((group) => group !== null)
-    .sort((a, b) => b.count - a.count);
+    .filter((group) => group !== null);
+  return { ...groupsOnPage, items };
 }
 
 /** Comments with open reports, the most reported first, then the ones the team has hidden. */
-export async function moderationLists() {
-  const [reported, hidden] = await Promise.all([
-    db().projectComment.findMany({
-      where: { deletedAt: null, reports: { some: { resolvedAt: null } } },
-      select: {
-        ...commentSelect,
-        reports: {
-          where: { resolvedAt: null },
-          orderBy: { createdAt: "asc" },
-          select: { reason: true, createdAt: true, reporter: { select: { name: true } } },
-        },
-      },
+export async function moderationLists(reportedPage: number, hiddenPage: number) {
+  const database = db();
+  const hiddenWhere = { status: "hidden", deletedAt: null };
+  const [groups, hidden] = await Promise.all([
+    database.commentReport.groupBy({
+      by: ["commentId"],
+      where: { resolvedAt: null, comment: { deletedAt: null } },
+      orderBy: [{ _count: { commentId: "desc" } }, { commentId: "asc" }],
     }),
-    db().projectComment.findMany({
-      where: { status: "hidden", deletedAt: null },
-      orderBy: { createdAt: "desc" },
-      take: 50,
-      select: commentSelect,
-    }),
+    paginate(
+      hiddenPage,
+      () => database.projectComment.count({ where: hiddenWhere }),
+      (window) =>
+        database.projectComment.findMany({
+          ...window,
+          where: hiddenWhere,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+          select: commentSelect,
+        }),
+    ),
   ]);
+  const reported = slicePage(groups, reportedPage);
+  const comments = await database.projectComment.findMany({
+    where: { id: { in: reported.items.map(({ commentId }) => commentId) }, deletedAt: null },
+    select: {
+      ...commentSelect,
+      reports: {
+        where: { resolvedAt: null },
+        orderBy: [{ createdAt: "asc" }, { reporterId: "asc" }],
+        select: { reason: true, createdAt: true, reporter: { select: { name: true } } },
+      },
+    },
+  });
+  const byId = new Map(comments.map((comment) => [comment.id, comment]));
   return {
-    reported: reported.sort((a, b) => b.reports.length - a.reports.length),
     hidden,
+    reported: {
+      ...reported,
+      items: reported.items.flatMap(({ commentId }) => byId.get(commentId) ?? []),
+    },
   };
 }
 
@@ -271,31 +338,38 @@ const commentSelect = {
 } as const;
 
 /** Published and hidden projects, for the team to find one by name. */
-export async function adminProjects(search: string) {
-  return db().project.findMany({
-    where: {
-      status: { in: ["published", "hidden"] },
-      ...(search && { name: { contains: search, mode: "insensitive" } }),
-    },
-    orderBy: [{ status: "asc" }, { publishedAt: "desc" }],
-    take: 50,
-    select: {
-      id: true,
-      name: true,
-      slug: true,
-      status: true,
-      reviewNote: true,
-      score: true,
-      upvotes: true,
-      downvotes: true,
-      publishedAt: true,
-      owner: { select: { name: true } },
-      badges: {
-        where: { badgeKey: { in: ["staff-pick", "project-of-month"] } },
-        select: { badgeKey: true, period: true },
-      },
-    },
-  });
+export async function adminProjects(search: string, page: number) {
+  const projects = db().project;
+  const where: Prisma.ProjectWhereInput = {
+    status: { in: ["published", "hidden"] },
+    ...(search && { name: { contains: search, mode: "insensitive" } }),
+  };
+  return paginate(
+    page,
+    () => projects.count({ where }),
+    (window) =>
+      projects.findMany({
+        ...window,
+        where,
+        orderBy: [{ status: "asc" }, { publishedAt: "desc" }, { id: "desc" }],
+        select: {
+          id: true,
+          name: true,
+          slug: true,
+          status: true,
+          reviewNote: true,
+          score: true,
+          upvotes: true,
+          downvotes: true,
+          publishedAt: true,
+          owner: { select: { name: true } },
+          badges: {
+            where: { badgeKey: { in: ["staff-pick", "project-of-month"] } },
+            select: { badgeKey: true, period: true },
+          },
+        },
+      }),
+  );
 }
 
 /** Every vote on a project, with how old each account was when it voted. */
@@ -310,7 +384,7 @@ export async function projectVotes(projectId: string) {
       upvotes: true,
       downvotes: true,
       votes: {
-        orderBy: { createdAt: "asc" },
+        orderBy: [{ createdAt: "asc" }, { userId: "asc" }],
         select: {
           userId: true,
           value: true,
@@ -351,37 +425,49 @@ export async function projectVotes(projectId: string) {
 }
 
 /** Accounts, found by name or email. Only administrators reach this. */
-export async function adminUsers(search: string) {
-  return db().user.findMany({
-    where: search
-      ? {
-          OR: [
-            { name: { contains: search, mode: "insensitive" } },
-            { email: { contains: search, mode: "insensitive" } },
-          ],
-        }
-      : {},
-    orderBy: { createdAt: "desc" },
-    take: 50,
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      role: true,
-      trusted: true,
-      hiddenAt: true,
-      hiddenReason: true,
-      bannedAt: true,
-      banReason: true,
-      createdAt: true,
-      badges: { select: { badgeKey: true } },
-      profile: { select: { username: true } },
-      _count: { select: { projects: true } },
-    },
-  });
+export async function adminUsers(search: string, page: number) {
+  const users = db().user;
+  const where: Prisma.UserWhereInput = search
+    ? {
+        OR: [
+          { name: { contains: search, mode: "insensitive" } },
+          { email: { contains: search, mode: "insensitive" } },
+        ],
+      }
+    : {};
+  return paginate(
+    page,
+    () => users.count({ where }),
+    (window) =>
+      users.findMany({
+        ...window,
+        where,
+        orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          trusted: true,
+          hiddenAt: true,
+          hiddenReason: true,
+          bannedAt: true,
+          banReason: true,
+          createdAt: true,
+          badges: { select: { badgeKey: true } },
+          profile: { select: { username: true } },
+          _count: { select: { projects: true } },
+        },
+      }),
+  );
 }
 
 /** The latest things the team did. Read only: nothing here can be changed. */
-export async function auditTrail(take = 100) {
-  return db().auditLog.findMany({ orderBy: { createdAt: "desc" }, take });
+export async function auditTrail(page: number) {
+  const log = db().auditLog;
+  return paginate(
+    page,
+    () => log.count(),
+    (window) => log.findMany({ ...window, orderBy: [{ createdAt: "desc" }, { id: "desc" }] }),
+  );
 }

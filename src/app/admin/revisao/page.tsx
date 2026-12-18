@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { reviewProject, reviewRevision } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { reviewQueue, revisionQueue } from "@/features/admin/queries";
@@ -19,6 +20,7 @@ import { materialFields } from "@/features/projects/schema";
 import type { SimilarProject } from "@/features/projects/similar";
 import { fieldLabels } from "@/features/revisions/rules";
 import { categoryName } from "@/lib/categories";
+import { pageNumber } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 /** A stored value as a person reads it: category names, and a word for "nothing". */
@@ -69,8 +71,13 @@ function SameLinks({ similar }: { similar: SimilarProject[] }) {
   );
 }
 
-async function Proposals() {
-  const revisions = await revisionQueue();
+async function Proposals({
+  params,
+}: {
+  params: Awaited<PageProps<"/admin/revisao">["searchParams"]>;
+}) {
+  const result = await revisionQueue(pageNumber(params, "pagina-propostas"));
+  const revisions = result.items;
   if (revisions.length === 0) {
     return null;
   }
@@ -150,18 +157,28 @@ async function Proposals() {
           </li>
         ))}
       </ol>
+      <ListPagination
+        path="/admin/revisao"
+        params={params}
+        pagination={result}
+        pageKey="pagina-propostas"
+        label="Páginas de alterações propostas"
+        anchor="propostas"
+      />
     </section>
   );
 }
 
-async function Queue() {
+async function Queue({ searchParams }: Pick<PageProps<"/admin/revisao">, "searchParams">) {
   await requireStaff();
-  const projects = await reviewQueue();
+  const params = await searchParams;
+  const result = await reviewQueue(pageNumber(params));
+  const projects = result.items;
   if (projects.length === 0) {
     return (
       <>
         <Empty>Nenhum projecto novo à espera de revisão.</Empty>
-        <Proposals />
+        <Proposals params={params} />
       </>
     );
   }
@@ -237,12 +254,13 @@ async function Queue() {
           </li>
         ))}
       </ol>
-      <Proposals />
+      <ListPagination path="/admin/revisao" params={params} pagination={result} />
+      <Proposals params={params} />
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/admin/revisao">) {
   return (
     <>
       <AdminHeading title="Fila de revisão">
@@ -250,7 +268,7 @@ export default function Page() {
         a projectos já publicados. Um projecto reenviado volta ao fim da fila.
       </AdminHeading>
       <Suspense fallback={<AdminFallback />}>
-        <Queue />
+        <Queue searchParams={searchParams} />
       </Suspense>
     </>
   );

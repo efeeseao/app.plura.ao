@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { ListPagination } from "@/components/list-pagination";
 import { inviteCreators, removeInvite } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { AdminFallback, AdminHeading, Empty, Panel, Tag } from "@/features/admin/ui";
@@ -7,6 +8,7 @@ import { InviteForm } from "@/features/launch/invite-form";
 import { isBeforeLaunch } from "@/features/launch/rules";
 import { launchDate } from "@/features/launch/settings";
 import { db } from "@/lib/db";
+import { pageNumber, paginate } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 export const metadata = { title: "Convites · Administração · Plura" };
@@ -18,19 +20,33 @@ const when = new Intl.DateTimeFormat("pt-PT", {
   timeZone: "Africa/Luanda",
 });
 
-async function Content() {
+async function Content({ searchParams }: Pick<PageProps<"/admin/convites">, "searchParams">) {
   await requireStaff("admin");
-  const [invites, launch] = await Promise.all([
-    db().earlyAccess.findMany({ orderBy: { createdAt: "desc" } }),
+  const params = await searchParams;
+  const database = db();
+  const [result, launch, joined] = await Promise.all([
+    paginate(
+      pageNumber(params),
+      () => database.earlyAccess.count(),
+      (window) =>
+        database.earlyAccess.findMany({
+          ...window,
+          orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+        }),
+    ),
     launchDate(),
+    database.$queryRaw<{ count: number }[]>`
+      SELECT COUNT(*)::int AS "count" FROM "early_access" e
+      WHERE EXISTS (SELECT 1 FROM "user" u WHERE LOWER(u."email") = e."email")
+    `,
   ]);
+  const { items: invites, total } = result;
   // Which of the invited already have an account, and whether they published anything.
   const accounts = await db().user.findMany({
     where: { email: { in: invites.map((invite) => invite.email) } },
     select: { email: true, _count: { select: { projects: true } } },
   });
   const byEmail = new Map(accounts.map((account) => [account.email.toLowerCase(), account]));
-  const joined = invites.filter((invite) => byEmail.has(invite.email)).length;
   const beforeLaunch = isBeforeLaunch(launch, new Date());
   return (
     <>
@@ -54,7 +70,7 @@ async function Content() {
       ) : (
         <Panel className="mt-4">
           <p className="text-sm text-muted-foreground">
-            {invites.length === 1 ? "1 convite" : `${invites.length} convites`}, {joined} com conta
+            {total === 1 ? "1 convite" : `${total} convites`}, {joined[0]?.count ?? 0} com conta
             criada.
           </p>
           <ul className="mt-3 flex flex-col divide-y" data-invites="list">
@@ -95,16 +111,17 @@ async function Content() {
               );
             })}
           </ul>
+          <ListPagination path="/admin/convites" params={params} pagination={result} />
         </Panel>
       )}
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/admin/convites">) {
   return (
     <Suspense fallback={<AdminFallback />}>
-      <Content />
+      <Content searchParams={searchParams} />
     </Suspense>
   );
 }

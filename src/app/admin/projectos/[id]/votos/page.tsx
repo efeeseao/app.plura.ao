@@ -4,7 +4,7 @@ import { Link } from "@/components/link";
 import { ProjectVotes } from "@/features/admin/project-votes";
 import { AdminFallback, AdminHeading } from "@/features/admin/ui";
 
-export default function Page({ params }: PageProps<"/admin/projectos/[id]/votos">) {
+export default function Page({ params, searchParams }: PageProps<"/admin/projectos/[id]/votos">) {
   return (
     <>
       <p className="mb-3 text-sm">
@@ -17,7 +17,7 @@ export default function Page({ params }: PageProps<"/admin/projectos/[id]/votos"
         se enganou.
       </AdminHeading>
       <Suspense fallback={<AdminFallback />}>
-        <ProjectVotes params={params} />
+        <ProjectVotes params={params} searchParams={searchParams} />
       </Suspense>
     </>
   );

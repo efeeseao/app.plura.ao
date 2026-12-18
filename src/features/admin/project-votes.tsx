@@ -1,17 +1,21 @@
 import { notFound } from "next/navigation";
 
+import { ListPagination } from "@/components/list-pagination";
 import { setVoteValidity } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { projectVotes } from "@/features/admin/queries";
 import { Empty, Fold, formatDateTime, Panel, Tag } from "@/features/admin/ui";
+import { pageNumber, type SearchParams, slicePage } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 export async function ProjectVotes({
   params,
   intercepted = false,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
   intercepted?: boolean;
+  searchParams?: Promise<SearchParams>;
 }) {
   await requireStaff("admin");
   const { id: routeId } = await params;
@@ -21,6 +25,8 @@ export async function ProjectVotes({
   if (!project) {
     notFound();
   }
+  const search = (await searchParams) ?? {};
+  const votes = slicePage(project.votes, pageNumber(search));
   const quick = project.votes.filter((vote) => vote.age.quick).length;
   const young = project.votes.filter((vote) => vote.age.young && !vote.age.quick).length;
   const sharing = project.votes.filter((vote) => vote.origin).length;
@@ -60,7 +66,7 @@ export async function ProjectVotes({
         <Empty>Este projecto ainda não tem votos.</Empty>
       ) : (
         <ul className="flex flex-col gap-3">
-          {project.votes.map((vote) => (
+          {votes.items.map((vote) => (
             <li key={vote.userId}>
               <Panel>
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -109,6 +115,12 @@ export async function ProjectVotes({
           ))}
         </ul>
       )}
+      <ListPagination
+        path={`/admin/projectos/${project.id}/votos`}
+        params={search}
+        pagination={votes}
+        replace={intercepted}
+      />
     </>
   );
 }
