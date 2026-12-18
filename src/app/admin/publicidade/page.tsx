@@ -1,6 +1,7 @@
 import { io } from "next/cache";
 import { Suspense } from "react";
 
+import { ListPagination } from "@/components/list-pagination";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { Actions, AdminFallback, AdminHeading, Empty, Fold, Panel, Tag } from "@/features/admin/ui";
 import { lastDays } from "@/features/metrics/rules";
@@ -19,6 +20,7 @@ import {
 } from "@/features/promotions/rules";
 import { categoryGroups, categoryName } from "@/lib/categories";
 import { env } from "@/lib/env";
+import { pageNumber } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
 const dayFormat = new Intl.DateTimeFormat("pt-PT", {
@@ -87,17 +89,25 @@ function ReachTable({ reach }: { reach: Reach }) {
   );
 }
 
-async function Content() {
+async function Content({ searchParams }: Pick<PageProps<"/admin/publicidade">, "searchParams">) {
   await requireStaff("admin");
   await io();
   const now = new Date();
   const today = dayOf(now);
   const uploads = Boolean(env().UPLOADTHING_TOKEN);
   const days = lastDays(today, 30);
-  const [{ promotions, sponsors }, reach] = await Promise.all([
-    adminPromotions(),
-    reachOf({ week: days.at(-7) ?? today, month: days[0] ?? today }),
-  ]);
+  const params = await searchParams;
+  const { promotions, sponsors } = await adminPromotions(
+    pageNumber(params),
+    pageNumber(params, "pagina-patrocinadores"),
+  );
+  const reach = await reachOf(
+    [...promotions.items, ...sponsors.items].map(({ id }) => id),
+    {
+      week: days.at(-7) ?? today,
+      month: days[0] ?? today,
+    },
+  );
   const categories = categoryGroups.flatMap((group) =>
     group.categories.map((category) => ({ key: category.key, name: category.name })),
   );
@@ -127,13 +137,13 @@ async function Content() {
         <h2 id="lista" className="font-heading text-xl font-bold tracking-tight">
           Publicidade criada
         </h2>
-        {promotions.length === 0 ? (
+        {promotions.total === 0 ? (
           <div className="mt-3">
             <Empty>Ainda não há publicidade.</Empty>
           </div>
         ) : (
           <ul className="mt-3 flex flex-col gap-4" data-promotions>
-            {promotions.map((promotion) => {
+            {promotions.items.map((promotion) => {
               const status = promotionStatus(promotion, now);
               return (
                 <li key={promotion.id}>
@@ -204,6 +214,13 @@ async function Content() {
             })}
           </ul>
         )}
+        <ListPagination
+          path="/admin/publicidade"
+          params={params}
+          pagination={promotions}
+          label="Páginas de publicidade"
+          anchor="lista"
+        />
       </section>
 
       <section aria-labelledby="patrocinadores" className="mt-10">
@@ -220,9 +237,9 @@ async function Content() {
             <SponsorForm categories={categories} uploads={uploads} />
           </div>
         </Panel>
-        {sponsors.length > 0 && (
+        {sponsors.total > 0 && (
           <ul className="mt-4 flex flex-col gap-4" data-sponsor-list>
-            {sponsors.map((sponsor) => (
+            {sponsors.items.map((sponsor) => (
               <li key={sponsor.id}>
                 <Panel>
                   <div className="flex flex-wrap items-start justify-between gap-3">
@@ -269,12 +286,20 @@ async function Content() {
             ))}
           </ul>
         )}
+        <ListPagination
+          path="/admin/publicidade"
+          params={params}
+          pagination={sponsors}
+          pageKey="pagina-patrocinadores"
+          label="Páginas de patrocinadores"
+          anchor="patrocinadores"
+        />
       </section>
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/admin/publicidade">) {
   return (
     <>
       <AdminHeading title="Publicidade">
@@ -283,7 +308,7 @@ export default function Page() {
         por dia, quando metade do espaço esteve no ecrã, sem a equipa nem robôs.
       </AdminHeading>
       <Suspense fallback={<AdminFallback />}>
-        <Content />
+        <Content searchParams={searchParams} />
       </Suspense>
     </>
   );

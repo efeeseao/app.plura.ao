@@ -1,10 +1,12 @@
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
+import { ListPagination } from "@/components/list-pagination";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { SponsorMark } from "@/features/promotions/display";
 import { allSponsors } from "@/features/promotions/queries";
 import { categoryName } from "@/lib/categories";
+import { pageNumber } from "@/lib/pagination";
 import { pageMeta } from "@/lib/seo";
 
 export const metadata = pageMeta({
@@ -13,11 +15,13 @@ export const metadata = pageMeta({
   path: "/patrocinadores",
 });
 
-async function Sponsors() {
-  const sponsors = await allSponsors();
-  const platform = sponsors.filter((sponsor) => !sponsor.category);
-  const byCategory = sponsors.filter((sponsor) => sponsor.category);
-  if (sponsors.length === 0) {
+async function Sponsors({ searchParams }: Pick<PageProps<"/patrocinadores">, "searchParams">) {
+  const params = await searchParams;
+  const { platform, categories } = await allSponsors(
+    pageNumber(params),
+    pageNumber(params, "pagina-categorias"),
+  );
+  if (platform.total === 0 && categories.total === 0) {
     return (
       <p className="rounded-2xl border border-dashed px-5 py-10 text-center text-muted-foreground">
         A Plura ainda não tem patrocinadores.
@@ -26,23 +30,30 @@ async function Sponsors() {
   }
   return (
     <>
-      {platform.length > 0 && (
-        <section className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
+      {platform.total > 0 && (
+        <section id="plataforma" className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
           <h2 className="font-heading text-xl font-bold tracking-tight">Apoiam a plataforma</h2>
           <ul className="mt-5 flex flex-wrap items-center gap-x-10 gap-y-6" data-sponsors="page">
-            {platform.map((sponsor) => (
+            {platform.items.map((sponsor) => (
               <li key={sponsor.id}>
                 <SponsorMark sponsor={sponsor} large />
               </li>
             ))}
           </ul>
+          <ListPagination
+            path="/patrocinadores"
+            params={params}
+            pagination={platform}
+            label="Páginas de patrocinadores da plataforma"
+            anchor="plataforma"
+          />
         </section>
       )}
-      {byCategory.length > 0 && (
-        <section className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
+      {categories.total > 0 && (
+        <section id="categorias" className="rounded-2xl border bg-card px-5 py-6 sm:px-8 sm:py-7">
           <h2 className="font-heading text-xl font-bold tracking-tight">Apoiam uma categoria</h2>
           <ul className="mt-4 flex flex-col divide-y">
-            {byCategory.map((sponsor) => (
+            {categories.items.map((sponsor) => (
               <li key={sponsor.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3">
                 <SponsorMark sponsor={sponsor} />
                 <Link
@@ -54,13 +65,21 @@ async function Sponsors() {
               </li>
             ))}
           </ul>
+          <ListPagination
+            path="/patrocinadores"
+            params={params}
+            pagination={categories}
+            pageKey="pagina-categorias"
+            label="Páginas de patrocinadores das categorias"
+            anchor="categorias"
+          />
         </section>
       )}
     </>
   );
 }
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/patrocinadores">) {
   return (
     <ProjectShell narrow>
       <div>
@@ -71,7 +90,7 @@ export default function Page() {
         </p>
       </div>
       <Suspense fallback={<ProjectFallback />}>
-        <Sponsors />
+        <Sponsors searchParams={searchParams} />
       </Suspense>
       <section className="text-pretty">
         <h2 className="font-heading text-xl font-bold tracking-tight">
