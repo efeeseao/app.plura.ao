@@ -6,8 +6,10 @@ import {
   foundingBadgeFor,
   heldBadges,
   isBadgeChoice,
+  isProfileVerified,
   manualBadges,
   NO_BADGE,
+  profileVerification,
   shownBadge,
   shownBadgeOf,
 } from "@/lib/badges";
@@ -79,5 +81,16 @@ describe("manualBadges and isBadgeChoice", () => {
     expect(isBadgeChoice(NO_BADGE)).toBe(true);
     expect(isBadgeChoice("other")).toBe(false);
     expect(isBadgeChoice(null)).toBe(false);
+  });
+});
+
+describe("profile verification", () => {
+  it("recognises the staff grant independently of the medal a member displays", () => {
+    const badges = [{ badgeKey: "founder" }, { badgeKey: profileVerification.key }];
+    expect(isProfileVerified(badges)).toBe(true);
+    expect(isProfileVerified([{ badgeKey: "founder" }])).toBe(false);
+    expect(shownBadgeOf({ badges, profile: { shownBadge: NO_BADGE } })).toBeNull();
+    expect(isBadgeChoice(profileVerification.key)).toBe(false);
+    expect(heldBadges(badges.map(({ badgeKey }) => badgeKey))).toEqual(["founder"]);
   });
 });

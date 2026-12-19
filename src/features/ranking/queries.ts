@@ -10,6 +10,7 @@ import {
   type ProjectBadgeAward,
   projectBadgeCatalog,
   projectBadgeKeySchema,
+  type ProjectBadgeMark,
 } from "@/lib/project-badges";
 
 /**
@@ -173,4 +174,29 @@ export async function badgesOf(
     })
     .sort((a, b) => projectBadgeCatalog[a.key].sortOrder - projectBadgeCatalog[b.key].sortOrder);
   return slicePage(awards, page);
+}
+
+/** The first award in each project's achievement order, for its logo. */
+export async function leadingProjectBadges(ids: string[]) {
+  const leading = new Map<string, ProjectBadgeMark>();
+  if (ids.length === 0) return leading;
+
+  const rows = await db().projectBadge.findMany({
+    where: { projectId: { in: ids } },
+    orderBy: [{ awardedAt: "desc" }, { id: "desc" }],
+    select: { projectId: true, badgeKey: true, period: true, rank: true },
+  });
+  for (const row of rows) {
+    const key = projectBadgeKeySchema.safeParse(row.badgeKey).data;
+    if (!key) continue;
+
+    const current = leading.get(row.projectId);
+    if (
+      !current ||
+      projectBadgeCatalog[key].sortOrder < projectBadgeCatalog[current.key].sortOrder
+    ) {
+      leading.set(row.projectId, { key, period: row.period || null, rank: row.rank });
+    }
+  }
+  return leading;
 }

@@ -230,6 +230,7 @@ export const english: Readonly<Record<string, string>> = {
   "Na Plura desde": "On Plura since",
   Sobre: "About",
   Distintivos: "Badges",
+  "Perfil verificado": "Verified profile",
   Ligações: "Links",
   "(abre noutro separador)": "(opens in a new tab)",
   Projectos: "Projects",

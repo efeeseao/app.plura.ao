@@ -28,6 +28,7 @@ import {
   periodOptions,
 } from "@/features/projects/search";
 import { pickCard, PromotionCard } from "@/features/promotions/display";
+import { leadingProjectBadges } from "@/features/ranking/queries";
 import { emptyRating } from "@/features/ratings/rules";
 import { projectRatings } from "@/features/ratings/store";
 import { voteContext } from "@/features/votes/queries";
@@ -112,6 +113,7 @@ interface ProjectListProps {
   base?: string;
   /** Leaves room for one sponsored card among the projects, when one is on air. */
   promoted?: boolean;
+  showAchievements?: boolean;
 }
 
 /** Published projects as cards with their votes, and links to the pages before and after. */
@@ -122,16 +124,18 @@ export async function ProjectList({
   params = {},
   base,
   promoted = false,
+  showAchievements = false,
 }: ProjectListProps) {
   const promotion = promoted ? await pickCard() : undefined;
   // After the third project, or at the end of a shorter list.
   const promotionAfter = Math.min(projects.length, 3) - 1;
   const ids = projects.map((project) => project.id);
-  const [{ viewerId, votes }, saved, featured, ratings] = await Promise.all([
+  const [{ viewerId, votes }, saved, featured, ratings, achievements] = await Promise.all([
     voteContext(ids),
     savedAmong(ids),
     featuredAmong(ids),
     projectRatings(ids),
+    showAchievements ? leadingProjectBadges(ids) : undefined,
   ]);
   return (
     <>
@@ -141,6 +145,7 @@ export async function ProjectList({
             <li>
               <ProjectCard
                 project={project}
+                achievement={achievements?.get(project.id)}
                 rating={ratings.get(project.id) ?? emptyRating}
                 href={project.slug ? `/projectos/${project.slug}` : undefined}
                 aside={featured.has(project.id) ? <FeaturedMark /> : undefined}

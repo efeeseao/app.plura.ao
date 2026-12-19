@@ -3,7 +3,7 @@ import "server-only";
 import { io } from "next/cache";
 
 import { usernameCandidates } from "@/features/profile/username";
-import { type BadgeKey, heldBadges, shownBadge } from "@/lib/badges";
+import { type BadgeKey, heldBadges, isProfileVerified, shownBadge } from "@/lib/badges";
 import { db } from "@/lib/db";
 
 /**
@@ -76,6 +76,7 @@ export interface PublicProfile {
   memberNumber: number | null;
   memberSince: Date;
   badges: BadgeKey[];
+  verified: boolean;
   /** The one shown beside the name, or null. */
   shownBadge: BadgeKey | null;
   /** Set when the team hid this account: only its owner and the team may see the page. */
@@ -144,6 +145,7 @@ export async function getPublicProfile(username: string): Promise<PublicProfile 
     memberNumber: onboarding?.memberNumber ?? null,
     memberSince: user.createdAt,
     badges,
+    verified: isProfileVerified(user.badges),
     shownBadge: shownBadge(badges, profile.shownBadge),
   };
 }
