@@ -11,7 +11,7 @@ import { getTranslations } from "@/features/i18n/server";
 import { SiteVisitBeacon } from "@/features/metrics/beacon";
 import { Bell } from "@/features/notifications/bell";
 import { bellFor } from "@/features/notifications/queries";
-import { ensureProfile } from "@/features/profile/queries";
+import { ensureProfile, publicVerificationOf } from "@/features/profile/queries";
 import { Celebrations } from "@/features/project-badges/celebrations";
 import { pendingCelebrations } from "@/features/project-badges/queries";
 import { BannerSlot } from "@/features/promotions/display";
@@ -39,10 +39,11 @@ async function Account() {
       </Button>
     );
   }
-  const [profile, bell, celebrations] = await Promise.all([
+  const [profile, bell, celebrations, verified] = await Promise.all([
     ensureProfile(user),
     bellFor(user.id),
     pendingCelebrations(user.id),
+    publicVerificationOf(user.id),
   ]);
   const staff = user.role !== "user";
   return (
@@ -59,7 +60,13 @@ async function Account() {
       <Bell unread={bell.unread} latest={bell.latest} />
       {/* Over the whole site, on the first visit after a project of theirs earns a badge. */}
       <Celebrations items={celebrations} />
-      <UserMenu name={user.name} image={user.image} username={profile.username} staff={staff} />
+      <UserMenu
+        name={user.name}
+        image={user.image}
+        username={profile.username}
+        staff={staff}
+        verified={verified}
+      />
     </div>
   );
 }

@@ -3,7 +3,13 @@ import "server-only";
 import { io } from "next/cache";
 
 import { usernameCandidates } from "@/features/profile/username";
-import { type BadgeKey, heldBadges, isProfileVerified, shownBadge } from "@/lib/badges";
+import {
+  type BadgeKey,
+  heldBadges,
+  isProfileVerified,
+  profileVerification,
+  shownBadge,
+} from "@/lib/badges";
 import { db } from "@/lib/db";
 
 /**
@@ -36,6 +42,14 @@ export async function ensureProfile(user: { id: string; name: string }) {
     }
   }
   throw new Error("Could not find a free username");
+}
+
+export async function publicVerificationOf(userId: string): Promise<boolean> {
+  const verification = await db().userBadge.findUnique({
+    where: { userId_badgeKey: { userId, badgeKey: profileVerification.key } },
+    select: { id: true },
+  });
+  return verification !== null;
 }
 
 /** Whether the account can sign in with a password, or only through Google or GitHub. */
