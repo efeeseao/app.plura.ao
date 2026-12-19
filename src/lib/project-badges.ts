@@ -157,6 +157,8 @@ export function weeklyBadgeFor(rank: number): ProjectBadgeKey | null {
 
 export const projectBadgeKeySchema = z.enum(projectBadgeKeyValues);
 
+export type ProjectBadgeMark = Pick<ProjectBadgeAward, "key" | "period" | "rank">;
+
 /** One award, with enough of the project to celebrate it. */
 export interface ProjectBadgeAward {
   key: ProjectBadgeKey;

@@ -12,7 +12,6 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
-import { NameBadge } from "@/components/badge/name-badge";
 import { ProfileBadge } from "@/components/badge/profile-badge";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/link";
@@ -185,25 +184,24 @@ async function Profile({ params, searchParams }: PageProps<"/[lang]/u/[username]
       )}
       <article className="rounded-2xl border bg-card px-5 py-7 sm:px-8 sm:py-9">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-start">
-          <Avatar
-            name={profile.name}
-            image={profile.image}
-            size={96}
-            className="size-24 text-4xl"
-          />
+          <div className="relative size-24 shrink-0">
+            <Avatar
+              name={profile.name}
+              image={profile.image}
+              size={96}
+              className="size-24 text-4xl"
+            />
+            {profile.shownBadge && (
+              <ProfileBadge
+                badgeKey={profile.shownBadge}
+                membershipNumber={profile.memberNumber ?? undefined}
+                className="absolute -right-2 -bottom-2 size-11"
+              />
+            )}
+          </div>
           <div className="min-w-0 flex-1">
             <h1 className="font-heading text-3xl font-extrabold tracking-tight text-balance break-words">
               {profile.name}
-              {profile.shownBadge && (
-                <>
-                  {" "}
-                  <NameBadge
-                    badgeKey={profile.shownBadge}
-                    membershipNumber={profile.memberNumber ?? undefined}
-                    className="ml-1 size-[0.6em] align-middle"
-                  />
-                </>
-              )}
             </h1>
             <p className="mt-0.5 text-muted-foreground">@{profile.username}</p>
             {profile.headline && <p className="mt-3 text-lg text-pretty">{profile.headline}</p>}
@@ -293,7 +291,7 @@ async function Profile({ params, searchParams }: PageProps<"/[lang]/u/[username]
         <section id="publicados" className="mt-8">
           <h2 className="font-heading text-xl font-bold tracking-tight">{t("Projectos")}</h2>
           <div className="mt-4 flex flex-col gap-4">
-            <ProjectList projects={projects.items} />
+            <ProjectList projects={projects.items} showAchievements />
           </div>
           <ListPagination
             path={path}
