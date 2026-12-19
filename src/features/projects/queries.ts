@@ -13,6 +13,7 @@ import {
   exploreWhere,
   PAGE_SIZE,
 } from "@/features/projects/search";
+import { isProfileVerified, profileVerification } from "@/lib/badges";
 import { db } from "@/lib/db";
 import { paginate, slicePage } from "@/lib/pagination";
 
@@ -270,7 +271,17 @@ export async function firstMembers(take: number) {
     where: { user: { profile: { isNot: null }, hiddenAt: null } },
     select: {
       memberNumber: true,
-      user: { select: { name: true, image: true, profile: { select: { username: true } } } },
+      user: {
+        select: {
+          name: true,
+          image: true,
+          profile: { select: { username: true } },
+          badges: {
+            where: { badgeKey: profileVerification.key },
+            select: { badgeKey: true },
+          },
+        },
+      },
     },
     orderBy: { memberNumber: "asc" },
     take,
@@ -283,6 +294,7 @@ export async function firstMembers(take: number) {
             name: row.user.name,
             image: row.user.image,
             username: row.user.profile.username,
+            verified: isProfileVerified(row.user.badges),
           },
         ]
       : [],

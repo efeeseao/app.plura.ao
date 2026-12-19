@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { type ReactNode, Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { VerifiedBadge } from "@/components/badge/verified-badge";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/link";
 import { SiteFooter } from "@/components/site-footer";
@@ -342,7 +343,10 @@ async function Sidebar() {
                 <Link href={`/@${person.username}`} className={sideLink}>
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Avatar name={person.name} image={person.image} className="size-8 text-sm" />
-                    <span className="truncate font-medium">{person.name}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-medium">{person.name}</span>
+                      {person.verified && <VerifiedBadge className="size-4" />}
+                    </span>
                   </span>
                   <span className="shrink-0 text-muted-foreground tabular-nums">
                     <span className="sr-only">{t("membro ")}</span>
