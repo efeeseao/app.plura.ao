@@ -29,7 +29,7 @@ import { type ReportTarget, reportTargets } from "@/features/reports/rules";
 import { changedLabels, hasChanges, readChanges } from "@/features/revisions/rules";
 import { applyRevision } from "@/features/revisions/store";
 import { recount } from "@/features/votes/store";
-import { manualBadges } from "@/lib/badges";
+import { manualBadges, profileVerification } from "@/lib/badges";
 import { db, patientTransaction } from "@/lib/db";
 import { EMAIL_BATCH, sendEmail, sendEmails } from "@/lib/email";
 import { env } from "@/lib/env";
@@ -738,7 +738,11 @@ export async function setUserBadge(_: AdminState, form: FormData): Promise<Admin
     return { error: NOT_ALLOWED };
   }
   const id = idOf(form);
-  const badge = manualBadges.find((item) => item.key === form.get("badge"));
+  const badgeKey = form.get("badge");
+  const verification = badgeKey === profileVerification.key;
+  const badge = verification
+    ? profileVerification
+    : manualBadges.find((item) => item.key === badgeKey);
   const grant = form.get("grant") === "true";
   if (!id || !badge) {
     return { error: FAILED };
@@ -774,6 +778,9 @@ export async function setUserBadge(_: AdminState, form: FormData): Promise<Admin
         targetLabel: person.name,
         reason: badge.name,
       });
+      if (verification) {
+        return { done: grant ? "Perfil verificado." : "Verificação do perfil retirada." };
+      }
       return {
         done: grant ? `Distintivo ${badge.name} atribuído.` : `Distintivo ${badge.name} retirado.`,
       };
@@ -781,13 +788,14 @@ export async function setUserBadge(_: AdminState, form: FormData): Promise<Admin
   });
   if (state.done) {
     try {
-      await teamDecided(
-        id,
-        grant
+      const message = verification
+        ? grant
+          ? "A equipa da Plura verificou o seu perfil."
+          : "A equipa da Plura retirou a verificação do seu perfil."
+        : grant
           ? `A equipa da Plura atribuiu-lhe o distintivo ${badge.name}.`
-          : `A equipa da Plura retirou-lhe o distintivo ${badge.name}.`,
-        "/definicoes/perfil",
-      );
+          : `A equipa da Plura retirou-lhe o distintivo ${badge.name}.`;
+      await teamDecided(id, message, "/definicoes/perfil");
     } catch (error) {
       console.error("Could not tell the person about the badge", error);
     }

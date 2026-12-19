@@ -13,6 +13,7 @@ import { Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
 import { ProfileBadge } from "@/components/badge/profile-badge";
+import { VerifiedBadge } from "@/components/badge/verified-badge";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/link";
 import { ListPagination } from "@/components/list-pagination";
@@ -202,6 +203,12 @@ async function Profile({ params, searchParams }: PageProps<"/[lang]/u/[username]
           <div className="min-w-0 flex-1">
             <h1 className="font-heading text-3xl font-extrabold tracking-tight text-balance break-words">
               {profile.name}
+              {profile.verified && (
+                <>
+                  {" "}
+                  <VerifiedBadge className="ml-1 size-[0.72em] align-middle" />
+                </>
+              )}
             </h1>
             <p className="mt-0.5 text-muted-foreground">@{profile.username}</p>
             {profile.headline && <p className="mt-3 text-lg text-pretty">{profile.headline}</p>}

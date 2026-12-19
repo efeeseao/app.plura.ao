@@ -23,7 +23,13 @@ import {
   SearchForm,
   Tag,
 } from "@/features/admin/ui";
-import { badgeCatalog, heldBadges, manualBadges } from "@/lib/badges";
+import {
+  badgeCatalog,
+  heldBadges,
+  isProfileVerified,
+  manualBadges,
+  profileVerification,
+} from "@/lib/badges";
 import { pageNumber } from "@/lib/pagination";
 import { requireStaff } from "@/lib/session";
 
@@ -50,6 +56,8 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
           {users.map((user) => {
             const self = user.id === actor.id;
             const banned = Boolean(user.bannedAt);
+            const verified = isProfileVerified(user.badges);
+            const verificationLabel = verified ? "Retirar a verificação" : "Verificar o perfil";
             return (
               <li key={user.id}>
                 <Panel className="h-full p-4 wrap-anywhere">
@@ -79,6 +87,7 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                       {self && <Tag>A sua conta</Tag>}
                       {user.role !== "user" && <Tag tone="good">{roleLabel(user.role)}</Tag>}
                       {user.trusted && <Tag tone="good">Criador de confiança</Tag>}
+                      {verified && <Tag tone="good">{profileVerification.name}</Tag>}
                       {heldBadges(user.badges.map((badge) => badge.badgeKey)).map((key) => (
                         <Tag key={key}>{badgeCatalog[key].name}</Tag>
                       ))}
@@ -101,6 +110,23 @@ async function Users({ searchParams }: Pick<PageProps<"/admin/utilizadores">, "s
                       <AdminActionMenu
                         name={user.name}
                         actions={[
+                          {
+                            label: verificationLabel,
+                            description: verified
+                              ? `Retira o selo azul do perfil de ${user.name}.`
+                              : `Mostra um selo azul junto ao nome de ${user.name} no perfil público.`,
+                            content: (
+                              <DecisionForm
+                                action={setUserBadge}
+                                fields={{
+                                  id: user.id,
+                                  badge: profileVerification.key,
+                                  grant: verified ? "false" : "true",
+                                }}
+                                label={verificationLabel}
+                              />
+                            ),
+                          },
                           {
                             label: user.trusted
                               ? "Retirar a marca de criador de confiança"

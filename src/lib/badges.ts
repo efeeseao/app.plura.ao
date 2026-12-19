@@ -113,6 +113,12 @@ export function isBadgeChoice(value: unknown): value is BadgeKey | typeof NO_BAD
 /** The badges only the team gives. The others follow the order of arrival. */
 export const manualBadges = badgeDefinitions.filter((badge) => badge.awardMode === "manual");
 
+export const profileVerification = { key: "verified", name: "Perfil verificado" } as const;
+
+export function isProfileVerified(badges: readonly { badgeKey: string }[]): boolean {
+  return badges.some(({ badgeKey }) => badgeKey === profileVerification.key);
+}
+
 /** The badges someone holds, known ones only, the highest first. */
 export function heldBadges(keys: readonly string[]): BadgeKey[] {
   return badgeDefinitions.map((badge) => badge.key).filter((key) => keys.includes(key));
