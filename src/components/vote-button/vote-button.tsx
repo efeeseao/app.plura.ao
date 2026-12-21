@@ -116,12 +116,8 @@ export function VoteButton({
         {wide && (unavailable ? t("Apoios") : action)}
       </span>
       <SparkBurst ref={sparks} delay={150} className="top-[40%] text-navy" />
-      <span aria-hidden="true" className="tabular-nums">
-        {count < 1000 ? (
-          <RollingNumber value={count} className="h-4 leading-4" />
-        ) : (
-          formatScore(count, locale)
-        )}
+      <span aria-hidden="true" className="inline-flex items-center tabular-nums">
+        {count < 1000 ? <RollingNumber value={count} /> : formatScore(count, locale)}
       </span>
     </Button>
   );
