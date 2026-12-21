@@ -134,7 +134,7 @@ export async function supportContext(announcementIds: string[]): Promise<Support
     return { viewerId: viewer?.id ?? null, supported: new Set(), weekKey };
   }
   const rows = await db().announcementSupport.findMany({
-    where: { userId: viewer.id, announcementId: { in: announcementIds } },
+    where: { userId: viewer.id, announcementId: { in: announcementIds }, valid: true },
     select: { announcementId: true },
   });
   return {

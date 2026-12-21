@@ -74,14 +74,18 @@ export async function applySupport(
       return { ok: false, error: refusal };
     }
     if (supported) {
-      await tx.announcementSupport.upsert({
+      const support = await tx.announcementSupport.upsert({
         where: { announcementId_userId: { announcementId, userId } },
         create: { announcementId, userId },
         // A support the team invalidated stays invalid when given again.
         update: {},
+        select: { valid: true },
       });
+      if (!support.valid) {
+        return { ok: false, error: "Este apoio foi invalidado pela equipa." };
+      }
     } else {
-      await tx.announcementSupport.deleteMany({ where: { announcementId, userId } });
+      await tx.announcementSupport.deleteMany({ where: { announcementId, userId, valid: true } });
     }
     const count = await recountSupports(tx, announcementId);
     return { ok: true, supported, count };

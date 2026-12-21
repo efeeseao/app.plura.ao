@@ -141,7 +141,11 @@ export async function supportAnnouncement(input: unknown): Promise<SupportAction
     return { ok: false, error: limited };
   }
   try {
-    return await applySupport(user.id, parsed.data.announcementId, parsed.data.supported);
+    const result = await applySupport(user.id, parsed.data.announcementId, parsed.data.supported);
+    if (result.ok) {
+      refresh();
+    }
+    return result;
   } catch (error) {
     console.error("Could not record the support", error);
     return { ok: false, error: "Não foi possível registar o apoio. Tente outra vez." };
