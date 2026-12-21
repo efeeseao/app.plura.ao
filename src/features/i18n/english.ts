@@ -60,6 +60,7 @@ export const english: Readonly<Record<string, string>> = {
     "Plura is just getting started. Yours could be the first project.",
   "Publicar projecto": "Publish a project",
   "Ranking da semana": "This week’s ranking",
+  "Últimos vencedores": "Latest winners",
   "Os anúncios de": "Announcements for",
   ", pela ordem dos apoios. Fecha daqui a": ", ranked by support. Closes in",
   "Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.":
@@ -183,6 +184,9 @@ export const english: Readonly<Record<string, string>> = {
     "The most supported Plura announcements for {{0}}.",
   "Ranking semanal": "Weekly ranking",
   "Fechada em": "Closed on",
+  "1 anúncio classificado": "1 ranked announcement",
+  "{{0}} anúncios classificados": "{{0}} ranked announcements",
+  "Pódio da semana": "Weekly podium",
   ": não volta a mudar.": ". The results are final.",
   "Nesta semana não houve anúncios no ranking.": "There were no ranked announcements this week.",
   "Outras semanas": "Other weeks",

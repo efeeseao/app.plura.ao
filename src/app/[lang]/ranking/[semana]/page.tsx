@@ -11,6 +11,7 @@ import { formatLocale, localizedHref } from "@/features/i18n/locale";
 import { publicLocale, translations } from "@/features/i18n/server";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ClosedList } from "@/features/ranking/closed-list";
+import { ClosedPodium } from "@/features/ranking/closed-podium";
 import { closedRanking, ensureWeeksClosed } from "@/features/ranking/queries";
 import { RankingHeader } from "@/features/ranking/ranking-header";
 import {
@@ -75,6 +76,9 @@ async function Week({ params, searchParams }: PageProps<"/[lang]/ranking/[semana
   }
   const search = await searchParams;
   const ranking = await closedRanking(week.key, pageNumber(search));
+  const entries = ranking?.entries ?? [];
+  const podium = entries.filter(({ rank }) => rank <= 3);
+  const standings = entries.filter(({ rank }) => rank > 3);
   const before = previousWeek(week);
   const after = nextWeek(week);
   return (
@@ -85,55 +89,74 @@ async function Week({ params, searchParams }: PageProps<"/[lang]/ranking/[semana
         status={t("Semana encerrada")}
       >
         {ranking && (
-          <p className="text-sm text-muted-foreground">
-            {t("Fechada em")}{" "}
-            <time dateTime={ranking.closedAt.toISOString()}>
-              {dateTime(formatLocale(locale)).format(ranking.closedAt)}
-            </time>
-            {" · "}
-            {t(RANKING_TIME_ZONE_LABEL)}
-          </p>
+          <div className="space-y-1 rounded-xl bg-muted/60 px-4 py-3 text-sm">
+            <p className="font-semibold tabular-nums">
+              {ranking.total === 1
+                ? t("1 anúncio classificado")
+                : t`${ranking.total.toLocaleString(formatLocale(locale))} anúncios classificados`}
+            </p>
+            <p className="text-muted-foreground">
+              {t("Fechada em")}{" "}
+              <time dateTime={ranking.closedAt.toISOString()}>
+                {dateTime(formatLocale(locale)).format(ranking.closedAt)}
+              </time>
+              {" · "}
+              {t(RANKING_TIME_ZONE_LABEL)}
+            </p>
+          </div>
         )}
       </RankingHeader>
-      {ranking && ranking.entries.length > 0 ? (
-        <ClosedList entries={ranking.entries} />
-      ) : (
-        <p className="rounded-xl border border-dashed px-5 py-10 text-center text-muted-foreground">
-          {t("Nesta semana não houve anúncios no ranking.")}
-        </p>
-      )}
-      {ranking && (
-        <ListPagination path={`/ranking/${week.key}`} params={search} pagination={ranking} />
-      )}
-      <nav
-        aria-label={t("Outras semanas")}
-        className="flex flex-wrap items-center justify-between gap-3"
-      >
-        <Button asChild variant="outline">
+      <nav aria-label={t("Outras semanas")} className="flex flex-wrap items-center gap-2">
+        <Button asChild variant="outline" size="lg">
           <Link href={`/ranking/${before.key}`}>
             <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden />
             {t("Semana anterior")}
           </Link>
         </Button>
-        <Button asChild variant="ghost">
-          <Link href="/ranking">{t("Semana em curso")}</Link>
-        </Button>
         {after.key !== current.key && (
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" size="lg">
             <Link href={`/ranking/${after.key}`}>
               {t("Semana seguinte")}
               <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden />
             </Link>
           </Button>
         )}
+        <Button asChild variant="ghost" size="lg" className="sm:ml-auto">
+          <Link href="/ranking">{t("Semana em curso")}</Link>
+        </Button>
       </nav>
+      <div id="resultados" className="scroll-mt-6 space-y-6">
+        {podium.length > 0 && <ClosedPodium entries={podium} locale={locale} />}
+        {standings.length > 0 && (
+          <section aria-labelledby="classificacao">
+            <h2 id="classificacao" className="mb-3 font-heading text-xl font-bold">
+              {t("Classificação")}
+            </h2>
+            <ClosedList entries={standings} />
+          </section>
+        )}
+        {entries.length === 0 && (
+          <p className="rounded-2xl border border-dashed bg-card px-5 py-10 text-center text-muted-foreground">
+            {t("Nesta semana não houve anúncios no ranking.")}
+          </p>
+        )}
+        {ranking && (
+          <ListPagination
+            path={`/ranking/${week.key}`}
+            params={search}
+            pagination={ranking}
+            anchor="resultados"
+            label={t("Páginas do ranking da semana")}
+          />
+        )}
+      </div>
     </>
   );
 }
 
 export default function Page({ params, searchParams }: PageProps<"/[lang]/ranking/[semana]">) {
   return (
-    <ProjectShell narrow>
+    <ProjectShell>
       <div className="flex flex-col gap-6">
         <Suspense fallback={<ProjectFallback />}>
           <Week params={params} searchParams={searchParams} />
