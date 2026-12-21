@@ -73,7 +73,7 @@ export function RatingControl({
         <RatingSummaryText {...summary} />
       </div>
       <form
-        className="mt-3"
+        className="mt-3 border-t pt-3"
         aria-busy={pending}
         onSubmit={(event) => {
           event.preventDefault();
