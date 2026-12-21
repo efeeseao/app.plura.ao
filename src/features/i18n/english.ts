@@ -156,6 +156,8 @@ export const english: Readonly<Record<string, string>> = {
   "Outras categorias": "Other categories",
   "Mais em": "More in",
   Categorias: "Categories",
+  Filtros: "Filters",
+  Resultados: "Results",
   "Mais recentes": "Newest first",
   "Para si": "For you",
   "Mais apoiados": "Most supported",

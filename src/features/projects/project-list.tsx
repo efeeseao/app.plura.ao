@@ -111,6 +111,8 @@ interface ProjectListProps {
   params?: ExploreParams;
   /** The address the pages are under, when it is not /projectos. */
   base?: string;
+  anchor?: string;
+  layout?: "row" | "tile";
   /** Leaves room for one sponsored card among the projects, when one is on air. */
   promoted?: boolean;
   showAchievements?: boolean;
@@ -123,6 +125,8 @@ export async function ProjectList({
   pages = 1,
   params = {},
   base,
+  anchor,
+  layout = "row",
   promoted = false,
   showAchievements = false,
 }: ProjectListProps) {
@@ -140,12 +144,17 @@ export async function ProjectList({
     ]);
   return (
     <>
-      <ul className="flex flex-col gap-4">
+      <ul
+        className={
+          layout === "tile" ? "grid gap-4 sm:grid-cols-2 lg:grid-cols-3" : "flex flex-col gap-4"
+        }
+      >
         {projects.map((project, index) => (
           <Fragment key={project.id}>
             <li>
               <ProjectCard
                 project={project}
+                layout={layout}
                 achievement={achievements?.get(project.id)}
                 rating={ratings.get(project.id) ?? emptyRating}
                 href={project.slug ? `/projectos/${project.slug}` : undefined}
@@ -172,8 +181,8 @@ export async function ProjectList({
               />
             </li>
             {promotion && index === promotionAfter && (
-              <li>
-                <PromotionCard promotion={promotion} />
+              <li className={layout === "tile" ? "[&>article]:h-full" : undefined}>
+                <PromotionCard promotion={promotion} compact={layout === "tile"} />
               </li>
             )}
           </Fragment>
@@ -181,6 +190,7 @@ export async function ProjectList({
       </ul>
       <ListPagination
         path={base ?? "/projectos"}
+        anchor={anchor}
         params={{ ...params, pagina: undefined }}
         pagination={{ page, pages }}
       />
