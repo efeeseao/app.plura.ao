@@ -116,7 +116,7 @@ export async function PromotionCard({
           height={compact ? 360 : 64}
           sizes={compact ? "(min-width: 1024px) 300px, 100vw" : undefined}
           className={cn(
-            "shrink-0 rounded-xl border object-cover",
+            "shrink-0 rounded-xl border bg-slate-500 object-contain p-1",
             compact ? "aspect-[16/9] w-full" : "size-16",
           )}
         />

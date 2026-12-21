@@ -112,14 +112,16 @@ export function Carousel({ slides }: { slides: Slide[] }) {
             </Link>
           </p>
         </div>
-        <RemoteImage
-          src={current.imageUrl}
-          alt=""
-          width={640}
-          height={360}
-          sizes="(min-width: 640px) 420px, 100vw"
-          className="order-first aspect-[16/9] size-full object-cover sm:order-none sm:aspect-auto sm:max-h-64"
-        />
+        <div className="relative order-first aspect-video bg-slate-500 sm:order-none sm:aspect-auto sm:min-h-56">
+          <RemoteImage
+            src={current.imageUrl}
+            alt=""
+            width={640}
+            height={360}
+            sizes="(min-width: 1200px) 576px, (min-width: 640px) 52vw, 100vw"
+            className="absolute inset-0 size-full object-contain p-3"
+          />
+        </div>
       </div>
       {many && (
         <div className="flex items-center justify-between gap-3 border-t px-4 py-2.5 sm:px-6">
