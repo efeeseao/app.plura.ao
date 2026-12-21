@@ -974,4 +974,10 @@ export const english: Readonly<Record<string, string>> = {
   "Semana encerrada": "Completed week",
   "Semana anterior": "Previous week",
   "Semana seguinte": "Next week",
+  "Pesquisar categorias": "Search categories",
+  "Só com projectos": "With projects only",
+  "1 categoria": "1 category",
+  "{{0}} categorias": "{{0}} categories",
+  "Nenhuma categoria encontrada": "No categories found",
+  "Grupos de categorias": "Category groups",
 };
