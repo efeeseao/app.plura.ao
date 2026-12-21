@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Adapted from Hub Digital (https://github.com/NunoLima10/hubdigital),
+ * Adapted from upstream source by NunoLima10,
  * web/src/components/favorite-heart/favorite-heart.tsx, AGPL-3.0-only. See NOTICE.md.
  */
 

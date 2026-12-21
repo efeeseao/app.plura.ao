@@ -1,6 +1,6 @@
 "use client";
 
-// Adapted from the project map of Hub Digital Cabo Verde (AGPL-3.0-only).
+// Adapted from an upstream project map (AGPL-3.0-only). See NOTICE.md.
 import "maplibre-gl/dist/maplibre-gl.css";
 
 import type * as MapLibre from "maplibre-gl";

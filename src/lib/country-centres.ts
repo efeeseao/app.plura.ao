@@ -1,6 +1,6 @@
 // Country centres adapted from https://github.com/mledoze/countries (ODbL-1.0),
-// by way of Hub Digital Cabo Verde. They place a country's projects on the
-// world map: a centre is an aggregate, never the address of a project.
+// via the upstream project map documented in NOTICE.md. Each centre represents
+// a country on the world map and contains no individual project addresses.
 
 /** Latitude and longitude of the middle of each country, by ISO 3166-1 alpha-2 code in lower case. */
 // prettier-ignore
