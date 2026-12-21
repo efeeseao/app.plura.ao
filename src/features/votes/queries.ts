@@ -8,20 +8,35 @@ export interface VoteContext {
   viewerId: string | null;
   /** The viewer's vote on each project they voted on. */
   votes: Map<string, VoteState>;
+  ownProjects: Set<string>;
 }
 
 /** Who is looking and how they voted on these projects, in one query for a whole list. */
 export async function voteContext(projectIds: string[]): Promise<VoteContext> {
   const viewer = await getCurrentUser();
   if (!viewer || projectIds.length === 0) {
-    return { viewerId: viewer?.id ?? null, votes: new Map() };
+    return { viewerId: viewer?.id ?? null, votes: new Map(), ownProjects: new Set() };
   }
-  const rows = await db().projectVote.findMany({
-    where: { userId: viewer.id, projectId: { in: projectIds }, value: 1, valid: true },
-    select: { projectId: true },
-  });
+  const database = db();
+  const [rows, projects] = await Promise.all([
+    database.projectVote.findMany({
+      where: { userId: viewer.id, projectId: { in: projectIds }, value: 1, valid: true },
+      select: { projectId: true },
+    }),
+    database.project.findMany({
+      where: {
+        id: { in: projectIds },
+        OR: [
+          { ownerId: viewer.id },
+          { credits: { some: { status: "accepted", userId: viewer.id } } },
+        ],
+      },
+      select: { id: true },
+    }),
+  ]);
   return {
     viewerId: viewer.id,
+    ownProjects: new Set(projects.map(({ id }) => id)),
     votes: new Map(rows.map((row) => [row.projectId, 1])),
   };
 }

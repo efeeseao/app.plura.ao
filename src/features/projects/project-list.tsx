@@ -130,13 +130,14 @@ export async function ProjectList({
   // After the third project, or at the end of a shorter list.
   const promotionAfter = Math.min(projects.length, 3) - 1;
   const ids = projects.map((project) => project.id);
-  const [{ viewerId, votes }, saved, featured, ratings, achievements] = await Promise.all([
-    voteContext(ids),
-    savedAmong(ids),
-    featuredAmong(ids),
-    projectRatings(ids),
-    showAchievements ? leadingProjectBadges(ids) : undefined,
-  ]);
+  const [{ viewerId, votes, ownProjects }, saved, featured, ratings, achievements] =
+    await Promise.all([
+      voteContext(ids),
+      savedAmong(ids),
+      featuredAmong(ids),
+      projectRatings(ids),
+      showAchievements ? leadingProjectBadges(ids) : undefined,
+    ]);
   return (
     <>
       <ul className="flex flex-col gap-4">
@@ -164,7 +165,7 @@ export async function ProjectList({
                       projectName={project.name}
                       score={project.upvotes}
                       vote={votes.get(project.id) ?? 0}
-                      own={project.ownerId === viewerId}
+                      own={ownProjects.has(project.id)}
                     />
                   </>
                 }

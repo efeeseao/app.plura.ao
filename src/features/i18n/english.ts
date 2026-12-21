@@ -542,7 +542,8 @@ export const english: Readonly<Record<string, string>> = {
     "The first time people can try it. You can announce it only once.",
   "Uma novidade que muda o que o projecto faz ou a quem serve.":
     "An update that changes what the project does or who it serves.",
-  apoio: "support vote",
+  apoio: "support",
+  apoios: "supports",
   "Retirar o apoio a": "Withdraw support for",
   "Retirar o apoio": "Withdraw support",
   Apoiar: "Support",

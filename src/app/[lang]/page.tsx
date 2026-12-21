@@ -99,7 +99,7 @@ function ProjectSection({
               projectName={project.name}
               score={project.upvotes}
               vote={context.votes.get(project.id) ?? 0}
-              own={project.ownerId === context.viewerId}
+              own={context.ownProjects.has(project.id)}
             />
           );
           const rating = ratings.get(project.id);

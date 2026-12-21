@@ -51,7 +51,10 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
   const result = await listFavorites(user.id, params, pageNumber(search));
   const { items: shown, categories, available, unavailable } = result;
   const ids = shown.map((project) => project.id);
-  const [{ votes }, ratings] = await Promise.all([voteContext(ids), projectRatings(ids)]);
+  const [{ votes, ownProjects }, ratings] = await Promise.all([
+    voteContext(ids),
+    projectRatings(ids),
+  ]);
 
   return (
     <>
@@ -148,7 +151,7 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
                           projectName={project.name}
                           score={project.upvotes}
                           vote={votes.get(project.id) ?? 0}
-                          own={false}
+                          own={ownProjects.has(project.id)}
                         />
                       </>
                     }
