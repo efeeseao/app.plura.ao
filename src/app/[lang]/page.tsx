@@ -36,6 +36,7 @@ import {
 import { exploreHref } from "@/features/projects/search";
 import { CarouselSlot } from "@/features/promotions/display";
 import { ClosedList } from "@/features/ranking/closed-list";
+import { HomeRankingTabs } from "@/features/ranking/home-ranking-tabs";
 import { ensureWeeksClosed, lastWinners } from "@/features/ranking/queries";
 import { RANKING_TIME_ZONE_LABEL, timeLeft, weekDates, weekTitle } from "@/features/ranking/week";
 import type { RatingSummary } from "@/features/ratings/rules";
@@ -191,59 +192,72 @@ async function Projects() {
         />
       )}
       <FeaturedSection items={featuredNow} />
-      <section>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-heading text-2xl font-bold tracking-tight">
-            {t("Ranking da semana")}
-          </h2>
-          <Button asChild variant="ghost" size="sm">
-            <Link href="/ranking">
-              {t("Ver ranking")}
-              <HugeiconsIcon icon={ArrowRight01Icon} />
-            </Link>
-          </Button>
-        </div>
-        <p className="mt-1 text-muted-foreground">
-          {t("Os anúncios de ")}
-          {weekDates(week, locale)}
-          {t(", pela ordem dos apoios. Fecha daqui a")} {timeLeft(week, new Date(), locale)},{" "}
-          {t(RANKING_TIME_ZONE_LABEL)}.
-        </p>
-        {announcements.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed px-4 py-4 text-sm text-muted-foreground">
-            {t("Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.")}
-          </p>
-        ) : (
-          <ol className="mt-4 divide-y rounded-2xl border bg-card px-4 sm:px-5">
-            {announcements.map((announcement, index) => (
-              <li key={announcement.id}>
-                <AnnouncementRow announcement={announcement} context={supports} rank={index + 1} />
-              </li>
-            ))}
-          </ol>
-        )}
-      </section>
-      {winners && (
-        <section>
-          <h2 className="font-heading text-2xl font-bold tracking-tight">
-            {t("Vencedores da ")}
-            {weekTitle(winners.week, locale).toLowerCase()}
-          </h2>
-          <p className="mt-1 mb-3 text-muted-foreground">
-            {t("A última semana fechada: ")}
-            {weekDates(winners.week, locale)}.
-          </p>
-          <ClosedList entries={winners.entries} />
-          <p className="mt-2">
-            <Link
-              href={`/ranking/${winners.week.key}`}
-              className="font-medium underline underline-offset-4"
-            >
-              {t("Ver a semana completa")}
-            </Link>
-          </p>
-        </section>
-      )}
+      <HomeRankingTabs
+        current={
+          <>
+            <header className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+              <div>
+                <h2 className="font-heading text-xl font-bold tracking-tight">
+                  {winners ? weekTitle(week, locale) : t("Ranking da semana")}
+                </h2>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {t("Os anúncios de ")}
+                  {weekDates(week, locale)}
+                  {t(", pela ordem dos apoios. Fecha daqui a")} {timeLeft(week, new Date(), locale)}
+                  , {t(RANKING_TIME_ZONE_LABEL)}.
+                </p>
+              </div>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/ranking">
+                  {t("Ver ranking")}
+                  <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden />
+                </Link>
+              </Button>
+            </header>
+            {announcements.length === 0 ? (
+              <p className="mt-3 rounded-xl border border-dashed px-4 py-4 text-sm text-muted-foreground">
+                {t("Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.")}
+              </p>
+            ) : (
+              <ol className="mt-3 divide-y rounded-xl border px-3 sm:px-4">
+                {announcements.map((announcement, index) => (
+                  <li key={announcement.id}>
+                    <AnnouncementRow
+                      announcement={announcement}
+                      context={supports}
+                      rank={index + 1}
+                    />
+                  </li>
+                ))}
+              </ol>
+            )}
+          </>
+        }
+        winners={
+          winners ? (
+            <>
+              <header className="mb-3 flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
+                <div>
+                  <h2 className="font-heading text-xl font-bold tracking-tight">
+                    {t("Vencedores da ")}
+                    {weekTitle(winners.week, locale).toLowerCase()}
+                  </h2>
+                  <p className="mt-1 text-sm text-muted-foreground">
+                    {weekDates(winners.week, locale)}
+                  </p>
+                </div>
+                <Button asChild variant="outline" size="sm">
+                  <Link href={`/ranking/${winners.week.key}`}>
+                    {t("Ver a semana completa")}
+                    <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden />
+                  </Link>
+                </Button>
+              </header>
+              <ClosedList entries={winners.entries} />
+            </>
+          ) : undefined
+        }
+      />
       {top.length > 0 && (
         <ProjectSection
           title={t("Os mais apoiados de sempre")}

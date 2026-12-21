@@ -60,6 +60,7 @@ export const english: Readonly<Record<string, string>> = {
     "Plura is just getting started. Yours could be the first project.",
   "Publicar projecto": "Publish a project",
   "Ranking da semana": "This week’s ranking",
+  "Últimos vencedores": "Latest winners",
   "Os anúncios de": "Announcements for",
   ", pela ordem dos apoios. Fecha daqui a": ", ranked by support. Closes in",
   "Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.":
