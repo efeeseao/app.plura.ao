@@ -64,8 +64,6 @@ export const english: Readonly<Record<string, string>> = {
   "A última semana fechada:": "The last completed week:",
   "Ver a semana completa": "See the full week",
   "Os mais apoiados de sempre": "Most supported of all time",
-  "Os projectos com o maior saldo de votos desde que a Plura existe.":
-    "The projects with the highest vote scores since Plura began.",
   "Ver todos por apoios": "See all by support",
   "Publicados recentemente": "Recently published",
   "Ver todos os projectos": "See all projects",
@@ -131,10 +129,6 @@ export const english: Readonly<Record<string, string>> = {
   "Projecto · Plura": "Project · Plura",
   "Votos e avaliações": "Votes and ratings",
   "Apoiar este projecto": "Support this project",
-  "Este projecto é seu: o saldo é dos votos das outras pessoas.":
-    "This is your project. The score comes from other people’s votes.",
-  "Vote a favor ou contra. Pode mudar ou retirar o voto quando quiser.":
-    "Vote for or against. You can change or withdraw your vote at any time.",
   "Editar projecto": "Edit project",
   Anunciar: "Announce",
   Métricas: "Metrics",
@@ -410,9 +404,7 @@ export const english: Readonly<Record<string, string>> = {
   "Só a equipa da Plura lê isto.": "Only the Plura team can read this.",
   "Não pode votar num projecto seu": "You cannot vote on your own project",
   "Votar a favor": "Upvote",
-  "Votar contra": "Downvote",
   "Votos em {{0}}": "Votes for {{0}}",
-  "Saldo de votos:": "Vote score:",
   Tecnologia: "Technology",
   "Ferramentas para programadores": "Developer tools",
   "Inteligência artificial": "Artificial intelligence",
@@ -580,8 +572,6 @@ export const english: Readonly<Record<string, string>> = {
   "Qualquer pessoa com conta na Plura pode submeter um projecto. A equipa revê cada projecto antes de ele ficar público e pode pedir alterações.":
     "Anyone with an account can submit a project. The team reviews each project before it goes public and may request changes.",
   "Como funcionam os votos?": "How do votes work?",
-  "Quem tem conta pode votar a favor ou contra cada projecto, e pode mudar ou retirar o voto quando quiser. O saldo de um projecto é a diferença entre os votos a favor e os votos contra. Quem cria um projecto não vota nele.":
-    "Members can vote for or against each project and change or withdraw a vote at any time. The score is upvotes minus downvotes. Creators cannot vote on their own projects.",
   "Como funciona o ranking semanal?": "How does the weekly ranking work?",
   "O ranking de cada semana ordena os projectos que publicaram um anúncio nessa semana pelos apoios que esses anúncios receberam. A semana fecha na hora de Luanda e as semanas fechadas ficam guardadas para consulta.":
     "Each week, projects are ranked by how much support their announcements receive. The week closes on Luanda time and past results remain available.",
@@ -612,7 +602,6 @@ export const english: Readonly<Record<string, string>> = {
   "Tema: {{0}}. Mudar o tema": "Theme: {{0}}. Change theme",
   "Mudar o tema": "Change theme",
   "Votar a favor de {{0}}": "Upvote {{0}}",
-  "Votar contra {{0}}": "Downvote {{0}}",
   "Retirar {{0}} dos favoritos": "Remove {{0}} from favourites",
   "Guardar {{0}} nos favoritos": "Save {{0}} to favourites",
   Assinatura: "Tagline",
@@ -948,4 +937,20 @@ export const english: Readonly<Record<string, string>> = {
   "sobre {{0}} (abre noutro separador)": "about {{0}} (opens in a new tab)",
   "· {{0}} sem base declarada": "· {{0}} with no location listed",
   "O perfil de {{0}} na Plura.": "{{0}}’s profile on Plura.",
+  "Produtos digitais feitos em Angola e pela diáspora":
+    "Digital products built in Angola and by the diaspora",
+  "Descubra e apoie projectos da comunidade. Partilhe o seu quando estiver pronto.":
+    "Discover and support community projects. Share yours when it’s ready.",
+  "Ver ranking": "View ranking",
+  "Veja quantas pessoas apoiam o seu projecto.": "See how many people support your project.",
+  "Apoie o projecto. Pode retirar o apoio a qualquer momento.":
+    "Support this project. You can withdraw your support at any time.",
+  "Quem tem conta pode apoiar um projecto e retirar o apoio a qualquer momento. Cada conta pode dar um apoio por projecto. Quem cria um projecto não vota nele.":
+    "Members can support a project and withdraw their support at any time. Each account can support a project once. Creators cannot vote on their own projects.",
+  "Retirar apoio": "Withdraw support",
+  "Apoiar {{0}}: {{1}}": "Support {{0}}: {{1}}",
+  "Retirar apoio a {{0}}: {{1}}": "Withdraw support for {{0}}: {{1}}",
+  "1 apoio": "1 support",
+  Apoios: "Support",
+  "Este apoio foi invalidado pela equipa.": "The team has invalidated this support.",
 };

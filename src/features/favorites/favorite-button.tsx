@@ -17,6 +17,7 @@ interface FavoriteButtonProps {
   saved: boolean;
   /** "box" sits beside the votes in a list; "button" is the one on the project's page. */
   variant?: "box" | "button";
+  className?: string;
 }
 
 /** Saves a project to the person's private list, or takes it off. */
@@ -25,6 +26,7 @@ export function FavoriteButton({
   projectName,
   saved,
   variant = "box",
+  className,
 }: FavoriteButtonProps) {
   const t = useTranslations();
 
@@ -67,7 +69,7 @@ export function FavoriteButton({
         aria-pressed={isSaved}
         aria-label={label}
         disabled={pending}
-        className={cn(isSaved && "border-foreground/40 bg-lime/30 hover:bg-lime/40")}
+        className={cn(isSaved && "border-foreground/40 bg-lime/30 hover:bg-lime/40", className)}
         onClick={toggle}
       >
         <HugeiconsIcon icon={Bookmark02Icon} />
@@ -83,12 +85,13 @@ export function FavoriteButton({
       title={isSaved ? t("Nos seus favoritos") : t("Guardar nos favoritos")}
       disabled={pending}
       className={cn(
-        "relative z-10 hidden h-[5.125rem] w-12 shrink-0 items-center justify-center rounded-xl border bg-background text-muted-foreground outline-none hover:border-foreground/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex",
+        "relative z-10 hidden size-9 shrink-0 items-center justify-center rounded-lg border bg-background text-muted-foreground outline-none hover:border-foreground/40 hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 sm:flex",
         isSaved && "border-foreground/40 bg-lime/30 text-foreground",
+        className,
       )}
       onClick={toggle}
     >
-      <HugeiconsIcon icon={Bookmark02Icon} className="size-5" aria-hidden="true" />
+      <HugeiconsIcon icon={Bookmark02Icon} className="size-4" aria-hidden="true" />
     </button>
   );
 }

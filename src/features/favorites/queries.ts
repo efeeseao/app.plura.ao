@@ -53,7 +53,7 @@ export async function listFavorites(userId: string, params: FavoriteParams, page
           mainCategory: true,
           stage: true,
           ownerId: true,
-          score: true,
+          upvotes: true,
           commentCount: true,
         },
       },

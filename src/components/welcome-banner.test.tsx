@@ -4,19 +4,25 @@ import { expect, it } from "vitest";
 import { WelcomeBanner } from "@/components/welcome-banner";
 import { LocaleProvider } from "@/features/i18n/locale-provider";
 
-it("renders the welcome banner and its actions in English", () => {
+it("introduces Plura and links to discovery in the active language", () => {
   render(
     <LocaleProvider locale="en">
       <WelcomeBanner />
     </LocaleProvider>,
   );
 
-  expect(screen.getByRole("complementary", { name: "Welcome" })).toBeVisible();
-  expect(screen.getByText("Welcome to Plura!")).toBeVisible();
-  expect(screen.getByText(/A place to share and discover digital products/)).toBeVisible();
+  expect(
+    screen.getByRole("heading", {
+      level: 1,
+      name: "Digital products built in Angola and by the diaspora",
+    }),
+  ).toBeVisible();
   expect(screen.getByRole("link", { name: "Explore projects" })).toHaveAttribute(
     "href",
     "/en/projectos",
   );
-  expect(screen.getByRole("button", { name: "Dismiss the welcome banner" })).toBeVisible();
+  expect(screen.getByRole("link", { name: "Publish a project" })).toHaveAttribute(
+    "href",
+    "/projectos/meus",
+  );
 });

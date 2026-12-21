@@ -17,12 +17,12 @@ export async function voteContext(projectIds: string[]): Promise<VoteContext> {
     return { viewerId: viewer?.id ?? null, votes: new Map() };
   }
   const rows = await db().projectVote.findMany({
-    where: { userId: viewer.id, projectId: { in: projectIds } },
-    select: { projectId: true, value: true },
+    where: { userId: viewer.id, projectId: { in: projectIds }, value: 1, valid: true },
+    select: { projectId: true },
   });
   return {
     viewerId: viewer.id,
-    votes: new Map(rows.map((row) => [row.projectId, row.value > 0 ? 1 : -1])),
+    votes: new Map(rows.map((row) => [row.projectId, 1])),
   };
 }
 

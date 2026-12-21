@@ -184,7 +184,7 @@ export function exploreWhere(params: ExploreParams, now: Date) {
 
 export function exploreOrder(params: ExploreParams) {
   if (params.ordem === "apoiados") {
-    return [{ score: "desc" as const }, { publishedAt: "desc" as const }];
+    return [{ upvotes: "desc" as const }, { publishedAt: "desc" as const }];
   }
   if (params.ordem === "antigos") {
     return [{ publishedAt: "asc" as const }];

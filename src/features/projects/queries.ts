@@ -13,6 +13,7 @@ import {
   exploreWhere,
   PAGE_SIZE,
 } from "@/features/projects/search";
+import { isProfileVerified, profileVerification } from "@/lib/badges";
 import { db } from "@/lib/db";
 import { paginate, slicePage } from "@/lib/pagination";
 
@@ -94,7 +95,7 @@ export async function listForAssistants(take = 200) {
   await io();
   return db().project.findMany({
     where: { status: "published", slug: { not: null } },
-    orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
+    orderBy: [{ upvotes: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
     take,
     select: { slug: true, name: true, tagline: true, mainCategory: true },
   });
@@ -112,9 +113,7 @@ const cardSelect = {
   reviewNote: true,
   updatedAt: true,
   ownerId: true,
-  score: true,
   upvotes: true,
-  downvotes: true,
   commentCount: true,
 } as const;
 
@@ -231,22 +230,22 @@ export async function homeProjects() {
   const [top, recent] = await Promise.all([
     db().project.findMany({
       // Only projects people actually supported: a list of zeros ranks nothing.
-      where: { status: "published", score: { gt: 0 } },
+      where: { status: "published", upvotes: { gt: 0 } },
       select: rowSelect,
-      orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
+      orderBy: [{ upvotes: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       take: 5,
     }),
     db().project.findMany({
       where: { status: "published" },
       select: rowSelect,
-      orderBy: { publishedAt: "desc" },
-      take: 5,
+      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      take: 4,
     }),
   ]);
   return { top, recent };
 }
 
-/** The published projects someone voted for, most recent vote first. Votes against stay private. */
+/** The published projects someone supported, most recent support first. */
 export async function listSupportedProjects(userId: string, page: number) {
   const table = db().projectVote;
   const where = { userId, value: 1, valid: true, project: { status: "published" } };
@@ -270,7 +269,17 @@ export async function firstMembers(take: number) {
     where: { user: { profile: { isNot: null }, hiddenAt: null } },
     select: {
       memberNumber: true,
-      user: { select: { name: true, image: true, profile: { select: { username: true } } } },
+      user: {
+        select: {
+          name: true,
+          image: true,
+          profile: { select: { username: true } },
+          badges: {
+            where: { badgeKey: profileVerification.key },
+            select: { badgeKey: true },
+          },
+        },
+      },
     },
     orderBy: { memberNumber: "asc" },
     take,
@@ -283,6 +292,7 @@ export async function firstMembers(take: number) {
             name: row.user.name,
             image: row.user.image,
             username: row.user.profile.username,
+            verified: isProfileVerified(row.user.badges),
           },
         ]
       : [],

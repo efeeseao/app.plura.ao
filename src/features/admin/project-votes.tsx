@@ -35,8 +35,7 @@ export async function ProjectVotes({
       <Panel className="mb-5">
         <h2 className="font-heading text-lg font-semibold">{project.name}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
-          Saldo {project.score}: {project.upvotes} a favor, {project.downvotes} contra. Os votos
-          invalidados não entram nesta conta.
+          {project.upvotes} {project.upvotes === 1 ? "apoio válido" : "apoios válidos"}.
         </p>
         {quick > 0 && (
           <p className="mt-2 text-sm">
@@ -72,9 +71,6 @@ export async function ProjectVotes({
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="font-medium">{vote.user.name}</p>
                   <div className="flex flex-wrap gap-1.5">
-                    <Tag tone={vote.value > 0 ? "good" : "plain"}>
-                      {vote.value > 0 ? "A favor" : "Contra"}
-                    </Tag>
                     {vote.age.quick ? (
                       <Tag tone="bad">Votou minutos depois de criar a conta</Tag>
                     ) : (

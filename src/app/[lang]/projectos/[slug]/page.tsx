@@ -150,15 +150,15 @@ async function Project({ params, searchParams }: PageProps<"/[lang]/projectos/[s
               </h2>
               <p className="mt-1 text-sm text-pretty text-muted-foreground">
                 {isCreator
-                  ? t("Este projecto é seu: o saldo é dos votos das outras pessoas.")
-                  : t("Vote a favor ou contra. Pode mudar ou retirar o voto quando quiser.")}
+                  ? t("Veja quantas pessoas apoiam o seu projecto.")
+                  : t("Apoie o projecto. Pode retirar o apoio a qualquer momento.")}
               </p>
               <VoteControl
                 layout="bar"
                 className="mt-3 items-stretch"
                 projectId={project.id}
                 projectName={project.name}
-                score={project.score}
+                score={project.upvotes}
                 vote={context?.votes.get(project.id) ?? 0}
                 own={isCreator}
               />

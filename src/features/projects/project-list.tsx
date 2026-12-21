@@ -162,7 +162,7 @@ export async function ProjectList({
                     <VoteControl
                       projectId={project.id}
                       projectName={project.name}
-                      score={project.score}
+                      score={project.upvotes}
                       vote={votes.get(project.id) ?? 0}
                       own={project.ownerId === viewerId}
                     />

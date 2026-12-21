@@ -65,8 +65,8 @@ async function Projects({ searchParams }: Pick<PageProps<"/admin/projectos">, "s
                       )}
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      De {project.owner.name}. Saldo {project.score} ({project.upvotes} a favor,{" "}
-                      {project.downvotes} contra).
+                      De {project.owner.name}. {project.upvotes}{" "}
+                      {project.upvotes === 1 ? "apoio" : "apoios"}.
                     </p>
                   </div>
                   {project.status === "hidden" ? (

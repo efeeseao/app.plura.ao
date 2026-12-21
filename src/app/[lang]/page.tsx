@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 import { type ReactNode, Suspense } from "react";
 
 import { Avatar } from "@/components/avatar";
+import { VerifiedBadge } from "@/components/badge/verified-badge";
 import { JsonLd } from "@/components/json-ld";
 import { Link } from "@/components/link";
 import { SiteFooter } from "@/components/site-footer";
@@ -17,11 +18,13 @@ import { CommentCount } from "@/features/comments/comment-count";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
 import { FeaturedSection } from "@/features/featured/display";
+import { FeaturedMark } from "@/features/featured/mark";
 import { featuredAmong, runningFeatured } from "@/features/featured/queries";
 import { ensureFeaturesClosed } from "@/features/featured/store";
 import { getTranslations, publicLocale, translations } from "@/features/i18n/server";
 import { publicTraffic } from "@/features/metrics/queries";
 import { labelOf, requestOptions } from "@/features/projects/options";
+import { ProjectCard } from "@/features/projects/project-card";
 import { ProjectRow } from "@/features/projects/project-row";
 import {
   firstMembers,
@@ -42,10 +45,10 @@ import { VoteControl } from "@/features/votes/vote-control";
 import { categoryName } from "@/lib/categories";
 import { pageMeta, site } from "@/lib/seo";
 import { siteGraph } from "@/lib/structured-data";
+import { cn } from "@/lib/utils";
 
 function ProjectSection({
   title,
-  description,
   projects,
   ranked = false,
   context,
@@ -55,7 +58,6 @@ function ProjectSection({
   more,
 }: {
   title: string;
-  description?: string;
   projects: ProjectRowData[];
   /** Numbered: the order is the ranking by votes. */
   ranked?: boolean;
@@ -82,37 +84,62 @@ function ProjectSection({
           </Button>
         )}
       </div>
-      {description && <p className="mt-1 text-muted-foreground">{description}</p>}
-      <List className="mt-3 flex flex-col">
-        {projects.map((project, index) => (
-          <li key={project.id}>
-            <ProjectRow
-              project={project}
-              rating={ratings.get(project.id)}
-              rank={ranked ? index + 1 : undefined}
-              featured={featured.has(project.id)}
-              vote={
-                <>
-                  {project.ownerId !== context.viewerId && (
-                    <FavoriteButton
-                      projectId={project.id}
-                      projectName={project.name}
-                      saved={saved.has(project.id)}
-                    />
-                  )}
-                  <CommentCount slug={project.slug} count={project.commentCount} />
-                  <VoteControl
-                    projectId={project.id}
-                    projectName={project.name}
-                    score={project.score}
-                    vote={context.votes.get(project.id) ?? 0}
-                    own={project.ownerId === context.viewerId}
-                  />
-                </>
-              }
+      <List
+        className={cn(
+          "mt-4",
+          ranked
+            ? "divide-y rounded-2xl border bg-card px-4 sm:px-5"
+            : "grid gap-3 sm:grid-cols-2 sm:gap-4",
+        )}
+      >
+        {projects.map((project, index) => {
+          const vote = (
+            <VoteControl
+              projectId={project.id}
+              projectName={project.name}
+              score={project.upvotes}
+              vote={context.votes.get(project.id) ?? 0}
+              own={project.ownerId === context.viewerId}
             />
-          </li>
-        ))}
+          );
+          const rating = ratings.get(project.id);
+          const sponsored = featured.has(project.id);
+          return (
+            <li key={project.id} className="min-w-0">
+              {ranked ? (
+                <ProjectRow
+                  project={project}
+                  rating={rating}
+                  rank={index + 1}
+                  featured={sponsored}
+                  vote={vote}
+                />
+              ) : (
+                <ProjectCard
+                  project={project}
+                  href={project.slug ? `/projectos/${project.slug}` : undefined}
+                  rating={rating}
+                  aside={sponsored && <FeaturedMark />}
+                  vote={
+                    <>
+                      {project.ownerId !== context.viewerId && (
+                        <FavoriteButton
+                          projectId={project.id}
+                          projectName={project.name}
+                          saved={saved.has(project.id)}
+                          className="flex"
+                        />
+                      )}
+                      <CommentCount slug={project.slug} count={project.commentCount} />
+                      {vote}
+                    </>
+                  }
+                  layout="tile"
+                />
+              )}
+            </li>
+          );
+        })}
       </List>
     </section>
   );
@@ -126,7 +153,7 @@ async function Projects() {
   const [{ top, recent }, winners, { week, announcements }, featuredNow] = await Promise.all([
     homeProjects(),
     lastWinners(),
-    weekAnnouncements(10),
+    weekAnnouncements(3),
     runningFeatured({ take: 3 }),
   ]);
   if (top.length === 0 && recent.length === 0 && !winners) {
@@ -145,15 +172,37 @@ async function Projects() {
   const ids = [...top, ...recent].map((project) => project.id);
   const [context, saved, supports, featured, ratings] = await Promise.all([
     voteContext(ids),
-    savedAmong(ids),
+    savedAmong(recent.map(({ id }) => id)),
     supportContext(announcements.map((announcement) => announcement.id)),
     featuredAmong(ids),
     projectRatings(ids),
   ]);
   return (
     <>
+      {recent.length > 0 && (
+        <ProjectSection
+          title={t("Publicados recentemente")}
+          projects={recent}
+          context={context}
+          saved={saved}
+          featured={featured}
+          ratings={ratings}
+          more={{ href: "/projectos", label: t("Ver todos os projectos") }}
+        />
+      )}
+      <FeaturedSection items={featuredNow} />
       <section>
-        <h2 className="font-heading text-2xl font-bold tracking-tight">{t("Ranking da semana")}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-heading text-2xl font-bold tracking-tight">
+            {t("Ranking da semana")}
+          </h2>
+          <Button asChild variant="ghost" size="sm">
+            <Link href="/ranking">
+              {t("Ver ranking")}
+              <HugeiconsIcon icon={ArrowRight01Icon} />
+            </Link>
+          </Button>
+        </div>
         <p className="mt-1 text-muted-foreground">
           {t("Os anúncios de ")}
           {weekDates(week, locale)}
@@ -161,11 +210,11 @@ async function Projects() {
           {t(RANKING_TIME_ZONE_LABEL)}.
         </p>
         {announcements.length === 0 ? (
-          <p className="mt-3 rounded-xl border border-dashed px-5 py-8 text-center text-muted-foreground">
+          <p className="mt-3 rounded-xl border border-dashed px-4 py-4 text-sm text-muted-foreground">
             {t("Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.")}
           </p>
         ) : (
-          <ol className="mt-3 flex flex-col">
+          <ol className="mt-4 divide-y rounded-2xl border bg-card px-4 sm:px-5">
             {announcements.map((announcement, index) => (
               <li key={announcement.id}>
                 <AnnouncementRow announcement={announcement} context={supports} rank={index + 1} />
@@ -174,7 +223,6 @@ async function Projects() {
           </ol>
         )}
       </section>
-      <FeaturedSection items={featuredNow} />
       {winners && (
         <section>
           <h2 className="font-heading text-2xl font-bold tracking-tight">
@@ -199,7 +247,6 @@ async function Projects() {
       {top.length > 0 && (
         <ProjectSection
           title={t("Os mais apoiados de sempre")}
-          description={t("Os projectos com o maior saldo de votos desde que a Plura existe.")}
           projects={top}
           ranked
           context={context}
@@ -209,24 +256,13 @@ async function Projects() {
           more={{ href: exploreHref({ ordem: "apoiados" }), label: t("Ver todos por apoios") }}
         />
       )}
-      {recent.length > 0 && (
-        <ProjectSection
-          title={t("Publicados recentemente")}
-          projects={recent}
-          context={context}
-          saved={saved}
-          featured={featured}
-          ratings={ratings}
-          more={{ href: "/projectos", label: t("Ver todos os projectos") }}
-        />
-      )}
     </>
   );
 }
 
 function SideSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section>
+    <section className="rounded-2xl border bg-card p-4">
       <h2 className="font-heading text-lg font-bold tracking-tight">{title}</h2>
       {children}
     </section>
@@ -234,7 +270,7 @@ function SideSection({ title, children }: { title: string; children: ReactNode }
 }
 
 const sideLink =
-  "flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50";
+  "flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50";
 
 async function Sidebar() {
   const locale = await publicLocale();
@@ -274,10 +310,33 @@ async function Sidebar() {
 
   return (
     <>
+      {categories.length > 0 && (
+        <SideSection title={t("Categorias com mais projectos")}>
+          <ul className="-mx-2 mt-2">
+            {categories.map(([key, count]) => (
+              <li key={key}>
+                <Link href={`/projectos/categorias/${key}`} className={sideLink}>
+                  {t(categoryName(key) ?? key)}
+                  <span className="text-muted-foreground tabular-nums">
+                    {count}
+                    <span className="sr-only"> {count === 1 ? t("projecto") : t("projectos")}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="mt-2 text-sm">
+            <Link href="/projectos/categorias" className="font-medium underline underline-offset-4">
+              {t("Todas as categorias")}
+            </Link>
+          </p>
+        </SideSection>
+      )}
+
       <SideSection title={t("A Plura em números")}>
         <dl className="mt-3 grid grid-cols-2 gap-2">
           {stats.map((stat) => (
-            <div key={t(stat.label)} className="rounded-xl border bg-card px-3 py-2.5">
+            <div key={t(stat.label)} className="rounded-xl bg-muted/55 px-3 py-2.5">
               {/* The number is read first, as it is seen. */}
               <dd className="font-heading text-2xl font-extrabold tabular-nums">
                 {stat.value.toLocaleString(locale === "en" ? "en-GB" : "pt-PT")}
@@ -311,29 +370,6 @@ async function Sidebar() {
         </SideSection>
       )}
 
-      {categories.length > 0 && (
-        <SideSection title={t("Categorias com mais projectos")}>
-          <ul className="-mx-2 mt-2">
-            {categories.map(([key, count]) => (
-              <li key={key}>
-                <Link href={`/projectos/categorias/${key}`} className={sideLink}>
-                  {t(categoryName(key) ?? key)}
-                  <span className="text-muted-foreground tabular-nums">
-                    {count}
-                    <span className="sr-only"> {count === 1 ? t("projecto") : t("projectos")}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-2 text-sm">
-            <Link href="/projectos/categorias" className="font-medium underline underline-offset-4">
-              {t("Todas as categorias")}
-            </Link>
-          </p>
-        </SideSection>
-      )}
-
       {people.length > 0 && (
         <SideSection title={t("Primeiros membros")}>
           <ol className="-mx-2 mt-2">
@@ -342,7 +378,10 @@ async function Sidebar() {
                 <Link href={`/@${person.username}`} className={sideLink}>
                   <span className="flex min-w-0 items-center gap-2.5">
                     <Avatar name={person.name} image={person.image} className="size-8 text-sm" />
-                    <span className="truncate font-medium">{person.name}</span>
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-medium">{person.name}</span>
+                      {person.verified && <VerifiedBadge className="size-4" />}
+                    </span>
                   </span>
                   <span className="shrink-0 text-muted-foreground tabular-nums">
                     <span className="sr-only">{t("membro ")}</span>
@@ -355,18 +394,6 @@ async function Sidebar() {
           </ol>
         </SideSection>
       )}
-
-      <section className="rounded-2xl bg-navy p-5 text-ivory dark:ring-1 dark:ring-border">
-        <h2 className="font-heading text-lg font-bold">{t("Tem um projecto?")}</h2>
-        <p className="mt-1 text-sm leading-6 text-pretty text-ivory/80">
-          {t(
-            "Uma ideia, um protótipo ou um produto com clientes: todos têm lugar. Comece com o nome e uma frase.",
-          )}
-        </p>
-        <Button asChild className="mt-4 bg-lime text-navy hover:bg-lime/90">
-          <Link href="/projectos/meus">{t("Publicar projecto")}</Link>
-        </Button>
-      </section>
     </>
   );
 }
@@ -392,31 +419,31 @@ export default async function Home() {
     <div className="min-h-dvh">
       <JsonLd data={siteGraph()} />
       <SiteHeader />
-      <div className="mx-auto grid max-w-6xl gap-x-12 gap-y-10 px-4 py-8 sm:px-6 lg:grid-cols-[minmax(0,1fr)_19rem]">
-        {/* A screen of height from the start, so the column and the footer below do not jump when the lists arrive. */}
-        <main className="flex min-h-dvh min-w-0 flex-col gap-10">
-          <h1 className="sr-only">{t("Plura: ideias que conectam")}</h1>
-          <WelcomeBanner />
-          <Suspense fallback={null}>
-            <CarouselSlot />
-          </Suspense>
-          <Suspense
-            fallback={
-              <Loading className="flex flex-col gap-8">
-                <HeadingSkeleton />
-                <RowsSkeleton rows={5} />
-              </Loading>
-            }
-          >
-            <Projects />
-          </Suspense>
-        </main>
-        <aside aria-label={t("Sobre a comunidade")} className="flex flex-col gap-8">
-          <Suspense fallback={<div aria-hidden="true" className={`h-96 ${pulse}`} />}>
-            <Sidebar />
-          </Suspense>
-        </aside>
-      </div>
+      <main className="mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-8">
+        <WelcomeBanner />
+        <div className="mt-8 grid items-start gap-8 lg:grid-cols-[minmax(0,1fr)_17rem]">
+          <div className="flex min-w-0 flex-col gap-8">
+            <Suspense
+              fallback={
+                <Loading className="flex min-h-[32rem] flex-col gap-5">
+                  <HeadingSkeleton />
+                  <RowsSkeleton rows={5} />
+                </Loading>
+              }
+            >
+              <Projects />
+            </Suspense>
+            <Suspense fallback={null}>
+              <CarouselSlot />
+            </Suspense>
+          </div>
+          <aside aria-label={t("Sobre a comunidade")} className="flex min-w-0 flex-col gap-4">
+            <Suspense fallback={<div aria-hidden="true" className={`h-96 ${pulse}`} />}>
+              <Sidebar />
+            </Suspense>
+          </aside>
+        </div>
+      </main>
       <SiteFooter />
     </div>
   );

@@ -41,7 +41,7 @@ const questions = [
   {
     question: "Como funcionam os votos?",
     answer:
-      "Quem tem conta pode votar a favor ou contra cada projecto, e pode mudar ou retirar o voto quando quiser. O saldo de um projecto é a diferença entre os votos a favor e os votos contra. Quem cria um projecto não vota nele.",
+      "Quem tem conta pode apoiar um projecto e retirar o apoio a qualquer momento. Cada conta pode dar um apoio por projecto. Quem cria um projecto não vota nele.",
   },
   {
     question: "Como funciona o ranking semanal?",

@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { cookies } from "next/headers";
 
 import { limitReached } from "@/features/auth/limiter";
@@ -19,7 +20,7 @@ export type CastVoteResult =
   /** The person has to sign in, or finish signing up, before the vote counts. */
   | { ok: false; goTo: string };
 
-/** Votes for or against a project, or takes the vote back (value 0). */
+/** Adds support to a project, or takes it back (value 0). */
 export async function castVote(input: unknown): Promise<CastVoteResult> {
   const parsed = voteSchema.safeParse(input);
   if (!parsed.success) {
@@ -47,7 +48,11 @@ export async function castVote(input: unknown): Promise<CastVoteResult> {
     return { ok: false, error: limited };
   }
   try {
-    return await applyVote(user.id, projectId, value);
+    const result = await applyVote(user.id, projectId, value);
+    if (result.ok) {
+      refresh();
+    }
+    return result;
   } catch (error) {
     console.error("Could not record the vote", error);
     return { ok: false, error: "Não foi possível registar o voto. Tente outra vez." };

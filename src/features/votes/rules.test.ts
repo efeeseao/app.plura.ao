@@ -12,30 +12,21 @@ import {
 } from "@/features/votes/rules";
 
 describe("nextVote", () => {
-  it("gives the vote clicked, and takes it back when clicked again", () => {
-    expect(nextVote(0, 1)).toBe(1);
-    expect(nextVote(0, -1)).toBe(-1);
-    expect(nextVote(1, 1)).toBe(0);
-    expect(nextVote(-1, -1)).toBe(0);
-  });
-
-  it("changes sides when the other arrow is clicked", () => {
-    expect(nextVote(1, -1)).toBe(-1);
-    expect(nextVote(-1, 1)).toBe(1);
+  it("adds support and withdraws it when selected again", () => {
+    expect(nextVote(0)).toBe(1);
+    expect(nextVote(1)).toBe(0);
   });
 });
 
 describe("scoreAfter", () => {
-  it("moves the balance by one vote, or two when changing sides", () => {
+  it("moves the support total by one", () => {
     expect(scoreAfter(5, 0, 1)).toBe(6);
     expect(scoreAfter(5, 1, 0)).toBe(4);
-    expect(scoreAfter(5, 1, -1)).toBe(3);
-    expect(scoreAfter(0, 0, -1)).toBe(-1);
   });
 });
 
 describe("tally", () => {
-  it("counts each side and leaves invalid votes out", () => {
+  it("counts supports and ignores invalid votes and legacy downvotes", () => {
     expect(
       tally([
         { value: 1, valid: true },
@@ -44,7 +35,7 @@ describe("tally", () => {
         { value: 1, valid: false },
         { value: -1, valid: false },
       ]),
-    ).toEqual({ upvotes: 2, downvotes: 1, score: 1 });
+    ).toEqual({ upvotes: 2, downvotes: 0, score: 2 });
   });
 
   it("is zero for no votes", () => {
@@ -72,9 +63,10 @@ describe("voteRefusal", () => {
 });
 
 describe("voteSchema", () => {
-  it("accepts only 1, -1 and 0", () => {
+  it("accepts only 1 and 0", () => {
     expect(voteSchema.safeParse({ projectId: "p", value: 1 }).success).toBe(true);
     expect(voteSchema.safeParse({ projectId: "p", value: 0 }).success).toBe(true);
+    expect(voteSchema.safeParse({ projectId: "p", value: -1 }).success).toBe(false);
     expect(voteSchema.safeParse({ projectId: "p", value: 5 }).success).toBe(false);
     expect(voteSchema.safeParse({ projectId: "p", value: "1" }).success).toBe(false);
     expect(voteSchema.safeParse({ projectId: "", value: 1 }).success).toBe(false);
@@ -84,10 +76,9 @@ describe("voteSchema", () => {
 describe("pending vote", () => {
   it("is read back as it was written", () => {
     expect(parsePending(formatPending("abc123", 1))).toEqual({ projectId: "abc123", value: 1 });
-    expect(parsePending(formatPending("abc123", -1))).toEqual({ projectId: "abc123", value: -1 });
   });
 
-  it.each([undefined, "", "abc", "abc:", "abc:9", "abc:0", ":1", `${"a".repeat(60)}:1`])(
+  it.each([undefined, "", "abc", "abc:", "abc:9", "abc:-1", "abc:0", ":1", `${"a".repeat(60)}:1`])(
     "ignores %j",
     (raw) => {
       expect(parsePending(raw)).toBeNull();
@@ -96,9 +87,8 @@ describe("pending vote", () => {
 });
 
 describe("formatScore", () => {
-  it("keeps small balances whole and shortens large ones", () => {
+  it("keeps small counts whole and shortens large ones", () => {
     expect(formatScore(0)).toBe("0");
-    expect(formatScore(-7)).toBe("-7");
     expect(formatScore(999)).toBe("999");
     expect(formatScore(1200)).toMatch(/^1,2\smil$/);
   });

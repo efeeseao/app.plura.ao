@@ -19,7 +19,7 @@ export async function GET() {
     "",
     `> ${site.description}`,
     "",
-    'Publicar um projecto é gratuito. Os projectos são revistos pela equipa antes de ficarem públicos. A comunidade vota a favor ou contra cada projecto. O ranking semanal ordena os projectos que anunciaram nessa semana pelos apoios que receberam. Os espaços marcados como "Em destaque" ou "Patrocinado" são pagos e não contam para o ranking. O site está em português de Angola.',
+    'Publicar um projecto é gratuito. Os projectos são revistos pela equipa antes de ficarem públicos. A comunidade pode apoiar os projectos publicados. O ranking semanal ordena os projectos que anunciaram nessa semana pelos apoios que receberam. Os espaços marcados como "Em destaque" ou "Patrocinado" são pagos e não contam para o ranking. O site está em português de Angola.',
     "",
     "## Páginas principais",
     "",

@@ -125,26 +125,20 @@ projects in review are never listed.
 
 ## Supporting projects
 
-Anyone signed in can vote for or against a published project, once, and can
-change or take back the vote. The balance (votes for minus votes against) is
-public and shown between the two arrows.
+Anyone signed in can support a published project once and withdraw that
+support. Only valid supports count towards the public total or the
+"Mais apoiados" order.
 
-- Each vote is a row in `project_vote`. A project's `upvotes`, `downvotes`
-  and `score` are recounted from those rows, in the same transaction, every
-  time a vote changes (`src/features/votes/store.ts`). They are never adjusted
-  on their own.
-- The rules are checked on the server: only published projects, never the
-  owner or a credited creator, and a limit on how fast one person can vote.
-- A vote can be marked `valid = false` in the database to leave it out of the
-  totals without deleting it. There is no screen for that yet.
-- Clicking a vote without a session leads to signing in. The click is kept in
-  a short-lived cookie and recorded when the person comes back
-  (`/api/votos/pendente`).
-- The home page ranks the projects of the last seven days by balance. Explore
-  and the category pages can order by "Mais apoiados".
-- A project's page lists who supports it. A profile lists the projects its
-  person supports. Votes against are never attributed to anyone in public.
-- The owner sees votes for and against in "Os meus projectos".
+- Each support is stored in `project_vote`. The project's support total is
+  recounted in the same transaction whenever a support changes.
+- The rules are checked on the server. The project must be published, its owner
+  and credited creators cannot support it, and the action is rate limited.
+- Administrators can invalidate or restore supports. The previous negative
+  votes are retained as legacy records and do not count.
+- Clicking support without a session leads to signing in. The pending action
+  is recorded after sign-in or onboarding (`/api/votos/pendente`).
+- A project's page lists its supporters. A profile lists the projects its
+  member supports. The owner sees the total in "Os meus projectos".
 
 ## Comments
 
@@ -371,6 +365,29 @@ from `.env` once the account exists.
 Put the password in double quotes: without them, everything after a `#` is
 read as a comment. A team account skips the welcome steps and lands in
 `/admin` when it signs in.
+
+### Demonstration data
+
+After applying the migrations, add the demo data to the database configured
+in `DATABASE_URL`:
+
+```bash
+pnpm db:seed:demo
+```
+
+The seed adds fictional members and verified profiles, published projects and
+moderation drafts, announcements, a closed ranking, achievements, project
+votes and ratings, private feedback, comments, favourites, featured periods,
+sponsors, traffic and launch records. It inserts all fixtures in one
+transaction. On an existing demo installation the command adds missing
+carousel examples and preserves the other records. The seed sends no email
+and does not change the site's launch or maintenance settings.
+
+To sign in as the demo project owner, set a unique
+`PLURA_DEMO_PASSWORD` (at least 12 characters) before the first run. The
+account is `demo-plura-ana@example.test`. Without the variable, the seed adds
+the members as fictional profiles without login credentials. The administrator
+seed remains available separately.
 
 - **Review queue**: oldest first. The team opens the page as the public
   will see it, then approves, asks for changes or rejects. Sending a

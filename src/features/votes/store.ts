@@ -8,7 +8,7 @@ export type VoteResult =
   { ok: true; score: number; vote: VoteState } | { ok: false; error: string };
 
 /**
- * Records, changes or withdraws one person's vote, then recounts the
+ * Records or withdraws one person's support, then recounts the
  * project's totals from the votes themselves, in one transaction. The rules
  * are checked here, on the server, whatever the page showed.
  */
@@ -37,14 +37,18 @@ export async function applyVote(
 
     const key = { projectId_userId: { projectId, userId } };
     if (value === 0) {
-      await tx.projectVote.deleteMany({ where: { projectId, userId } });
+      await tx.projectVote.deleteMany({ where: { projectId, userId, value: 1, valid: true } });
     } else {
-      await tx.projectVote.upsert({
+      const support = await tx.projectVote.upsert({
         where: key,
         create: { projectId, userId, value },
         // A vote the team invalidated stays invalid when its author changes it.
         update: { value },
+        select: { valid: true },
       });
+      if (!support.valid) {
+        return { ok: false, error: "Este apoio foi invalidado pela equipa." };
+      }
     }
     const totals = await recount(tx, projectId);
     if (value === 1) {

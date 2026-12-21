@@ -1,20 +1,16 @@
 "use client";
 
-import { ArrowDown01Icon, ArrowUp01Icon } from "@hugeicons/core-free-icons";
+import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { formatLocale } from "@/features/i18n/locale";
+import { useLocale } from "@/features/i18n/locale-provider";
 import { useTranslations } from "@/features/i18n/use-translations";
 import { castVote } from "@/features/votes/actions";
-import {
-  formatScore,
-  nextVote,
-  scoreAfter,
-  type VoteState,
-  type VoteValue,
-} from "@/features/votes/score";
+import { formatScore, nextVote, scoreAfter, type VoteState } from "@/features/votes/score";
 import { cn } from "@/lib/utils";
 
 interface VoteControlProps {
@@ -22,7 +18,7 @@ interface VoteControlProps {
   projectName: string;
   score: number;
   vote: VoteState;
-  /** The viewer's own project: the balance shows, the arrows do not work. */
+  /** The viewer's own project: show its support count. */
   own?: boolean;
   /** `box` stands beside a project in a list; `bar` is the wide one on a project's page. */
   layout?: "box" | "bar";
@@ -30,7 +26,7 @@ interface VoteControlProps {
 }
 
 /**
- * The two arrows and the balance between them. The page changes at once and
+ * The support action and its total. The page changes at once and
  * the server confirms: if it refuses, the numbers go back and it says why.
  */
 export function VoteControl({
@@ -43,6 +39,7 @@ export function VoteControl({
   className,
 }: VoteControlProps) {
   const t = useTranslations();
+  const locale = useLocale();
 
   const router = useRouter();
   const [state, setState] = useState({ score, vote });
@@ -55,9 +52,9 @@ export function VoteControl({
   }
   const [pending, startTransition] = useTransition();
 
-  const click = (clicked: VoteValue) => {
+  const click = () => {
     const before = state;
-    const next = nextVote(before.vote, clicked);
+    const next = nextVote(before.vote);
     setState({ vote: next, score: scoreAfter(before.score, before.vote, next) });
     startTransition(async () => {
       const result = await castVote({ projectId, value: next });
@@ -74,64 +71,36 @@ export function VoteControl({
   };
 
   const bar = layout === "bar";
-  const arrow = (value: VoteValue) => {
-    const up = value === 1;
-    const active = state.vote === value;
-    return (
-      <button
-        type="button"
-        disabled={own || pending}
-        aria-pressed={active}
-        aria-label={up ? t`Votar a favor de ${projectName}` : t`Votar contra ${projectName}`}
-        title={
-          own ? t("Não pode votar num projecto seu") : up ? t("Votar a favor") : t("Votar contra")
-        }
-        onClick={() => {
-          click(value);
-        }}
-        className={cn(
-          "flex items-center justify-center rounded-lg transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-not-allowed",
-          bar ? "size-11" : "h-7 w-11",
-          own && "opacity-40",
-          active
-            ? up
-              ? "bg-lime text-navy"
-              : "bg-coral text-navy"
-            : "text-muted-foreground enabled:hover:bg-muted enabled:hover:text-foreground",
-        )}
-      >
-        <HugeiconsIcon
-          icon={up ? ArrowUp01Icon : ArrowDown01Icon}
-          strokeWidth={2.5}
-          className={bar ? "size-6" : "size-5"}
-          aria-hidden="true"
-        />
-      </button>
-    );
-  };
+  const active = state.vote === 1;
+  const action = active ? t("Retirar apoio") : t("Apoiar");
+  const count = state.score === 1 ? t("1 apoio") : t`${state.score} apoios`;
 
   return (
-    <div className={cn("relative z-10 flex flex-col items-center gap-1", className)}>
-      <div
-        role="group"
-        aria-label={t`Votos em ${projectName}`}
-        className={cn(
-          "flex items-center rounded-xl border bg-background p-0.5",
-          bar ? "w-full justify-between gap-2 p-1" : "flex-col",
-        )}
-      >
-        {arrow(1)}
-        <span
-          className={cn(
-            "font-heading font-extrabold tabular-nums",
-            bar ? "text-2xl" : "min-w-11 px-1 text-center text-sm leading-5",
-          )}
-        >
-          <span className="sr-only">{t("Saldo de votos: ")}</span>
-          {formatScore(state.score)}
-        </span>
-        {arrow(-1)}
-      </div>
-    </div>
+    <button
+      type="button"
+      disabled={own || pending}
+      aria-pressed={active}
+      aria-label={
+        own
+          ? t`${projectName}: ${count}`
+          : active
+            ? t`Retirar apoio a ${projectName}: ${count}`
+            : t`Apoiar ${projectName}: ${count}`
+      }
+      title={own ? t("Não pode votar num projecto seu") : action}
+      onClick={click}
+      className={cn(
+        "relative z-10 inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default",
+        bar && "w-full justify-between px-3 py-2",
+        active ? "border-lime bg-lime text-navy" : "bg-background enabled:hover:bg-muted",
+        className,
+      )}
+    >
+      <span className="inline-flex items-center gap-1.5">
+        <HugeiconsIcon icon={ArrowUp01Icon} className="size-4" strokeWidth={2.5} aria-hidden />
+        {bar && (own ? t("Apoios") : action)}
+      </span>
+      <span className="tabular-nums">{formatScore(state.score, formatLocale(locale))}</span>
+    </button>
   );
 }
