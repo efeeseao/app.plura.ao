@@ -2,6 +2,7 @@ import "server-only";
 
 import { io } from "next/cache";
 
+import type { AnnouncementKind } from "@/features/announcements/rules";
 import { weekOf } from "@/features/ranking/week";
 import { db } from "@/lib/db";
 import { paginate } from "@/lib/pagination";
@@ -64,7 +65,10 @@ export async function weekAnnouncementPage(page: number) {
   return { week, ranking };
 }
 
-async function announcementPage(page: number, where: { projectId?: string }) {
+async function announcementPage(
+  page: number,
+  where: { projectId?: string; kind?: AnnouncementKind },
+) {
   const table = db().announcement;
   const publicWhere = { ...isPublic, ...where };
   return paginate(
@@ -81,9 +85,9 @@ async function announcementPage(page: number, where: { projectId?: string }) {
 }
 
 /** The newest announcements of every project. */
-export async function recentAnnouncements(page: number) {
+export async function recentAnnouncements(page: number, kind?: AnnouncementKind) {
   await io();
-  return announcementPage(page, {});
+  return announcementPage(page, kind ? { kind } : {});
 }
 
 export function announcementsOf(projectId: string, page: number) {

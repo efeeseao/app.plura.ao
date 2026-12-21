@@ -5,6 +5,10 @@ export const english: Readonly<Record<string, string>> = {
   "O que os projectos têm de novo, do mais recente para o mais antigo.":
     "What’s new from projects, with the latest first.",
   "Ainda não há anúncios.": "There are no announcements yet.",
+  "Anúncios recentes": "Recent announcements",
+  "Tipos de anúncio": "Announcement types",
+  "Ainda não há anúncios deste tipo.": "There are no announcements of this type yet.",
+  "Ver todos os anúncios": "See all announcements",
   "O que é um anúncio": "What is an announcement?",
   "Publicar um projecto dá-lhe uma página permanente. Anunciar é à parte: é dizer à comunidade que há algo de novo, e é o que põe o projecto no ranking da semana.":
     "Publishing gives a project a permanent page. An announcement tells the community what’s new and enters the project in the weekly ranking.",
