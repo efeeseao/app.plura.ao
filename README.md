@@ -379,9 +379,9 @@ The seed adds fictional members and verified profiles, published projects and
 moderation drafts, announcements, a closed ranking, achievements, project
 votes and ratings, private feedback, comments, favourites, featured periods,
 sponsors, traffic and launch records. It inserts all fixtures in one
-transaction. Running it again preserves changes made through the app.
-The seed sends no email and does not change the site's launch or
-maintenance settings.
+transaction. On an existing demo installation the command adds missing
+carousel examples and preserves the other records. The seed sends no email
+and does not change the site's launch or maintenance settings.
 
 To sign in as the demo project owner, set a unique
 `PLURA_DEMO_PASSWORD` (at least 12 characters) before the first run. The

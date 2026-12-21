@@ -4,6 +4,7 @@ import pg from "pg";
 
 import {
   availableArchive,
+  demoCarouselSlides,
   demoContent,
   demoEmail,
   demoId,
@@ -32,8 +33,17 @@ try {
   await db.query("select pg_advisory_xact_lock(hashtext($1)::bigint)", [seedKey]);
   const seeded = await db.query("select value from setting where key = $1", [seedKey]);
   if (seeded.rowCount) {
+    const slides = demoCarouselSlides(new Date());
+    const { rows } = await db.query("select id from promotion where id = any($1::text[])", [
+      slides.map(({ id }) => id),
+    ]);
+    const existingIds = new Set(rows.map(({ id }) => id));
+    const missing = slides.filter(({ id }) => !existingIds.has(id));
+    await insert("promotion", missing);
     await db.query("commit");
-    console.log("Plura demo data is already installed. Existing records were left as they are.");
+    console.log(
+      `Plura demo data is already installed. Added ${missing.length} missing carousel slides.`,
+    );
   } else {
     const [{ now, first_announcement, latest_closed }] = (
       await db.query(`

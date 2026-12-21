@@ -302,6 +302,38 @@ function projectRows(demo, now, archive) {
   });
 }
 
+export function demoCarouselSlides(now) {
+  const timestamp = now.toISOString();
+  return [
+    {
+      key: "mapa",
+      title: "Descubra projectos no mapa",
+      text: "Explore projectos por província e descubra o que a diáspora está a criar.",
+      cta: "Explorar o mapa",
+      url: "/mapa",
+      imageUrl: "/brand/plura-app-icon.svg",
+    },
+    {
+      key: "ranking",
+      title: "Acompanhe o ranking da semana",
+      text: "Veja os anúncios com mais apoios e conheça os resultados das semanas anteriores.",
+      cta: "Ver ranking",
+      url: "/ranking",
+      imageUrl: "/brand/plura-symbol.svg",
+    },
+  ].map(({ key, ...slide }, index) => ({
+    ...slide,
+    id: demoId("promotion", "carousel", key),
+    slot: "carousel",
+    sponsored: false,
+    advertiser: "",
+    position: index + 1,
+    startsAt: timestamp,
+    endsAt: null,
+    ...at(timestamp),
+  }));
+}
+
 export function demoContent(demo, now, archive, staff) {
   const projects = projectRows(demo, now, archive);
   const published = projects.filter(({ status }) => status === "published");
@@ -487,6 +519,7 @@ export function demoContent(demo, now, archive, staff) {
     imageUrl: index === 0 ? null : bannerUrl,
     startsAt: recent,
     endsAt: daysAfter(now, 14),
+    position: 0,
     ...at(recent),
   }));
   const sponsors = [null, "education", "agriculture"].map((category, index) => ({
@@ -582,7 +615,7 @@ export function demoContent(demo, now, archive, staff) {
       feature(fifth, "rejected", "rejected", null, 14, now),
       feature(sixth, "cancelled", "cancelled", null, 7, now),
     ],
-    promotion: promotions,
+    promotion: [...promotions, ...demoCarouselSlides(now)],
     sponsor: sponsors,
     ...metrics,
     waitlist_entry: Array.from({ length: 14 }, (_, index) => ({
