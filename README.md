@@ -366,6 +366,29 @@ Put the password in double quotes: without them, everything after a `#` is
 read as a comment. A team account skips the welcome steps and lands in
 `/admin` when it signs in.
 
+### Demonstration data
+
+After applying the migrations, add the demo data to the database configured
+in `DATABASE_URL`:
+
+```bash
+pnpm db:seed:demo
+```
+
+The seed adds fictional members and verified profiles, published projects and
+moderation drafts, announcements, a closed ranking, achievements, project
+votes and ratings, private feedback, comments, favourites, featured periods,
+sponsors, traffic and launch records. It inserts all fixtures in one
+transaction. Running it again preserves changes made through the app.
+The seed sends no email and does not change the site's launch or
+maintenance settings.
+
+To sign in as the demo project owner, set a unique
+`PLURA_DEMO_PASSWORD` (at least 12 characters) before the first run. The
+account is `demo-plura-ana@example.test`. Without the variable, the seed adds
+the members as fictional profiles without login credentials. The administrator
+seed remains available separately.
+
 - **Review queue**: oldest first. The team opens the page as the public
   will see it, then approves, asks for changes or rejects. Sending a
   project back always takes a written reason.

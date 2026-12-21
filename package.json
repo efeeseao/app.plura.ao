@@ -23,6 +23,7 @@
     "db:studio": "prisma studio",
     "audit": "pnpm audit",
     "db:seed": "node --env-file=.env prisma/seed.mjs",
+    "db:seed:demo": "node --env-file=.env prisma/seed-demo.mjs",
     "preflight": "node --env-file-if-exists=.env scripts/preflight.mjs",
     "vercel-build": "node scripts/vercel-build.mjs"
   },
