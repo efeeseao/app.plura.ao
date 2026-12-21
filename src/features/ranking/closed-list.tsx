@@ -1,16 +1,10 @@
 import { Link } from "@/components/link";
 import { ProjectLogo } from "@/components/project-logo";
 import { kindLabel } from "@/features/announcements/rules";
+import { formatLocale } from "@/features/i18n/locale";
 import { publicLocale, translations } from "@/features/i18n/server";
 import type { ClosedEntry } from "@/features/ranking/queries";
-import { placeLabel } from "@/features/ranking/rules";
-import { cn } from "@/lib/utils";
-
-const medals: Record<number, string> = {
-  1: "bg-amber-400/30",
-  2: "bg-slate-400/25",
-  3: "bg-orange-400/25",
-};
+import { RankBadge } from "@/features/ranking/rank-badge";
 
 /** A closed week as it ended: places, names, and the supports each announcement had at the close. */
 export async function ClosedList({ entries }: { entries: ClosedEntry[] }) {
@@ -20,17 +14,15 @@ export async function ClosedList({ entries }: { entries: ClosedEntry[] }) {
   return (
     <ol className="divide-y overflow-hidden rounded-xl border bg-card">
       {entries.map((entry) => (
-        <li key={entry.rank} className="flex items-center gap-3 px-4 py-3 sm:gap-4">
-          <span
-            className={cn(
-              "flex size-9 shrink-0 items-center justify-center rounded-full text-sm font-bold tabular-nums",
-              medals[entry.rank] ?? "bg-muted",
-            )}
-          >
-            <span className="sr-only">{t("Lugar ")}</span>
-            {placeLabel(entry.rank, locale)}
-          </span>
-          <ProjectLogo name={entry.name} logoUrl={entry.logoUrl} className="size-11 text-xl" />
+        <li key={entry.rank} className="flex items-center gap-2.5 px-3 py-3 sm:gap-4 sm:px-4">
+          <div className="flex shrink-0 items-center gap-2">
+            <RankBadge rank={entry.rank} locale={locale} />
+            <ProjectLogo
+              name={entry.name}
+              logoUrl={entry.logoUrl}
+              className="size-9 rounded-xl text-lg sm:size-11"
+            />
+          </div>
           <div className="min-w-0 flex-1">
             <h3 className="font-heading font-semibold break-words">
               {entry.href ? (
@@ -59,8 +51,10 @@ export async function ClosedList({ entries }: { entries: ClosedEntry[] }) {
               </p>
             )}
           </div>
-          <p className="shrink-0 text-right">
-            <span className="block font-heading text-lg font-bold tabular-nums">{entry.score}</span>
+          <p className="min-w-12 shrink-0 rounded-lg bg-muted/60 px-2 py-1 text-center">
+            <span className="block font-heading text-lg font-bold tabular-nums">
+              {entry.score.toLocaleString(formatLocale(locale))}
+            </span>
             <span className="block text-xs text-muted-foreground">
               {t(entry.score === 1 ? "apoio" : "apoios")}
             </span>

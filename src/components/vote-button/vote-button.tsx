@@ -10,24 +10,48 @@ import { useRef } from "react";
 import { RollingNumber } from "@/components/rolling-number/rolling-number";
 import { SparkBurst, type SparkBurstHandle } from "@/components/spark-burst/spark-burst";
 import { Button } from "@/components/ui/button";
+import { formatLocale } from "@/features/i18n/locale";
+import { useLocale } from "@/features/i18n/locale-provider";
+import { useTranslations } from "@/features/i18n/use-translations";
+import { formatScore } from "@/features/votes/score";
 import { useToggleAnimation } from "@/hooks/use-toggle-animation";
 import { PRESS_KEYFRAMES, replay } from "@/lib/motion";
 import { cn } from "@/lib/utils";
 
 interface VoteButtonProps {
-  /** The project's name, for the accessible label. */
+  /** Project name or announcement title, for the accessible label. */
   title: string;
   count: number;
   active: boolean;
-  disabled?: boolean;
+  pending?: boolean;
+  unavailable?: string;
+  wide?: boolean;
+  className?: string;
   onClick: () => void;
 }
 
 /**
- * The "apoiar" button: an arrow over the count. Supporting makes the arrow
+ * The "apoiar" button: an arrow and a count. Supporting makes the arrow
  * jump, throws sparks and rolls the number up; the button turns Lime.
  */
-export function VoteButton({ title, count, active, disabled, onClick }: VoteButtonProps) {
+export function VoteButton({
+  title,
+  count,
+  active,
+  pending,
+  unavailable,
+  wide = false,
+  className,
+  onClick,
+}: VoteButtonProps) {
+  const t = useTranslations();
+  const locale = formatLocale(useLocale());
+  const action = t(active ? "Retirar apoio" : "Apoiar");
+  const formattedCount = count.toLocaleString(locale);
+  const label = count === 1 ? t("1 apoio") : t`${formattedCount} apoios`;
+  const pressedLabel = active
+    ? t`Retirar apoio a ${title}: ${label}`
+    : t`Apoiar ${title}: ${label}`;
   const iconRef = useRef<SVGSVGElement>(null);
   const sparks = useRef<SparkBurstHandle>(null);
   const arm = useToggleAnimation(active, {
@@ -56,32 +80,45 @@ export function VoteButton({ title, count, active, disabled, onClick }: VoteButt
     <Button
       type="button"
       variant="outline"
+      size="lg"
       className={cn(
-        "relative size-[52px] flex-col gap-0 overflow-visible p-0 text-xs disabled:opacity-100",
-        active && "border-lime bg-lime text-navy hover:bg-lime/85 hover:text-navy",
+        "relative z-10 min-w-12 overflow-visible font-semibold text-foreground",
+        wide && "h-10 w-full justify-between px-3",
+        active &&
+          "border-lime bg-lime text-navy hover:bg-lime/85 hover:text-navy dark:border-lime dark:bg-lime dark:hover:bg-lime/85",
+        unavailable && "disabled:opacity-80",
+        className,
       )}
-      aria-label={`${active ? "Retirar apoio a" : "Apoiar"} ${title}: ${count} apoios`}
-      aria-pressed={active}
-      disabled={disabled}
+      aria-label={unavailable ? t`${title}: ${label}` : pressedLabel}
+      aria-pressed={unavailable ? undefined : active}
+      title={unavailable ?? action}
+      aria-description={unavailable}
+      disabled={unavailable !== undefined || pending === true}
+      aria-busy={pending}
       onClick={() => {
         arm();
         onClick();
       }}
     >
-      <svg
-        ref={iconRef}
-        viewBox="0 0 24 24"
-        fill={active ? "currentColor" : "none"}
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-        aria-hidden="true"
-        className="size-5"
-      >
-        <path d="M9 19v-7H5l7-8 7 8h-4v7Z" />
-      </svg>
+      <span className="inline-flex items-center gap-1.5" aria-hidden="true">
+        <svg
+          ref={iconRef}
+          viewBox="0 0 24 24"
+          fill={active ? "currentColor" : "none"}
+          stroke="currentColor"
+          strokeWidth="1.8"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className="size-4"
+        >
+          <path d="M9 19v-7H5l7-8 7 8h-4v7Z" />
+        </svg>
+        {wide && (unavailable ? t("Apoios") : action)}
+      </span>
       <SparkBurst ref={sparks} delay={150} className="top-[40%] text-navy" />
-      <RollingNumber value={count} className="h-4 leading-4 tabular-nums" />
+      <span aria-hidden="true" className="inline-flex items-center tabular-nums">
+        {count < 1000 ? <RollingNumber value={count} /> : formatScore(count, locale)}
+      </span>
     </Button>
   );
 }

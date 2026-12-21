@@ -1,17 +1,13 @@
 "use client";
 
-import { ArrowUp01Icon } from "@hugeicons/core-free-icons";
-import { HugeiconsIcon } from "@hugeicons/react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
-import { formatLocale } from "@/features/i18n/locale";
-import { useLocale } from "@/features/i18n/locale-provider";
+import { VoteButton } from "@/components/vote-button/vote-button";
 import { useTranslations } from "@/features/i18n/use-translations";
 import { castVote } from "@/features/votes/actions";
-import { formatScore, nextVote, scoreAfter, type VoteState } from "@/features/votes/score";
-import { cn } from "@/lib/utils";
+import { nextVote, scoreAfter, type VoteState } from "@/features/votes/score";
 
 interface VoteControlProps {
   projectId: string;
@@ -39,7 +35,6 @@ export function VoteControl({
   className,
 }: VoteControlProps) {
   const t = useTranslations();
-  const locale = useLocale();
 
   const router = useRouter();
   const [state, setState] = useState({ score, vote });
@@ -70,37 +65,16 @@ export function VoteControl({
     });
   };
 
-  const bar = layout === "bar";
-  const active = state.vote === 1;
-  const action = active ? t("Retirar apoio") : t("Apoiar");
-  const count = state.score === 1 ? t("1 apoio") : t`${state.score} apoios`;
-
   return (
-    <button
-      type="button"
-      disabled={own || pending}
-      aria-pressed={active}
-      aria-label={
-        own
-          ? t`${projectName}: ${count}`
-          : active
-            ? t`Retirar apoio a ${projectName}: ${count}`
-            : t`Apoiar ${projectName}: ${count}`
-      }
-      title={own ? t("Não pode votar num projecto seu") : action}
+    <VoteButton
+      title={projectName}
+      count={state.score}
+      active={state.vote === 1}
+      unavailable={own ? t("Não pode votar num projecto seu") : undefined}
+      wide={layout === "bar"}
+      pending={pending}
+      className={className}
       onClick={click}
-      className={cn(
-        "relative z-10 inline-flex min-h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg border px-2.5 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50 disabled:cursor-default",
-        bar && "w-full justify-between px-3 py-2",
-        active ? "border-lime bg-lime text-navy" : "bg-background enabled:hover:bg-muted",
-        className,
-      )}
-    >
-      <span className="inline-flex items-center gap-1.5">
-        <HugeiconsIcon icon={ArrowUp01Icon} className="size-4" strokeWidth={2.5} aria-hidden />
-        {bar && (own ? t("Apoios") : action)}
-      </span>
-      <span className="tabular-nums">{formatScore(state.score, formatLocale(locale))}</span>
-    </button>
+    />
   );
 }

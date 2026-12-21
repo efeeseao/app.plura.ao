@@ -1,3 +1,5 @@
+import { StarIcon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
@@ -56,7 +58,13 @@ export async function RatingPanel(props: RatingPanelProps) {
 
   return (
     <section aria-labelledby="avaliacoes" className="rounded-2xl border bg-card p-4">
-      <h2 id="avaliacoes" className="mb-2 font-heading text-lg font-bold tracking-tight">
+      <h2
+        id="avaliacoes"
+        className="mb-3 flex items-center gap-2.5 font-heading text-lg font-bold tracking-tight"
+      >
+        <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-yellow-400/15 text-yellow-700 dark:text-yellow-400">
+          <HugeiconsIcon icon={StarIcon} className="size-4.5" aria-hidden />
+        </span>
         {t("Avaliações")}
       </h2>
       <Suspense

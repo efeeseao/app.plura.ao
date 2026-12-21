@@ -4,6 +4,7 @@ import { ArrowLeft01Icon, ArrowRight01Icon, PauseIcon, PlayIcon } from "@hugeico
 import { HugeiconsIcon } from "@hugeicons/react";
 import { useEffect, useState } from "react";
 
+import { Link } from "@/components/link";
 import { RemoteImage } from "@/components/remote-image";
 import { useTranslations } from "@/features/i18n/use-translations";
 import { cn } from "@/lib/utils";
@@ -25,7 +26,7 @@ const control =
   "flex size-9 items-center justify-center rounded-full border bg-background/90 outline-none hover:border-foreground/40 focus-visible:ring-3 focus-visible:ring-ring/50";
 
 /**
- * The slides at the top of the home page. They move on by themselves unless
+ * The slides on the home page. They move on by themselves unless
  * the person asked for less motion, is pointing at them, has the keyboard
  * inside them or pressed pause.
  */
@@ -55,13 +56,14 @@ export function Carousel({ slides }: { slides: Slide[] }) {
   if (!current) {
     return null;
   }
+  const title = t(current.title);
   const move = (step: number) => {
     setIndex((value) => (value + step + slides.length) % slides.length);
   };
 
   return (
     <section
-      aria-roledescription="carrossel"
+      aria-roledescription={t("carrossel")}
       aria-label={t("Destaques e publicidade")}
       data-promotion="carousel"
       className="relative overflow-hidden rounded-2xl border bg-card"
@@ -81,7 +83,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
       <div
         role="group"
         data-promo-id={current.id}
-        aria-roledescription="diapositivo"
+        aria-roledescription={t("diapositivo")}
         aria-label={t`${(index % slides.length) + 1} de ${slides.length}`}
         aria-live={paused || held ? "polite" : "off"}
         className="grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]"
@@ -93,21 +95,21 @@ export function Carousel({ slides }: { slides: Slide[] }) {
             </p>
           )}
           <h2 className="font-heading text-2xl font-extrabold tracking-tight text-balance break-words">
-            {current.title}
+            {title}
           </h2>
           {current.text && (
-            <p className="text-pretty break-words text-muted-foreground">{current.text}</p>
+            <p className="text-pretty break-words text-muted-foreground">{t(current.text)}</p>
           )}
           <p className="mt-2">
-            <a
+            <Link
               href={current.url}
               target="_blank"
               rel="sponsored noopener noreferrer"
               className="inline-flex h-10 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-3 focus-visible:ring-ring/50"
             >
-              {current.cta || t("Saber mais")}
-              <span className="sr-only">{t` sobre ${current.title} (abre noutro separador)`}</span>
-            </a>
+              {t(current.cta || "Saber mais")}
+              <span className="sr-only">{t` sobre ${title} (abre noutro separador)`}</span>
+            </Link>
           </p>
         </div>
         <RemoteImage
@@ -126,7 +128,7 @@ export function Carousel({ slides }: { slides: Slide[] }) {
               <li key={slide.id}>
                 <button
                   type="button"
-                  aria-label={t`Ver o diapositivo ${position + 1}: ${slide.title}`}
+                  aria-label={t`Ver o diapositivo ${position + 1}: ${t(slide.title)}`}
                   aria-current={position === index % slides.length ? "true" : undefined}
                   className={cn(
                     "block h-2 w-2 rounded-full bg-foreground/25 outline-none hover:bg-foreground/50 focus-visible:ring-3 focus-visible:ring-ring/50",
