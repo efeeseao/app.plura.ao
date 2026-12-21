@@ -12,15 +12,13 @@ export {
 
 export const voteSchema = z.object({
   projectId: z.string().min(1).max(40),
-  value: z.union([z.literal(1), z.literal(-1), z.literal(0)]),
+  value: z.union([z.literal(1), z.literal(0)]),
 });
 
-/** The totals of a set of votes. Votes marked invalid are left out. */
+/** Only valid supports count. Legacy negative votes are ignored. */
 export function tally(votes: { value: number; valid: boolean }[]) {
-  const counted = votes.filter((vote) => vote.valid);
-  const upvotes = counted.filter((vote) => vote.value > 0).length;
-  const downvotes = counted.filter((vote) => vote.value < 0).length;
-  return { upvotes, downvotes, score: upvotes - downvotes };
+  const upvotes = votes.filter((vote) => vote.valid && vote.value === 1).length;
+  return { upvotes, downvotes: 0, score: upvotes };
 }
 
 /** Why someone may not vote on a project, or nothing when they may. */

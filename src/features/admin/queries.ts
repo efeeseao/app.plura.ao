@@ -358,9 +358,7 @@ export async function adminProjects(search: string, page: number) {
           slug: true,
           status: true,
           reviewNote: true,
-          score: true,
           upvotes: true,
-          downvotes: true,
           publishedAt: true,
           owner: { select: { name: true } },
           badges: {
@@ -380,14 +378,12 @@ export async function projectVotes(projectId: string) {
       id: true,
       name: true,
       slug: true,
-      score: true,
       upvotes: true,
-      downvotes: true,
       votes: {
+        where: { value: 1 },
         orderBy: [{ createdAt: "asc" }, { userId: "asc" }],
         select: {
           userId: true,
-          value: true,
           valid: true,
           createdAt: true,
           user: {

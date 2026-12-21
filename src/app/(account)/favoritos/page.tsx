@@ -146,7 +146,7 @@ async function Content({ searchParams }: Pick<PageProps<"/favoritos">, "searchPa
                         <VoteControl
                           projectId={project.id}
                           projectName={project.name}
-                          score={project.score}
+                          score={project.upvotes}
                           vote={votes.get(project.id) ?? 0}
                           own={false}
                         />

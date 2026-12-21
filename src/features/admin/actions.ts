@@ -401,11 +401,12 @@ export async function setVoteValidity(_: AdminState, form: FormData): Promise<Ad
         where: { projectId_userId: { projectId, userId } },
         select: {
           valid: true,
+          value: true,
           user: { select: { name: true } },
           project: { select: { name: true } },
         },
       });
-      if (vote?.valid !== !valid) {
+      if (vote?.value !== 1 || vote.valid !== !valid) {
         return false;
       }
       await tx.projectVote.update({

@@ -105,7 +105,7 @@ function ProjectSection({
                   <VoteControl
                     projectId={project.id}
                     projectName={project.name}
-                    score={project.score}
+                    score={project.upvotes}
                     vote={context.votes.get(project.id) ?? 0}
                     own={project.ownerId === context.viewerId}
                   />
@@ -200,7 +200,6 @@ async function Projects() {
       {top.length > 0 && (
         <ProjectSection
           title={t("Os mais apoiados de sempre")}
-          description={t("Os projectos com o maior saldo de votos desde que a Plura existe.")}
           projects={top}
           ranked
           context={context}

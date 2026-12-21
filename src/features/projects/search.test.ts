@@ -170,7 +170,7 @@ describe("exploreOrder", () => {
 
   it("can put the most supported first, the newest breaking ties", () => {
     expect(exploreOrder({ ordem: "apoiados" })).toEqual([
-      { score: "desc" },
+      { upvotes: "desc" },
       { publishedAt: "desc" },
     ]);
   });

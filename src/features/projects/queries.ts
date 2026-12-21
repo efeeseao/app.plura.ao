@@ -95,7 +95,7 @@ export async function listForAssistants(take = 200) {
   await io();
   return db().project.findMany({
     where: { status: "published", slug: { not: null } },
-    orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
+    orderBy: [{ upvotes: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
     take,
     select: { slug: true, name: true, tagline: true, mainCategory: true },
   });
@@ -113,9 +113,7 @@ const cardSelect = {
   reviewNote: true,
   updatedAt: true,
   ownerId: true,
-  score: true,
   upvotes: true,
-  downvotes: true,
   commentCount: true,
 } as const;
 
@@ -232,9 +230,9 @@ export async function homeProjects() {
   const [top, recent] = await Promise.all([
     db().project.findMany({
       // Only projects people actually supported: a list of zeros ranks nothing.
-      where: { status: "published", score: { gt: 0 } },
+      where: { status: "published", upvotes: { gt: 0 } },
       select: rowSelect,
-      orderBy: [{ score: "desc" }, { publishedAt: "desc" }],
+      orderBy: [{ upvotes: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       take: 5,
     }),
     db().project.findMany({
@@ -247,7 +245,7 @@ export async function homeProjects() {
   return { top, recent };
 }
 
-/** The published projects someone voted for, most recent vote first. Votes against stay private. */
+/** The published projects someone supported, most recent support first. */
 export async function listSupportedProjects(userId: string, page: number) {
   const table = db().projectVote;
   const where = { userId, value: 1, valid: true, project: { status: "published" } };

@@ -228,8 +228,8 @@ model Project {
   // Name, descriptions and category names in lower case without accents, so
   // that "saude" finds "Saúde". Written by src/features/projects/search.ts.
   searchText          String           @default("")
-  // Totals of the valid votes in project_vote, recounted from those rows every
-  // time one changes: never adjusted by hand. score is upvotes minus downvotes.
+  // Public pages use upvotes, recounted from valid supports in project_vote.
+  // score and downvotes are retained for compatibility with stored data.
   upvotes             Int              @default(0)
   downvotes           Int              @default(0)
   score               Int              @default(0)
@@ -298,9 +298,8 @@ model ProjectCredit {
   @@map("project_credit")
 }
 
-// One person's vote on one project: up (1) or down (-1). Withdrawing a vote
-// deletes the row. A vote the team finds abusive is marked invalid instead of
-// deleted, so the decision can be undone.
+// One person's support for one project (1). Older rows can still hold -1.
+// Only valid supports count. The team can invalidate and restore a support.
 model ProjectVote {
   projectId String
   project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)

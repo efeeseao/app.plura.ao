@@ -128,7 +128,7 @@ function OwnProject({
             className="mt-0 gap-x-1.5 text-xs"
           />
           <p className="mt-1 text-xs text-muted-foreground">
-            Votos: {project.upvotes} a favor, {project.downvotes} contra (saldo {project.score}).
+            {project.upvotes} {project.upvotes === 1 ? "apoio" : "apoios"}.
           </p>
           {week && (
             <p className="mt-1 text-xs text-muted-foreground" data-metrics>
