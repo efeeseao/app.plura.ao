@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Adapted from Hub Digital (https://github.com/NunoLima10/hubdigital),
+ * Adapted from upstream source by NunoLima10,
  * web/src/components/project-badge/project-plaque.tsx, AGPL-3.0-only.
  * Changed for Plura: the mark, the palette and the flag (Angola). See NOTICE.md.
  *

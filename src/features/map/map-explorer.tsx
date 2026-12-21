@@ -1,6 +1,6 @@
 "use client";
 
-// Adapted from the project map of Hub Digital Cabo Verde (AGPL-3.0-only).
+// Adapted from an upstream project map (AGPL-3.0-only). See NOTICE.md.
 import { useMemo, useState } from "react";
 
 import { Link } from "@/components/link";

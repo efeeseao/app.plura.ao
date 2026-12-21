@@ -1,6 +1,6 @@
 /*
- * The structure of this manual is adapted from Hub Digital
- * (https://github.com/NunoLima10/hubdigital), web/src/modules/brand/brand-page.tsx,
+ * The structure of this manual is adapted from upstream source by NunoLima10,
+ * web/src/modules/brand/brand-page.tsx,
  * AGPL-3.0-only. See NOTICE.md.
  */
 

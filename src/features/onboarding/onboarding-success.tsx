@@ -1,7 +1,7 @@
 "use client";
 
 /*
- * Adapted from Hub Digital (https://github.com/NunoLima10/hubdigital),
+ * Adapted from upstream source by NunoLima10,
  * web/src/modules/onboarding/components/onboarding-success/onboarding-success.tsx,
  * AGPL-3.0-only. See NOTICE.md.
  *

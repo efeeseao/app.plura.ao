@@ -1,5 +1,5 @@
 /*
- * Adapted from Hub Digital (https://github.com/NunoLima10/hubdigital),
+ * Adapted from upstream source by NunoLima10,
  * web/src/components/badge/badge-label.ts, AGPL-3.0-only. See NOTICE.md.
  */
 

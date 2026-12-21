@@ -118,8 +118,9 @@ projects in review are never listed.
   tiles, which is the one outside host the security policy allows for it.
 - The map's worker file is copied from the package into `public/vendor` on
   install (`scripts/copy-map-worker.mjs`).
-- The map code in `src/features/map` is adapted from Hub Digital Cabo Verde
-  (AGPL-3.0-only). Country centres come from mledoze/countries (ODbL-1.0).
+- The map code in `src/features/map` includes adaptations under
+  `AGPL-3.0-only`, documented in [NOTICE.md](NOTICE.md). Country centres
+  come from mledoze/countries (ODbL-1.0).
 - The pages are as wide as the header, so their content starts where the
   logo does: explore, the categories and a project's page have a side column.
 
