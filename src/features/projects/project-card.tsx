@@ -9,6 +9,7 @@ import { RatingSummaryText } from "@/features/ratings/rating-summary";
 import type { RatingSummary } from "@/features/ratings/rules";
 import { categoryName } from "@/lib/categories";
 import { projectBadgeCatalog, type ProjectBadgeMark } from "@/lib/project-badges";
+import { cn } from "@/lib/utils";
 
 interface ProjectCardProps {
   project: {
@@ -22,8 +23,9 @@ interface ProjectCardProps {
   href?: string;
   /** Shown beside the name: a status, for the owner. */
   aside?: ReactNode;
-  /** The vote arrows, at the far side of the card. */
+  /** Project actions, aligned alongside the row or at the foot of a tile. */
   vote?: ReactNode;
+  layout?: "row" | "tile";
   rating?: RatingSummary;
   achievement?: ProjectBadgeMark;
   children?: ReactNode;
@@ -35,6 +37,7 @@ export async function ProjectCard({
   href,
   aside,
   vote,
+  layout = "row",
   rating,
   achievement,
   children,
@@ -42,9 +45,17 @@ export async function ProjectCard({
   const t = await getTranslations();
   const name = project.name || t("Projecto sem nome");
   const category = project.mainCategory ? categoryName(project.mainCategory) : undefined;
+  const tile = layout === "tile";
 
   return (
-    <article className="flex gap-4 rounded-2xl border bg-card p-4 sm:p-5">
+    <article
+      className={cn(
+        "rounded-2xl border bg-card p-4 sm:p-5",
+        tile
+          ? "grid h-full grid-cols-[auto_minmax(0,1fr)] grid-rows-[1fr_auto] gap-x-3 gap-y-4 hover:border-foreground/25"
+          : "flex gap-4",
+      )}
+    >
       <div className="relative size-14 shrink-0">
         <ProjectLogo name={name} logoUrl={project.logoUrl} />
         {achievement && (
@@ -83,7 +94,14 @@ export async function ProjectCard({
           {aside}
         </div>
         {project.tagline && (
-          <p className="mt-0.5 text-pretty break-words text-muted-foreground">{project.tagline}</p>
+          <p
+            className={cn(
+              "mt-0.5 text-pretty break-words text-muted-foreground",
+              tile && "line-clamp-2 text-sm",
+            )}
+          >
+            {project.tagline}
+          </p>
         )}
         {(category ?? project.stage) && (
           <p className="mt-2 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
@@ -94,7 +112,11 @@ export async function ProjectCard({
         {rating && <RatingSummaryText {...rating} compact />}
         {children}
       </div>
-      {vote}
+      {tile && vote ? (
+        <div className="col-span-2 flex items-center justify-end gap-2 border-t pt-3">{vote}</div>
+      ) : (
+        vote
+      )}
     </article>
   );
 }

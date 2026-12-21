@@ -238,8 +238,8 @@ export async function homeProjects() {
     db().project.findMany({
       where: { status: "published" },
       select: rowSelect,
-      orderBy: { publishedAt: "desc" },
-      take: 5,
+      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      take: 4,
     }),
   ]);
   return { top, recent };
