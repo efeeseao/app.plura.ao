@@ -132,6 +132,8 @@ export const english: Readonly<Record<string, string>> = {
     "The address may be wrong, or the project has not been published.",
   "Projecto · Plura": "Project · Plura",
   "Votos e avaliações": "Votes and ratings",
+  "Acções do projecto": "Project actions",
+  "Gerir projecto": "Manage project",
   "Apoiar este projecto": "Support this project",
   "Editar projecto": "Edit project",
   Anunciar: "Announce",

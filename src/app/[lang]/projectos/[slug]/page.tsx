@@ -1,3 +1,12 @@
+import {
+  ArrowUp02Icon,
+  ChartBarLineIcon,
+  Megaphone01Icon,
+  PencilEdit02Icon,
+  StarIcon,
+  UserGroupIcon,
+} from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { type Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -15,6 +24,7 @@ import { listComments } from "@/features/comments/queries";
 import { FavoriteButton } from "@/features/favorites/favorite-button";
 import { savedAmong } from "@/features/favorites/queries";
 import { FeaturedNote } from "@/features/featured/display";
+import { formatLocale } from "@/features/i18n/locale";
 import { publicLocale, translations } from "@/features/i18n/server";
 import { MetricsBeacon } from "@/features/metrics/beacon";
 import { CopyLinkButton } from "@/features/profile/copy-link-button";
@@ -144,11 +154,17 @@ async function Project({ params, searchParams }: PageProps<"/[lang]/projectos/[s
       aside={
         <>
           {published && (
-            <section className="rounded-2xl border bg-card p-4">
-              <h2 className="font-heading text-lg font-bold tracking-tight">
+            <section aria-labelledby="apoio-titulo" className="rounded-2xl border bg-card p-4">
+              <h2
+                id="apoio-titulo"
+                className="flex items-center gap-2.5 font-heading text-lg font-bold tracking-tight"
+              >
+                <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-lime/35">
+                  <HugeiconsIcon icon={ArrowUp02Icon} className="size-4.5" aria-hidden />
+                </span>
                 {t("Apoiar este projecto")}
               </h2>
-              <p className="mt-1 text-sm text-pretty text-muted-foreground">
+              <p className="mt-2.5 text-sm text-pretty text-muted-foreground">
                 {isCreator
                   ? t("Veja quantas pessoas apoiam o seu projecto.")
                   : t("Apoie o projecto. Pode retirar o apoio a qualquer momento.")}
@@ -164,57 +180,91 @@ async function Project({ params, searchParams }: PageProps<"/[lang]/projectos/[s
               />
             </section>
           )}
+          <section aria-labelledby="accoes-projecto" className="rounded-2xl border bg-card p-4">
+            <h2 id="accoes-projecto" className="font-heading text-lg font-bold tracking-tight">
+              {t(isOwner ? "Gerir projecto" : "Acções do projecto")}
+            </h2>
+            {isOwner && (
+              <Button asChild className="mt-3 min-h-10 w-full justify-start">
+                <Link href={`/publicar/${project.id}`}>
+                  <HugeiconsIcon icon={PencilEdit02Icon} aria-hidden />
+                  {t("Editar projecto")}
+                </Link>
+              </Button>
+            )}
+            {isOwner && published && (
+              <div className="mt-2.5 grid grid-cols-2 gap-2">
+                <Button asChild variant="outline" className="col-span-2 min-h-10 justify-start">
+                  <Link href={`/publicar/${project.id}/anunciar`}>
+                    <HugeiconsIcon icon={Megaphone01Icon} aria-hidden />
+                    {t("Anunciar")}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="min-h-10 justify-start">
+                  <Link href={`/publicar/${project.id}/metricas`}>
+                    <HugeiconsIcon icon={ChartBarLineIcon} aria-hidden />
+                    {t("Métricas")}
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" className="min-h-10 justify-start">
+                  <Link href={`/publicar/${project.id}/destacar`}>
+                    <HugeiconsIcon icon={StarIcon} aria-hidden />
+                    {t("Destacar")}
+                  </Link>
+                </Button>
+              </div>
+            )}
+            <div className="mt-3 flex flex-wrap gap-2 [&>[data-slot=button]]:min-h-10 [&>[data-slot=button]]:flex-1">
+              {published && !isOwner && (
+                <FavoriteButton
+                  variant="button"
+                  projectId={project.id}
+                  projectName={project.name}
+                  saved={saved}
+                />
+              )}
+              <CopyLinkButton />
+            </div>
+            {published && !isCreator && (
+              <div className="mt-3 border-t pt-2 [&>[data-slot=button]]:text-muted-foreground">
+                <ReportButton
+                  targetType="project"
+                  targetId={project.id}
+                  signedIn={viewer?.onboarded === true}
+                  signInHref={viewer ? "/boas-vindas" : "/entrar"}
+                />
+              </div>
+            )}
+          </section>
           {published && (
             <RatingPanel projectId={project.id} creatorIds={creatorIds} viewer={viewer} />
           )}
-          <div className="flex flex-wrap gap-2">
-            {isOwner && (
-              <Button asChild>
-                <Link href={`/publicar/${project.id}`}>{t("Editar projecto")}</Link>
-              </Button>
-            )}
-            {isOwner && published && (
-              <Button asChild variant="outline">
-                <Link href={`/publicar/${project.id}/anunciar`}>{t("Anunciar")}</Link>
-              </Button>
-            )}
-            {isOwner && published && (
-              <Button asChild variant="outline">
-                <Link href={`/publicar/${project.id}/metricas`}>{t("Métricas")}</Link>
-              </Button>
-            )}
-            {isOwner && published && (
-              <Button asChild variant="outline">
-                <Link href={`/publicar/${project.id}/destacar`}>{t("Destacar")}</Link>
-              </Button>
-            )}
-            {published && !isOwner && (
-              <FavoriteButton
-                variant="button"
-                projectId={project.id}
-                projectName={project.name}
-                saved={saved}
-              />
-            )}
-            <CopyLinkButton />
-            {published && !isCreator && (
-              <ReportButton
-                targetType="project"
-                targetId={project.id}
-                signedIn={viewer?.onboarded === true}
-                signInHref={viewer ? "/boas-vindas" : "/entrar"}
-              />
-            )}
-          </div>
           {supporters.total > 0 && (
-            <section id="apoiantes">
-              <h2 className="font-heading text-lg font-bold tracking-tight">{t("Quem apoia")}</h2>
+            <section
+              id="apoiantes"
+              aria-labelledby="apoiantes-titulo"
+              className="scroll-mt-6 rounded-2xl border bg-card p-4"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <h2
+                  id="apoiantes-titulo"
+                  className="flex items-center gap-2.5 font-heading text-lg font-bold tracking-tight"
+                >
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted">
+                    <HugeiconsIcon icon={UserGroupIcon} className="size-4.5" aria-hidden />
+                  </span>
+                  {t("Quem apoia")}
+                </h2>
+                <span className="rounded-md bg-muted px-2 py-0.5 text-xs font-semibold text-muted-foreground tabular-nums">
+                  {supporters.total.toLocaleString(formatLocale(locale))}
+                </span>
+              </div>
               <ul className="-mx-2 mt-2">
                 {supporters.items.map((person) => (
                   <li key={person.username}>
                     <Link
                       href={`/@${person.username}`}
-                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-card focus-visible:ring-3 focus-visible:ring-ring/50"
+                      className="flex items-center gap-2.5 rounded-lg px-2 py-1.5 text-sm outline-none hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50"
                     >
                       <Avatar name={person.name} image={person.image} className="size-8 text-sm" />
                       <span className="truncate font-medium">{person.name}</span>
