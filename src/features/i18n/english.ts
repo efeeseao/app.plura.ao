@@ -933,6 +933,18 @@ export const english: Readonly<Record<string, string>> = {
   "Parar a passagem": "Pause slideshow",
   "Diapositivo anterior": "Previous slide",
   "Diapositivo seguinte": "Next slide",
+  carrossel: "carousel",
+  diapositivo: "slide",
+  "Conheça os projectos de demonstração": "Discover the demo projects",
+  "Exemplo do espaço editorial ou patrocinado da Plura.":
+    "An example of an editorial or sponsored placement on Plura.",
+  "Descubra projectos no mapa": "Discover projects on the map",
+  "Explore projectos por província e descubra o que a diáspora está a criar.":
+    "Explore projects by province and discover what the diaspora is building.",
+  "Explorar o mapa": "Explore the map",
+  "Acompanhe o ranking da semana": "Follow this week’s ranking",
+  "Veja os anúncios com mais apoios e conheça os resultados das semanas anteriores.":
+    "See the most supported announcements and browse the results from previous weeks.",
   "Saber mais": "Learn more",
   "sobre {{0}} (abre noutro separador)": "about {{0}} (opens in a new tab)",
   "· {{0}} sem base declarada": "· {{0}} with no location listed",
