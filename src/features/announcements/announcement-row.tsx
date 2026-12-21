@@ -6,6 +6,7 @@ import { SupportButton } from "@/features/announcements/support-button";
 import { formatLocale } from "@/features/i18n/locale";
 import { getTranslations, publicLocale } from "@/features/i18n/server";
 import { Badge, type BadgeTone } from "@/features/projects/badges";
+import { RankBadge } from "@/features/ranking/rank-badge";
 import { cn } from "@/lib/utils";
 
 const kindTones: Record<string, BadgeTone> = {
@@ -65,11 +66,18 @@ export async function AnnouncementRow({
         "relative flex items-start gap-4",
         onProjectPage
           ? "scroll-mt-24 py-4"
-          : "-mx-3 rounded-2xl px-3 py-3.5 transition-colors focus-within:bg-card hover:bg-card",
+          : "-mx-3 rounded-2xl px-3 py-3.5 transition-colors focus-within:bg-muted/50 hover:bg-muted/50",
       )}
     >
       {!onProjectPage && (
-        <ProjectLogo name={project.name} logoUrl={project.logoUrl} className="size-13 rounded-xl" />
+        <div className="flex shrink-0 items-center gap-2">
+          {rank !== undefined && <RankBadge rank={rank} locale={locale} />}
+          <ProjectLogo
+            name={project.name}
+            logoUrl={project.logoUrl}
+            className="size-9 rounded-xl text-lg sm:size-11"
+          />
+        </div>
       )}
       <div className="min-w-0 flex-1">
         <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
@@ -89,7 +97,6 @@ export async function AnnouncementRow({
               href={href}
               className="outline-none after:absolute after:inset-0 after:rounded-2xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
             >
-              {rank !== undefined && <span className="tabular-nums">{rank}. </span>}
               {announcement.title}
             </Link>
           )}

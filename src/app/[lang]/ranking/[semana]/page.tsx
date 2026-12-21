@@ -1,13 +1,18 @@
+import { ArrowLeft01Icon, ArrowRight01Icon } from "@hugeicons/core-free-icons";
+import { HugeiconsIcon } from "@hugeicons/react";
 import { type Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { Link } from "@/components/link";
 import { ListPagination } from "@/components/list-pagination";
+import { Button } from "@/components/ui/button";
+import { formatLocale, localizedHref } from "@/features/i18n/locale";
 import { publicLocale, translations } from "@/features/i18n/server";
 import { ProjectFallback, ProjectShell } from "@/features/projects/page-shell";
 import { ClosedList } from "@/features/ranking/closed-list";
 import { closedRanking, ensureWeeksClosed } from "@/features/ranking/queries";
+import { RankingHeader } from "@/features/ranking/ranking-header";
 import {
   nextWeek,
   previousWeek,
@@ -39,14 +44,15 @@ export async function generateMetadata({
   });
 }
 
-const dateTime = new Intl.DateTimeFormat("pt-PT", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Africa/Luanda",
-});
+const dateTime = (locale: string) =>
+  new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "Africa/Luanda",
+  });
 
 async function Week({ params, searchParams }: PageProps<"/[lang]/ranking/[semana]">) {
   const locale = await publicLocale();
@@ -62,7 +68,7 @@ async function Week({ params, searchParams }: PageProps<"/[lang]/ranking/[semana
   const current = weekOf(new Date());
   // The week in progress has one address: the live ranking.
   if (week.key === current.key) {
-    redirect("/ranking");
+    redirect(localizedHref("/ranking", locale));
   }
   if (week.start.getTime() > current.start.getTime()) {
     notFound();
@@ -73,22 +79,22 @@ async function Week({ params, searchParams }: PageProps<"/[lang]/ranking/[semana
   const after = nextWeek(week);
   return (
     <>
-      <header>
-        <p className="text-sm font-medium text-muted-foreground">{t("Ranking semanal")}</p>
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight">
-          {weekTitle(week, locale)}
-        </h1>
-        <p className="mt-1 text-muted-foreground">
-          {weekDates(week, locale)}, {t(RANKING_TIME_ZONE_LABEL)}.
-          {ranking && (
-            <>
-              {t(" Fechada em ")}
-              {dateTime.format(ranking.closedAt)}
-              {t(": não volta a mudar.")}
-            </>
-          )}
-        </p>
-      </header>
+      <RankingHeader
+        title={t`Ranking da ${weekTitle(week, locale).toLowerCase()}`}
+        period={weekDates(week, locale)}
+        status={t("Semana encerrada")}
+      >
+        {ranking && (
+          <p className="text-sm text-muted-foreground">
+            {t("Fechada em")}{" "}
+            <time dateTime={ranking.closedAt.toISOString()}>
+              {dateTime(formatLocale(locale)).format(ranking.closedAt)}
+            </time>
+            {" · "}
+            {t(RANKING_TIME_ZONE_LABEL)}
+          </p>
+        )}
+      </RankingHeader>
       {ranking && ranking.entries.length > 0 ? (
         <ClosedList entries={ranking.entries} />
       ) : (
@@ -101,17 +107,25 @@ async function Week({ params, searchParams }: PageProps<"/[lang]/ranking/[semana
       )}
       <nav
         aria-label={t("Outras semanas")}
-        className="flex flex-wrap justify-between gap-3 text-sm"
+        className="flex flex-wrap items-center justify-between gap-3"
       >
-        <Link href={`/ranking/${before.key}`} className="font-medium underline underline-offset-4">
-          {weekTitle(before, locale)}
-        </Link>
-        <Link
-          href={after.key === current.key ? "/ranking" : `/ranking/${after.key}`}
-          className="font-medium underline underline-offset-4"
-        >
-          {after.key === current.key ? t("Semana em curso") : weekTitle(after, locale)}
-        </Link>
+        <Button asChild variant="outline">
+          <Link href={`/ranking/${before.key}`}>
+            <HugeiconsIcon icon={ArrowLeft01Icon} aria-hidden />
+            {t("Semana anterior")}
+          </Link>
+        </Button>
+        <Button asChild variant="ghost">
+          <Link href="/ranking">{t("Semana em curso")}</Link>
+        </Button>
+        {after.key !== current.key && (
+          <Button asChild variant="outline">
+            <Link href={`/ranking/${after.key}`}>
+              {t("Semana seguinte")}
+              <HugeiconsIcon icon={ArrowRight01Icon} aria-hidden />
+            </Link>
+          </Button>
+        )}
       </nav>
     </>
   );

@@ -966,4 +966,12 @@ export const english: Readonly<Record<string, string>> = {
   "1 apoio": "1 support",
   Apoios: "Support",
   "Este apoio foi invalidado pela equipa.": "The team has invalidated this support.",
+  "Sem anúncios esta semana": "No announcements this week",
+  "O primeiro anúncio abre o ranking.": "The first announcement starts the ranking.",
+  "Ver anúncios": "See announcements",
+  "Último ranking fechado": "Latest completed ranking",
+  Classificação: "Standings",
+  "Semana encerrada": "Completed week",
+  "Semana anterior": "Previous week",
+  "Semana seguinte": "Next week",
 };
