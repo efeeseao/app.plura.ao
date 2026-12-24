@@ -1,7 +1,9 @@
 # Plura: brand files
 
-The original files of the Plura identity, all SVG. The same files are served
-from `public/brand/` and can be downloaded on the `/brand` page.
+The original Plura identity files are SVGs. The exported PNGs are in
+`public/brand/` and are available for download on the `/brand` page.
+Logos and symbols have transparent backgrounds and measure 1,600 pixels
+on their longest side. The app icon exports measure 512 × 512 pixels.
 
 | File                       | Use                                              |
 | -------------------------- | ------------------------------------------------ |

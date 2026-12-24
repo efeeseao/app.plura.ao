@@ -291,8 +291,10 @@ export const editorialEnglish: Readonly<Record<string, string>> = {
   "Logótipo · uma cor": "Logo · single colour",
   "Ícone da aplicação": "App icon",
   "Leve a marca consigo": "Use the brand",
-  "Todos os ficheiros são SVG, com fundo transparente, e podem ser ampliados sem perder qualidade. Use-os para falar da Plura ou para apontar para um projecto publicado.":
-    "All files are SVGs with transparent backgrounds and can scale without loss of quality. Use them when talking about Plura or linking to a published project.",
+  "Descarregue os logótipos em PNG de alta resolução com fundo transparente. Use-os para falar da Plura ou para apontar para um projecto publicado.":
+    "Download the logos as high-resolution PNGs with transparent backgrounds. Use them when talking about Plura or linking to a published project.",
+  "Logótipo vertical · negativo": "Vertical logo · reversed",
+  "Logótipo · branco": "Logo · white",
   "Secções do manual da marca": "Brand guidelines sections",
   ". Respondemos no prazo de 30 dias.": ". We respond within 30 days.",
   ". Qualquer pessoa com conta pode denunciar um projecto, um comentário ou um perfil.":

@@ -778,20 +778,26 @@ async function ResourcesSection() {
   const t = await getTranslations();
 
   const files = [
-    { name: t("Símbolo"), file: "plura-symbol.svg", preview: "bg-white p-10" },
-    { name: t("Símbolo · negativo"), file: "plura-symbol-negative.svg", preview: "bg-navy p-10" },
-    { name: t("Logótipo horizontal"), file: "plura-logo.svg", preview: "bg-white p-8" },
-    { name: t("Logótipo · negativo"), file: "plura-logo-negative.svg", preview: "bg-navy p-8" },
-    { name: t("Logótipo vertical"), file: "plura-logo-vertical.svg", preview: "bg-white p-6" },
-    { name: t("Logótipo · uma cor"), file: "plura-logo-mono.svg", preview: "bg-lime p-8" },
-    { name: t("Ícone da aplicação"), file: "plura-app-icon.svg", preview: "bg-muted p-8" },
+    { name: t("Símbolo"), file: "plura-symbol.png", preview: "bg-white p-10" },
+    { name: t("Símbolo · negativo"), file: "plura-symbol-negative.png", preview: "bg-navy p-10" },
+    { name: t("Logótipo horizontal"), file: "plura-logo.png", preview: "bg-white p-8" },
+    { name: t("Logótipo · negativo"), file: "plura-logo-negative.png", preview: "bg-navy p-8" },
+    { name: t("Logótipo vertical"), file: "plura-logo-vertical.png", preview: "bg-white p-6" },
+    {
+      name: t("Logótipo vertical · negativo"),
+      file: "plura-logo-vertical-negative.png",
+      preview: "bg-navy p-6",
+    },
+    { name: t("Logótipo · uma cor"), file: "plura-logo-mono.png", preview: "bg-lime p-8" },
+    { name: t("Logótipo · branco"), file: "plura-logo-mono-white.png", preview: "bg-navy p-8" },
+    { name: t("Ícone da aplicação"), file: "plura-app-icon.png", preview: "bg-muted p-8" },
   ];
   return (
     <Section
       id="recursos"
       title={t("Leve a marca consigo")}
       lead={t(
-        "Todos os ficheiros são SVG, com fundo transparente, e podem ser ampliados sem perder qualidade. Use-os para falar da Plura ou para apontar para um projecto publicado.",
+        "Descarregue os logótipos em PNG de alta resolução com fundo transparente. Use-os para falar da Plura ou para apontar para um projecto publicado.",
       )}
     >
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
