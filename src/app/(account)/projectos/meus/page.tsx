@@ -160,7 +160,15 @@ async function Content({ searchParams }: Pick<PageProps<"/projectos/meus">, "sea
   return (
     <>
       <header className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="font-heading text-3xl font-extrabold tracking-tight">Os meus projectos</h1>
+        <div>
+          <h1 className="font-heading text-3xl font-extrabold tracking-tight">Os meus projectos</h1>
+          {publicIds.length > 0 && (
+            <p className="mt-1 max-w-prose text-sm text-muted-foreground">
+              Abra o menu de um projecto publicado e escolha <strong>Anunciar</strong> para
+              partilhar uma primeira versão ou uma actualização com a comunidade.
+            </p>
+          )}
+        </div>
         <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
           <ListPagination
             path="/projectos/meus"

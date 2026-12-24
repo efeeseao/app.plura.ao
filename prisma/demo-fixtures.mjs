@@ -2,8 +2,9 @@
 import { previousWeek, weekOf } from "../src/features/ranking/week.ts";
 import { foundingBadgeFor } from "../src/lib/badges.ts";
 import { categoryName } from "../src/lib/categories.ts";
+import { demoPrefix } from "../src/lib/demo.ts";
 
-export const demoPrefix = "demo-plura-";
+export { demoPrefix };
 export const demoId = (...parts) => [demoPrefix.slice(0, -1), ...parts].join("-");
 export const demoEmail = (name) => `${demoPrefix}${name}@example.test`;
 

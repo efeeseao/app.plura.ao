@@ -21,7 +21,9 @@ export function WelcomeBanner() {
         {t("Produtos digitais feitos em Angola e pela diáspora")}
       </h1>
       <p className="mt-3 max-w-xl text-base leading-relaxed text-pretty text-ivory/80">
-        {t("Descubra e apoie projectos da comunidade. Partilhe o seu quando estiver pronto.")}
+        {t(
+          "Descubra e experimente produtos da comunidade. Publique gratuitamente o seu projecto, encontre testadores e receba feedback.",
+        )}
       </p>
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <Button asChild className="bg-lime text-navy hover:bg-lime/90">

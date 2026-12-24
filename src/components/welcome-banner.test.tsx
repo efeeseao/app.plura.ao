@@ -17,6 +17,9 @@ it("introduces Plura and links to discovery in the active language", () => {
       name: "Digital products built in Angola and by the diaspora",
     }),
   ).toBeVisible();
+  expect(
+    screen.getByText(/Publish your project for free, find testers and get feedback/),
+  ).toBeVisible();
   expect(screen.getByRole("link", { name: "Explore projects" })).toHaveAttribute(
     "href",
     "/en/projectos",
