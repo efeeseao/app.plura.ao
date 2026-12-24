@@ -85,7 +85,10 @@ export const limits: Record<LimitedAction, ActionLimits> = {
     ip: { window: 10 * MINUTE, max: 300 },
   },
   // A page with every link clicked is eight records: room for a shared network.
-  "metric-record": { ip: { window: 10 * MINUTE, max: 600 } },
+  "metric-record": {
+    email: { window: 10 * MINUTE, max: 240 },
+    ip: { window: 10 * MINUTE, max: 600 },
+  },
   "favorite-set": {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },
