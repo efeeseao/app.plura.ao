@@ -63,6 +63,7 @@ const nextConfig: NextConfig = {
   // Uploaded pictures are sent at the size they are shown, in AVIF or WebP.
   // Only from the hosts listed: resizing means this server fetching them.
   images: {
+    localPatterns: [{ pathname: "/brand/**" }],
     remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
     formats: ["image/avif", "image/webp"],
     // What is uploaded never changes at the same address, so a resized copy keeps for a month.

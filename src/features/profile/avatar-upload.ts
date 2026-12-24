@@ -9,6 +9,7 @@ import { ensureProfile } from "@/features/profile/queries";
 import { projectRoutes } from "@/features/projects/uploads";
 import { promotionRoutes } from "@/features/promotions/uploads";
 import { db } from "@/lib/db";
+import { projectUploadsEnabled } from "@/lib/env";
 import { getCurrentUser } from "@/lib/session";
 
 const f = createUploadthing();
@@ -16,7 +17,7 @@ const f = createUploadthing();
 /** One photo, a real raster image, small. SVG is left out: it can carry scripts. */
 const photo = { maxFileSize: "2MB", maxFileCount: 1 } as const;
 
-export const uploadRouter = {
+const sharedRoutes = {
   avatar: f({ "image/jpeg": photo, "image/png": photo, "image/webp": photo })
     .middleware(async () => {
       const user = await getCurrentUser();
@@ -41,8 +42,11 @@ export const uploadRouter = {
       }
       return { url: file.ufsUrl };
     }),
-  ...projectRoutes,
   ...promotionRoutes,
 } satisfies FileRouter;
 
-export type UploadRouter = typeof uploadRouter;
+export type UploadRouter = typeof sharedRoutes & typeof projectRoutes;
+
+export function getUploadRouter(): FileRouter {
+  return projectUploadsEnabled() ? { ...sharedRoutes, ...projectRoutes } : sharedRoutes;
+}
