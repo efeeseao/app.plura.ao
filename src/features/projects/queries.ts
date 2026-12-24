@@ -28,7 +28,13 @@ const personSelect = {
 /** Everything a project page shows, whoever looks at it. */
 const pageInclude = {
   images: { orderBy: { position: "asc" } },
-  owner: { select: personSelect },
+  owner: {
+    select: {
+      ...personSelect,
+      hiddenAt: true,
+      profile: { select: { ...personSelect.profile.select, linkedinUrl: true } },
+    },
+  },
   credits: {
     orderBy: { invitedAt: "asc" },
     include: { user: { select: personSelect } },

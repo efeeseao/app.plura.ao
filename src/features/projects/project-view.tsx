@@ -118,6 +118,13 @@ function Person({
 const labels = (options: readonly { value: string; label: string }[], stored: string[]) =>
   options.filter((option) => stored.includes(option.value)).map((option) => option.label);
 
+const accessLabels: Readonly<Record<string, string>> = {
+  available: "Experimentar",
+  "public-beta": "Experimentar",
+  waitlist: "Entrar na lista de espera",
+  "invite-only": "Pedir acesso",
+};
+
 /**
  * The page of a project, exactly as the public sees it. The preview uses this
  * same component, so what the owner checks is what gets published.
@@ -168,6 +175,19 @@ export function ProjectView({
     ],
   ].filter((row): row is [string, string] => Boolean(row[1]));
   const requests = labels(requestOptions, project.requests).map((item) => t(item));
+  const accessLabel = project.availability ? accessLabels[project.availability] : undefined;
+  const isLookingForTesters = project.requests.includes("testers");
+  const isLookingForContributors = project.requests.includes("contributors");
+  const showFeedback =
+    project.requests.includes("feedback") ||
+    (isLookingForTesters && !(project.mainUrl && accessLabel));
+  const showContact = project.requests.some(
+    (request) =>
+      request !== "testers" &&
+      request !== "feedback" &&
+      (request !== "contributors" || !project.sourceUrl),
+  );
+  const contactProfile = project.owner.hiddenAt === null ? project.owner.profile : null;
   const creators = project.credits.filter((credit) => credit.status === "accepted");
 
   return (
@@ -210,7 +230,7 @@ export function ProjectView({
               rel="noopener noreferrer nofollow ugc"
               data-metric-link={linkOfField.mainUrl}
             >
-              {t("Visitar")}
+              {t(accessLabel ?? "Visitar")}
               <HugeiconsIcon icon={ArrowUpRight01Icon} />
               <span className="sr-only">{t(" (abre noutro separador)")}</span>
             </a>
@@ -277,6 +297,65 @@ export function ProjectView({
       {requests.length > 0 && (
         <Section title={t("O projecto procura")}>
           <Chips label={t("Pedidos do projecto")} items={requests} />
+          {project.status === "published" && (
+            <div className="mt-3 flex flex-wrap items-center gap-2 empty:hidden">
+              {isLookingForTesters && accessLabel && project.mainUrl && (
+                <Button asChild variant="outline">
+                  <a
+                    href={projectLink(project.mainUrl, project.tagLinks)}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow ugc"
+                    data-metric-link={linkOfField.mainUrl}
+                  >
+                    {t(accessLabel)}
+                    <HugeiconsIcon icon={ArrowUpRight01Icon} aria-hidden />
+                    <span className="sr-only">{t(" (abre noutro separador)")}</span>
+                  </a>
+                </Button>
+              )}
+              {showFeedback && feedbackHref && (
+                <Button asChild variant="outline">
+                  <a href={feedbackHref}>
+                    <HugeiconsIcon icon={Comment01Icon} aria-hidden />
+                    {t("Dar feedback")}
+                  </a>
+                </Button>
+              )}
+              {isLookingForContributors && project.sourceUrl && (
+                <Button asChild variant="outline">
+                  <a
+                    href={projectLink(project.sourceUrl, project.tagLinks)}
+                    target="_blank"
+                    rel="noopener noreferrer nofollow ugc"
+                    data-metric-link={linkOfField.sourceUrl}
+                  >
+                    {t("Ver repositório")}
+                    <HugeiconsIcon icon={ArrowUpRight01Icon} aria-hidden />
+                    <span className="sr-only">{t(" (abre noutro separador)")}</span>
+                  </a>
+                </Button>
+              )}
+              {showContact && contactProfile && (
+                <Button asChild variant="outline">
+                  {contactProfile.linkedinUrl ? (
+                    <a
+                      href={contactProfile.linkedinUrl}
+                      target="_blank"
+                      rel="noopener noreferrer nofollow ugc"
+                    >
+                      {t("Contactar pelo LinkedIn")}
+                      <HugeiconsIcon icon={ArrowUpRight01Icon} aria-hidden />
+                      <span className="sr-only">{t(" (abre noutro separador)")}</span>
+                    </a>
+                  ) : (
+                    <Link href={`/@${contactProfile.username}`}>
+                      {t("Ver perfil do responsável")}
+                    </Link>
+                  )}
+                </Button>
+              )}
+            </div>
+          )}
         </Section>
       )}
 
