@@ -5,6 +5,7 @@ import { Suspense } from "react";
 import { FormButton } from "@/components/form-button";
 import { ListPagination } from "@/components/list-pagination";
 import { linkSignInProvider } from "@/features/auth/actions";
+import { MfaCodeForm, StaffMfaSetup } from "@/features/auth/mfa-form";
 import { revokeOtherSessions, revokeSession } from "@/features/profile/actions";
 import { ChangePasswordForm } from "@/features/profile/change-password-form";
 import { hasPassword, listOpenSessions } from "@/features/profile/queries";
@@ -27,13 +28,19 @@ async function Content({ searchParams }: Pick<PageProps<"/definicoes/seguranca">
   const user = await requireOnboardedUser();
   const params = await searchParams;
   const providers = enabledProviders();
-  const [withPassword, sessions, accounts] = await Promise.all([
+  const [withPassword, sessions, accounts, mfa] = await Promise.all([
     hasPassword(user.id),
     listOpenSessions(user.id),
     db().account.findMany({
       where: { userId: user.id, providerId: { in: ["google", "github"] } },
       select: { providerId: true },
     }),
+    user.role === "user"
+      ? null
+      : db().user.findUnique({
+          where: { id: user.id },
+          select: { twoFactorEnabled: true },
+        }),
   ]);
   const devices = sessions
     .map((session) => ({
@@ -79,6 +86,15 @@ async function Content({ searchParams }: Pick<PageProps<"/definicoes/seguranca">
           </p>
         )}
       </SettingsSection>
+
+      {mfa && (
+        <SettingsSection
+          title="Autenticação em dois factores"
+          lead="Confirme a sessão antes de executar acções sensíveis na administração."
+        >
+          {mfa.twoFactorEnabled ? <MfaCodeForm /> : <StaffMfaSetup withPassword={withPassword} />}
+        </SettingsSection>
+      )}
 
       {options.length > 0 && (
         <SettingsSection title="Métodos de acesso">

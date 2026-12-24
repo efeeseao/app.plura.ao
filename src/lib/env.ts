@@ -53,6 +53,9 @@ const schema = z
      */
     MAINTENANCE_MODE: z.enum(["on", "off"]).optional(),
 
+    /** Enforce a verified second factor for sensitive administration actions. */
+    STAFF_MFA_REQUIRED: z.enum(["on", "off"]).optional(),
+
     /**
      * When the site opens to everyone, such as 2027-01-15T09:00:00+01:00.
      * Until then only the team gets in and everyone else sees the countdown.

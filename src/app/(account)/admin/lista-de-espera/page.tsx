@@ -1,9 +1,11 @@
 import { Suspense } from "react";
 
+import { Link } from "@/components/link";
 import { ListPagination } from "@/components/list-pagination";
 import { notifyWaitlist } from "@/features/admin/actions";
 import { DecisionForm } from "@/features/admin/decision-form";
 import { AdminFallback, AdminHeading, Empty, Panel, Tag } from "@/features/admin/ui";
+import { confirmStaffSession } from "@/features/auth/staff-mfa";
 import { isBeforeLaunch } from "@/features/launch/rules";
 import { launchDate } from "@/features/launch/settings";
 import { db } from "@/lib/db";
@@ -24,7 +26,18 @@ const when = new Intl.DateTimeFormat("pt-PT", {
 async function Content({
   searchParams,
 }: Pick<PageProps<"/admin/lista-de-espera">, "searchParams">) {
-  await requireStaff("admin");
+  const user = await requireStaff("admin");
+  const sessionError = await confirmStaffSession(user);
+  if (sessionError) {
+    return (
+      <>
+        <AdminHeading title="Lista de espera">{sessionError}</AdminHeading>
+        <Link href="/definicoes/seguranca" className="text-sm underline underline-offset-4">
+          Abrir as definições de segurança
+        </Link>
+      </>
+    );
+  }
   const params = await searchParams;
   const waitlist = db().waitlistEntry;
   const [result, pending, launch] = await Promise.all([

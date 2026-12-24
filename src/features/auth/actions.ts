@@ -92,15 +92,17 @@ export async function signIn(input: unknown): Promise<FormState> {
     return { error: limited };
   }
 
+  let secondFactor = false;
   try {
-    await auth().api.signInEmail({
+    const result = await auth().api.signInEmail({
       body: { ...parsed.data, callbackURL: AFTER_SIGN_IN },
       headers: await headers(),
     });
+    secondFactor = "twoFactorRedirect" in result && result.twoFactorRedirect === true;
   } catch (error) {
     return failure(error);
   }
-  redirect(AFTER_SIGN_IN);
+  redirect(secondFactor ? "/entrar/confirmar" : AFTER_SIGN_IN);
 }
 
 export async function requestPasswordReset(input: unknown): Promise<FormState> {

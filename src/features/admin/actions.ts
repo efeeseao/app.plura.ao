@@ -9,6 +9,7 @@ import { contentSummary, hideContentOf, showContentOf } from "@/features/admin/s
 import { ANNOUNCEMENT_REVIEW_KEY, MAINTENANCE_KEY, REVIEW_KEY } from "@/features/admin/settings";
 import { isUniqueViolation, publication } from "@/features/announcements/store";
 import { teamNoticeEmail } from "@/features/auth/emails";
+import { confirmStaffSession } from "@/features/auth/staff-mfa";
 import { excerpt } from "@/features/comments/rules";
 import { recountComments, removeComment } from "@/features/comments/store";
 import { featurePeriodSchema, featureState, isOpen } from "@/features/featured/rules";
@@ -644,6 +645,10 @@ export async function banUser(_: AdminState, form: FormData): Promise<AdminState
   if (!actor) {
     return { error: NOT_ALLOWED };
   }
+  const sessionError = await confirmStaffSession(actor);
+  if (sessionError) {
+    return { error: sessionError };
+  }
   const id = idOf(form);
   const given = reasonOf(form);
   if (!id) {
@@ -809,6 +814,10 @@ export async function setUserRole(_: AdminState, form: FormData): Promise<AdminS
   const actor = await staff("admin");
   if (!actor) {
     return { error: NOT_ALLOWED };
+  }
+  const sessionError = await confirmStaffSession(actor);
+  if (sessionError) {
+    return { error: sessionError };
   }
   const id = idOf(form);
   const role = roleSchema.safeParse(form.get("role")).data;
@@ -1051,6 +1060,10 @@ export async function notifyWaitlist(_: AdminState, _form: FormData): Promise<Ad
   const actor = await staff("admin");
   if (!actor) {
     return { error: NOT_ALLOWED };
+  }
+  const sessionError = await confirmStaffSession(actor);
+  if (sessionError) {
+    return { error: sessionError };
   }
   if (isBeforeLaunch(await launchDate(), new Date())) {
     return { error: "O site ainda não abriu. O aviso só se envia depois da abertura." };

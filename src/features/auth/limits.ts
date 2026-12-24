@@ -10,6 +10,7 @@ export type LimitedAction =
   | "reset-password"
   | "provider"
   | "provider-link"
+  | "staff-mfa"
   | "change-password"
   | "delete-account"
   | "avatar-upload"
@@ -55,6 +56,7 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   "reset-password": { ip: { window: HOUR, max: 10 } },
   provider: { ip: { window: 15 * MINUTE, max: 40 } },
   // These need a session, so the email is the account's own.
+  "staff-mfa": { email: { window: 10 * MINUTE, max: 8 }, ip: { window: 10 * MINUTE, max: 30 } },
   "provider-link": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 40 } },
   "change-password": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
   "delete-account": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
