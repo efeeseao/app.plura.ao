@@ -139,14 +139,22 @@ async function Proposals({
               <Actions>
                 <DecisionForm
                   action={reviewRevision}
-                  fields={{ id: revision.id, decision: "approve" }}
+                  fields={{
+                    id: revision.id,
+                    version: revision.updatedAt.toISOString(),
+                    decision: "approve",
+                  }}
                   label="Aprovar e publicar as alterações"
                   variant="default"
                 />
                 <Fold summary="Devolver" danger>
                   <DecisionForm
                     action={reviewRevision}
-                    fields={{ id: revision.id, decision: "reject" }}
+                    fields={{
+                      id: revision.id,
+                      version: revision.updatedAt.toISOString(),
+                      decision: "reject",
+                    }}
                     label="Devolver a proposta"
                     reason="Porque não é aceite"
                     variant="destructive"
@@ -228,14 +236,22 @@ async function Queue({ searchParams }: Pick<PageProps<"/admin/revisao">, "search
               <Actions>
                 <DecisionForm
                   action={reviewProject}
-                  fields={{ id: project.id, decision: "approve" }}
+                  fields={{
+                    id: project.id,
+                    version: project.updatedAt.toISOString(),
+                    decision: "approve",
+                  }}
                   label="Aprovar e publicar"
                   variant="default"
                 />
                 <Fold summary="Pedir alterações">
                   <DecisionForm
                     action={reviewProject}
-                    fields={{ id: project.id, decision: "changes" }}
+                    fields={{
+                      id: project.id,
+                      version: project.updatedAt.toISOString(),
+                      decision: "changes",
+                    }}
                     label="Pedir alterações"
                     reason="O que deve ser corrigido"
                   />
@@ -243,7 +259,11 @@ async function Queue({ searchParams }: Pick<PageProps<"/admin/revisao">, "search
                 <Fold summary="Rejeitar" danger>
                   <DecisionForm
                     action={reviewProject}
-                    fields={{ id: project.id, decision: "reject" }}
+                    fields={{
+                      id: project.id,
+                      version: project.updatedAt.toISOString(),
+                      decision: "reject",
+                    }}
                     label="Rejeitar"
                     reason="Porque não é aceite"
                     variant="destructive"

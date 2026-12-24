@@ -114,7 +114,8 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
   }
   const id = idOf(form);
   const decision = z.enum(["approve", "changes", "reject"]).safeParse(form.get("decision")).data;
-  if (!id || !decision) {
+  const version = z.iso.datetime().safeParse(form.get("version")).data;
+  if (!id || !decision || !version) {
     return { error: FAILED };
   }
   const outcome = reviewOutcomes[decision];
@@ -126,7 +127,7 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
   return run("review a project", async () => {
     const project = await db().$transaction(async (tx) => {
       const found = await tx.project.findFirst({
-        where: { id, status: "in-review" },
+        where: { id, status: "in-review", updatedAt: new Date(version) },
         select: {
           id: true,
           name: true,
@@ -138,8 +139,8 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
       if (!found) {
         return null;
       }
-      await tx.project.update({
-        where: { id },
+      const { count } = await tx.project.updateMany({
+        where: { id, status: "in-review", updatedAt: new Date(version) },
         data: {
           status: outcome.status,
           reviewNote: given.reason ?? null,
@@ -150,6 +151,9 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
           }),
         },
       });
+      if (count === 0) {
+        return null;
+      }
       await record(tx, actor, {
         action: outcome.action,
         targetType: "project",
@@ -160,7 +164,9 @@ export async function reviewProject(_: AdminState, form: FormData): Promise<Admi
       return found;
     }, patientTransaction);
     if (!project) {
-      return { error: "Este projecto já não está à espera de revisão." };
+      return {
+        error: "O projecto mudou desde que abriu a página. Actualize a fila antes de decidir.",
+      };
     }
     if (decision === "approve") {
       await awardPioneers();
@@ -1158,8 +1164,10 @@ export async function reviewRevision(_: AdminState, form: FormData): Promise<Adm
     return { error: NOT_ALLOWED };
   }
   const id = idOf(form);
-  const approve = form.get("decision") === "approve";
-  if (!id) {
+  const decision = z.enum(["approve", "reject"]).safeParse(form.get("decision")).data;
+  const version = z.iso.datetime().safeParse(form.get("version")).data;
+  const approve = decision === "approve";
+  if (!id || !decision || !version) {
     return { error: FAILED };
   }
   const given = approve ? { reason: undefined } : reasonOf(form);
@@ -1169,11 +1177,14 @@ export async function reviewRevision(_: AdminState, form: FormData): Promise<Adm
   return run("review a proposal", async () => {
     const result = await db().$transaction(async (tx) => {
       const revision = await tx.projectRevision.findFirst({
-        where: { id, status: "pending" },
+        where: { id, status: "pending", updatedAt: new Date(version) },
         include: { project: { include: { owner: { select: personSelect } } } },
       });
+      const stale = {
+        error: "A proposta mudou desde que abriu a página. Actualize a fila antes de decidir.",
+      };
       if (!revision) {
-        return { error: "Esta proposta já não está à espera." };
+        return stale;
       }
       const { project } = revision;
       const changes = readChanges(revision.changes);
@@ -1184,12 +1195,17 @@ export async function reviewRevision(_: AdminState, form: FormData): Promise<Adm
         if (!hasChanges(changes)) {
           return { error: "Esta proposta não tem alterações que se possam aplicar." };
         }
-        await applyRevision(tx, project, changes);
+        if (!(await applyRevision(tx, project, revision, changes))) {
+          return stale;
+        }
       } else {
-        await tx.projectRevision.update({
-          where: { id },
+        const { count } = await tx.projectRevision.updateMany({
+          where: { id, status: "pending", updatedAt: new Date(version) },
           data: { status: "rejected", note: given.reason ?? null },
         });
+        if (count === 0) {
+          return stale;
+        }
       }
       await record(tx, actor, {
         action: approve ? "revision.approved" : "revision.rejected",

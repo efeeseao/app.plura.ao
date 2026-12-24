@@ -14,6 +14,7 @@ import { limitReached } from "@/features/auth/limiter";
 import { creditAnswered, creditInvited, projectQueued } from "@/features/notifications/events";
 import { checkedProjectDetails } from "@/features/projects/freshness";
 import { linkFields, VIDEO_HOSTS } from "@/features/projects/links";
+import { lockProject } from "@/features/projects/locking";
 import { canSubmit } from "@/features/projects/options";
 import { toValues } from "@/features/projects/queries";
 import {
@@ -34,7 +35,8 @@ import { deleteFiles } from "@/features/projects/storage";
 import { awardPioneers } from "@/features/ranking/store";
 import { diffMaterial, hasChanges, type MaterialValues } from "@/features/revisions/rules";
 import { materialOf } from "@/features/revisions/store";
-import { db } from "@/lib/db";
+import type { Prisma } from "@/generated/prisma/client";
+import { db, patientTransaction } from "@/lib/db";
 import { sendEmail } from "@/lib/email";
 import { env } from "@/lib/env";
 import { requireOnboardedUser } from "@/lib/session";
@@ -120,10 +122,11 @@ export interface SaveState extends FormState {
  * a proposal, apart from the page. Returns the proposal's state.
  */
 async function saveProposal(
+  tx: Prisma.TransactionClient,
   project: MaterialValues & { id: string },
   proposed: MaterialValues,
 ): Promise<string | null> {
-  const revision = await db().projectRevision.findUnique({
+  const revision = await tx.projectRevision.findUnique({
     where: { projectId: project.id },
     select: { status: true },
   });
@@ -133,10 +136,10 @@ async function saveProposal(
   }
   const changes = diffMaterial(materialOf(project), proposed);
   if (!hasChanges(changes)) {
-    await db().projectRevision.deleteMany({ where: { projectId: project.id } });
+    await tx.projectRevision.deleteMany({ where: { projectId: project.id } });
     return null;
   }
-  const saved = await db().projectRevision.upsert({
+  const saved = await tx.projectRevision.upsert({
     where: { projectId: project.id },
     create: { projectId: project.id, changes },
     update: { changes },
@@ -180,12 +183,26 @@ export async function saveProject(id: string, input: unknown): Promise<SaveState
   const searchText = searchTextOf({ ...project, ...data });
   let proposal: string | null | undefined;
   try {
-    await db().project.update({
-      where: { id: project.id },
-      data: { ...data, searchText, ...(published && detailsChanged && checkedProjectDetails()) },
-    });
-    if (published) {
-      proposal = await saveProposal(project, materialOf(all));
+    const saved = await db().$transaction(async (tx) => {
+      const { count } = await tx.project.updateMany({
+        where: {
+          id: project.id,
+          ownerId: project.ownerId,
+          status: project.status,
+          updatedAt: project.updatedAt,
+        },
+        data: { ...data, searchText, ...(published && detailsChanged && checkedProjectDetails()) },
+      });
+      if (count === 0) {
+        return false;
+      }
+      if (published) {
+        proposal = await saveProposal(tx, project, materialOf(all));
+      }
+      return true;
+    }, patientTransaction);
+    if (!saved) {
+      return { error: "O projecto mudou. Actualize a página antes de guardar." };
     }
   } catch (error) {
     console.error("Could not save the project", error);
@@ -272,15 +289,28 @@ export async function submitProject(id: string): Promise<SubmitState> {
     // Without review the project goes public now. Its first date is never moved.
     ...(!waits && { publishedAt: project.publishedAt ?? now, ...checkedProjectDetails(now) }),
   };
+  const where = {
+    id: project.id,
+    ownerId: user.id,
+    status: project.status,
+    updatedAt: project.updatedAt,
+  };
+  const stale = { error: "O projecto mudou. Actualize a página antes de enviar." };
   try {
     if (project.slug) {
-      await db().project.update({ where: { id: project.id }, data: submission });
+      const { count } = await db().project.updateMany({ where, data: submission });
+      if (count === 0) {
+        return stale;
+      }
     } else {
       // The address is fixed the first time the project is sent. Try until one is free.
       let saved = false;
       for (const slug of slugCandidates(project.name)) {
         try {
-          await db().project.update({ where: { id: project.id }, data: { ...submission, slug } });
+          const { count } = await db().project.updateMany({ where, data: { ...submission, slug } });
+          if (count === 0) {
+            return stale;
+          }
           saved = true;
           break;
         } catch (error) {
@@ -311,7 +341,15 @@ export async function submitProject(id: string): Promise<SubmitState> {
 export async function cancelSubmission(form: FormData): Promise<void> {
   const { project } = await ownProject(form.get("projectId"));
   if (project?.status === "in-review") {
-    await db().project.update({ where: { id: project.id }, data: { status: "draft" } });
+    await db().project.updateMany({
+      where: {
+        id: project.id,
+        ownerId: project.ownerId,
+        status: project.status,
+        updatedAt: project.updatedAt,
+      },
+      data: { status: "draft" },
+    });
   }
   refresh();
 }
@@ -320,7 +358,15 @@ export async function cancelSubmission(form: FormData): Promise<void> {
 export async function withdrawProject(form: FormData): Promise<void> {
   const { project } = await ownProject(form.get("projectId"));
   if (project?.status === "published") {
-    await db().project.update({ where: { id: project.id }, data: { status: "withdrawn" } });
+    await db().project.updateMany({
+      where: {
+        id: project.id,
+        ownerId: project.ownerId,
+        status: project.status,
+        updatedAt: project.updatedAt,
+      },
+      data: { status: "withdrawn" },
+    });
   }
   refresh();
 }
@@ -333,34 +379,81 @@ export async function deleteProject(form: FormData): Promise<void> {
       where: { projectId: project.id },
       select: { key: true },
     });
-    await db().project.delete({ where: { id: project.id } });
-    await deleteFiles([project.logoKey, ...images.map((image) => image.key)]);
+    const { count } = await db().project.deleteMany({
+      where: {
+        id: project.id,
+        ownerId: project.ownerId,
+        status: project.status,
+        updatedAt: project.updatedAt,
+      },
+    });
+    if (count > 0) {
+      await deleteFiles([project.logoKey, ...images.map((image) => image.key)]);
+    }
   }
   redirect("/projectos/meus");
 }
 
 export async function removeLogo(projectId: string): Promise<void> {
   const { project } = await ownProject(projectId);
-  if (project?.logoKey) {
-    await db().project.update({
-      where: { id: project.id },
+  if (project?.logoKey && project.status !== "in-review" && project.status !== "hidden") {
+    const { count } = await db().project.updateMany({
+      where: {
+        id: project.id,
+        ownerId: project.ownerId,
+        status: project.status,
+        updatedAt: project.updatedAt,
+      },
       data: { logoUrl: null, logoKey: null },
     });
-    await deleteFiles([project.logoKey]);
+    if (count > 0) {
+      await deleteFiles([project.logoKey]);
+    }
   }
   refresh();
 }
 
-/** An image of the gallery, if the project it belongs to is the asker's. */
-async function ownImage(imageId: string) {
+async function editImage(
+  imageId: string,
+  edit: (
+    tx: Prisma.TransactionClient,
+    image: { id: string; projectId: string; key: string },
+  ) => Promise<void>,
+) {
   const user = await requireOnboardedUser();
-  return db().projectImage.findFirst({ where: { id: imageId, project: { ownerId: user.id } } });
+  return db().$transaction(async (tx) => {
+    const image = await tx.projectImage.findFirst({
+      where: { id: imageId, project: { ownerId: user.id } },
+      select: { id: true, projectId: true, key: true },
+    });
+    if (!image) {
+      return null;
+    }
+    await lockProject(tx, image.projectId);
+    const editable = await tx.projectImage.findFirst({
+      where: {
+        id: image.id,
+        project: { ownerId: user.id, status: { notIn: ["in-review", "hidden"] } },
+      },
+      select: { id: true },
+    });
+    if (!editable) {
+      return null;
+    }
+    await edit(tx, image);
+    await tx.project.update({
+      where: { id: image.projectId },
+      data: { updatedAt: new Date() },
+    });
+    return image;
+  }, patientTransaction);
 }
 
 export async function removeImage(imageId: string): Promise<void> {
-  const image = await ownImage(imageId);
+  const image = await editImage(imageId, async (tx, image) => {
+    await tx.projectImage.delete({ where: { id: image.id } });
+  });
   if (image) {
-    await db().projectImage.delete({ where: { id: image.id } });
     await deleteFiles([image.key]);
   }
   refresh();
@@ -368,17 +461,16 @@ export async function removeImage(imageId: string): Promise<void> {
 
 /** Puts an image first: it becomes the cover and the picture shown when the page is shared. */
 export async function makeCover(imageId: string): Promise<void> {
-  const image = await ownImage(imageId);
-  if (image) {
-    const first = await db().projectImage.aggregate({
+  await editImage(imageId, async (tx, image) => {
+    const first = await tx.projectImage.aggregate({
       where: { projectId: image.projectId },
       _min: { position: true },
     });
-    await db().projectImage.update({
+    await tx.projectImage.update({
       where: { id: image.id },
       data: { position: (first._min.position ?? 0) - 1 },
     });
-  }
+  });
   refresh();
 }
 
