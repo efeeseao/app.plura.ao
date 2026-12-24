@@ -35,6 +35,17 @@ const contentSecurityPolicy = [
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  ...(isDev
+    ? []
+    : [
+        {
+          key: "Content-Security-Policy-Report-Only",
+          value: contentSecurityPolicy.replace(
+            "script-src 'self' 'unsafe-inline'",
+            "script-src 'self'",
+          ),
+        },
+      ]),
   { key: "X-Content-Type-Options", value: "nosniff" },
   // For browsers that do not read frame-ancestors.
   { key: "X-Frame-Options", value: "DENY" },
