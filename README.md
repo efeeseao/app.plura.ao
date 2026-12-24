@@ -28,6 +28,30 @@ and `/repor-palavra-passe`. `/conta` is a temporary page that needs a session.
 - "Continue with Google" and "Continue with GitHub" appear only when that
   provider has its two variables set. The callback addresses are in `.env.example`.
 
+### Security rollout
+
+- Apply the Prisma migration before deploying the version that introduces staff
+  MFA. Staff can enrol an authenticator at `/definicoes/seguranca` and save
+  their recovery codes. After the administrators have enrolled and tested
+  access, set `STAFF_MFA_REQUIRED=on` to require a second factor for bans, role
+  changes and access to the waitlist e-mails. These operations also require
+  a session less than 15 minutes old.
+- Project uploads are disabled by default. Leave `PROJECT_UPLOADS_ENABLED=off`
+  while using the free UploadThing plan. When private ACL overrides are available,
+  enable them in UploadThing and set `PROJECT_UPLOADS_ENABLED=on`. Keep the
+  existing UploadThing default for profile and campaign images. Once the
+  application serves `/api/project-media/[key]`, preview the number of old
+  project files with
+  `node --env-file=.env scripts/privatize-project-media.mjs`. Add `--apply` to
+  make those files private and update their database URLs. Verify an old public
+  URL, a published image and a draft image after the migration. Old URLs may
+  remain available in caches until those caches expire or are purged.
+- Production sends the candidate script policy in report-only mode. Check
+  browser developer tools for violations before enforcing a stricter policy.
+- Review previously linked Google and GitHub accounts against the team's
+  account ownership records. New links require a recent session and a verified
+  address that matches the account.
+
 ## Profiles
 
 Everyone who finishes onboarding gets a public profile at `/@username`,

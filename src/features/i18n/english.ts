@@ -365,6 +365,12 @@ export const english: Readonly<Record<string, string>> = {
   Vídeo: "Video",
   Visitar: "Visit",
   "Dar feedback": "Give feedback",
+  Experimentar: "Try the product",
+  "Entrar na lista de espera": "Join the waitlist",
+  "Pedir acesso": "Request access",
+  "Ver repositório": "View repository",
+  "Contactar pelo LinkedIn": "Contact on LinkedIn",
+  "Ver perfil do responsável": "View project owner’s profile",
   "Imagem de {{0}}": "Image of {{0}}",
   "Imagem {{0}} de {{1}} (abre noutro separador)": "Image {{0}} of {{1}} (opens in a new tab)",
   "Sobre o projecto": "About the project",
@@ -964,8 +970,10 @@ export const english: Readonly<Record<string, string>> = {
   "O perfil de {{0}} na Plura.": "{{0}}’s profile on Plura.",
   "Produtos digitais feitos em Angola e pela diáspora":
     "Digital products built in Angola and by the diaspora",
-  "Descubra e apoie projectos da comunidade. Partilhe o seu quando estiver pronto.":
-    "Discover and support community projects. Share yours when it’s ready.",
+  "Descubra e experimente produtos da comunidade. Publique gratuitamente o seu projecto, encontre testadores e receba feedback.":
+    "Discover and try products from the community. Publish your project for free, find testers and get feedback.",
+  "Projectos de demonstração": "Demo projects",
+  "Anunciar uma novidade": "Announce an update",
   "Ver ranking": "View ranking",
   "Veja quantas pessoas apoiam o seu projecto.": "See how many people support your project.",
   "Apoie o projecto. Pode retirar o apoio a qualquer momento.":

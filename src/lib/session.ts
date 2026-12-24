@@ -36,6 +36,15 @@ const readSession = cache(async () => {
   return auth().api.getSession({ headers: await headers() });
 });
 
+export async function hasRecentSession(): Promise<boolean> {
+  const session = await readSession();
+  if (!session || session.user.bannedAt) {
+    return false;
+  }
+  const elapsed = Date.now() - new Date(session.session.createdAt).getTime();
+  return elapsed >= 0 && elapsed < 15 * 60_000;
+}
+
 /** Whether the request comes from an account the team banned. It is treated as signed out everywhere. */
 export async function isBanned(): Promise<boolean> {
   const session = await readSession();

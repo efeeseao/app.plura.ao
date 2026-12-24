@@ -4,11 +4,15 @@ import { Suspense } from "react";
 
 import { FormButton } from "@/components/form-button";
 import { ListPagination } from "@/components/list-pagination";
+import { linkSignInProvider } from "@/features/auth/actions";
+import { MfaCodeForm, StaffMfaSetup } from "@/features/auth/mfa-form";
 import { revokeOtherSessions, revokeSession } from "@/features/profile/actions";
 import { ChangePasswordForm } from "@/features/profile/change-password-form";
 import { hasPassword, listOpenSessions } from "@/features/profile/queries";
 import { SettingsFallback, SettingsSection } from "@/features/profile/settings-section";
 import { describeDevice } from "@/features/profile/user-agent";
+import { enabledProviders } from "@/lib/auth";
+import { db } from "@/lib/db";
 import { pageNumber, slicePage } from "@/lib/pagination";
 import { requireOnboardedUser } from "@/lib/session";
 
@@ -23,9 +27,20 @@ const dateTime = new Intl.DateTimeFormat("pt-PT", {
 async function Content({ searchParams }: Pick<PageProps<"/definicoes/seguranca">, "searchParams">) {
   const user = await requireOnboardedUser();
   const params = await searchParams;
-  const [withPassword, sessions] = await Promise.all([
+  const providers = enabledProviders();
+  const [withPassword, sessions, accounts, mfa] = await Promise.all([
     hasPassword(user.id),
     listOpenSessions(user.id),
+    db().account.findMany({
+      where: { userId: user.id, providerId: { in: ["google", "github"] } },
+      select: { providerId: true },
+    }),
+    user.role === "user"
+      ? null
+      : db().user.findUnique({
+          where: { id: user.id },
+          select: { twoFactorEnabled: true },
+        }),
   ]);
   const devices = sessions
     .map((session) => ({
@@ -38,6 +53,18 @@ async function Content({ searchParams }: Pick<PageProps<"/definicoes/seguranca">
     // This device first; the rest stay in order of last activity.
     .sort((a, b) => Number(b.current) - Number(a.current));
 
+  const options = (["google", "github"] as const).filter(
+    (provider) =>
+      Boolean(providers[provider]) || accounts.some((account) => account.providerId === provider),
+  );
+  const linkError =
+    params.error === "session"
+      ? "Volte a entrar na sua conta antes de associar um método de acesso."
+      : params.error === "rate"
+        ? "Demasiadas tentativas. Tente outra vez mais tarde."
+        : (params.error ?? params.linkError)
+          ? "Não foi possível associar o método de acesso. Confirme que usa o mesmo endereço de e-mail verificado."
+          : null;
   const result = slicePage(devices, pageNumber(params));
 
   return (
@@ -59,6 +86,51 @@ async function Content({ searchParams }: Pick<PageProps<"/definicoes/seguranca">
           </p>
         )}
       </SettingsSection>
+
+      {mfa && (
+        <SettingsSection
+          title="Autenticação em dois factores"
+          lead="Confirme a sessão antes de executar acções sensíveis na administração."
+        >
+          {mfa.twoFactorEnabled ? <MfaCodeForm /> : <StaffMfaSetup withPassword={withPassword} />}
+        </SettingsSection>
+      )}
+
+      {options.length > 0 && (
+        <SettingsSection title="Métodos de acesso">
+          {linkError && (
+            <p role="alert" className="text-sm text-destructive">
+              {linkError}
+            </p>
+          )}
+          {!linkError && params.linked === "1" && (
+            <p role="status" className="text-sm">
+              Método de acesso associado.
+            </p>
+          )}
+          <ul className="flex flex-col gap-3">
+            {options.map((provider) => {
+              const label = provider === "google" ? "Google" : "GitHub";
+              const linked = accounts.some((account) => account.providerId === provider);
+              return (
+                <li key={provider} className="flex items-center justify-between gap-3">
+                  <span>{label}</span>
+                  {linked ? (
+                    <span className="text-sm text-muted-foreground">Associado</span>
+                  ) : (
+                    <form action={linkSignInProvider}>
+                      <input type="hidden" name="provider" value={provider} />
+                      <FormButton variant="outline" size="sm">
+                        Associar {label}
+                      </FormButton>
+                    </form>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </SettingsSection>
+      )}
 
       <SettingsSection
         title="Sessões abertas"

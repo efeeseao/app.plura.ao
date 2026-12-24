@@ -15,6 +15,7 @@ import {
 } from "@/features/projects/search";
 import { isProfileVerified, profileVerification } from "@/lib/badges";
 import { db } from "@/lib/db";
+import { demoPrefix } from "@/lib/demo";
 import { paginate, slicePage } from "@/lib/pagination";
 
 /** A person as a project page names them, with what it takes to know the badge beside the name. */
@@ -28,7 +29,13 @@ const personSelect = {
 /** Everything a project page shows, whoever looks at it. */
 const pageInclude = {
   images: { orderBy: { position: "asc" } },
-  owner: { select: personSelect },
+  owner: {
+    select: {
+      ...personSelect,
+      hiddenAt: true,
+      profile: { select: { ...personSelect.profile.select, linkedinUrl: true } },
+    },
+  },
   credits: {
     orderBy: { invitedAt: "asc" },
     include: { user: { select: personSelect } },
@@ -227,22 +234,29 @@ export type ProjectRowData = Awaited<ReturnType<typeof homeProjects>>["top"][num
  */
 export async function homeProjects() {
   await io();
-  const [top, recent] = await Promise.all([
+  const demoProject = { startsWith: `${demoPrefix}project-` };
+  const [top, recent, demos] = await Promise.all([
     db().project.findMany({
       // Only projects people actually supported: a list of zeros ranks nothing.
-      where: { status: "published", upvotes: { gt: 0 } },
+      where: { status: "published", upvotes: { gt: 0 }, NOT: { id: demoProject } },
       select: rowSelect,
       orderBy: [{ upvotes: "desc" }, { publishedAt: "desc" }, { id: "desc" }],
       take: 5,
     }),
     db().project.findMany({
-      where: { status: "published" },
+      where: { status: "published", NOT: { id: demoProject } },
       select: rowSelect,
       orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
       take: 4,
     }),
+    db().project.findMany({
+      where: { status: "published", id: demoProject },
+      select: rowSelect,
+      orderBy: [{ publishedAt: "desc" }, { id: "desc" }],
+      take: 3,
+    }),
   ]);
-  return { top, recent };
+  return { top, recent, demos };
 }
 
 /** The published projects someone supported, most recent support first. */

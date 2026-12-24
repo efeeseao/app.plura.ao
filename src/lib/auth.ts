@@ -4,6 +4,7 @@ import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 import { APIError } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
+import { twoFactor } from "better-auth/plugins/two-factor";
 
 import {
   existingAccountEmail,
@@ -98,14 +99,12 @@ function createAuth(client: ReturnType<typeof db>) {
     },
 
     socialProviders: {
-      ...(google && { google }),
-      ...(github && { github }),
+      ...(google && { google: { ...google, requireEmailVerification: true } }),
+      ...(github && { github: { ...github, requireEmailVerification: true } }),
     },
 
     account: {
-      // Google and GitHub verify emails themselves, so signing in with one of
-      // them joins the account that already has that email.
-      accountLinking: { enabled: true, trustedProviders: ["google", "github"] },
+      accountLinking: { enabled: true, disableImplicitLinking: true },
     },
 
     // The forms go through Server Actions, which validate and count attempts
@@ -127,6 +126,12 @@ function createAuth(client: ReturnType<typeof db>) {
       "/delete-user",
       "/link-social",
       "/unlink-account",
+      "/two-factor/enable",
+      "/two-factor/disable",
+      "/two-factor/get-totp-uri",
+      "/two-factor/verify-totp",
+      "/two-factor/verify-backup-code",
+      "/two-factor/generate-backup-codes",
       "/revoke-session",
       "/revoke-sessions",
       "/revoke-other-sessions",
@@ -145,7 +150,7 @@ function createAuth(client: ReturnType<typeof db>) {
     telemetry: { enabled: false },
 
     // Must stay last: it writes the session cookie when a Server Action signs in.
-    plugins: [nextCookies()],
+    plugins: [twoFactor({ issuer: "Plura", allowPasswordless: true }), nextCookies()],
   });
 }
 

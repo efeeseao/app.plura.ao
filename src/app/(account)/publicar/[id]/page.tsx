@@ -13,7 +13,7 @@ import { getOwnProject, toValues } from "@/features/projects/queries";
 import { similarProjects } from "@/features/projects/similar";
 import { getRevision } from "@/features/revisions/queries";
 import { countryOptions } from "@/lib/countries";
-import { env } from "@/lib/env";
+import { projectUploadsEnabled } from "@/lib/env";
 import { requireOnboardedUser } from "@/lib/session";
 
 export const metadata: Metadata = {
@@ -75,7 +75,7 @@ async function Editor({ params }: { params: Promise<{ id: string }> }) {
         }))}
         countries={countryOptions()}
         similar={similar}
-        uploadsEnabled={Boolean(env().UPLOADTHING_TOKEN)}
+        uploadsEnabled={projectUploadsEnabled()}
       />
     </>
   );

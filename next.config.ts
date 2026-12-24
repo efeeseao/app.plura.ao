@@ -35,6 +35,17 @@ const contentSecurityPolicy = [
 
 const securityHeaders = [
   { key: "Content-Security-Policy", value: contentSecurityPolicy },
+  ...(isDev
+    ? []
+    : [
+        {
+          key: "Content-Security-Policy-Report-Only",
+          value: contentSecurityPolicy.replace(
+            "script-src 'self' 'unsafe-inline'",
+            "script-src 'self'",
+          ),
+        },
+      ]),
   { key: "X-Content-Type-Options", value: "nosniff" },
   // For browsers that do not read frame-ancestors.
   { key: "X-Frame-Options", value: "DENY" },
@@ -63,6 +74,7 @@ const nextConfig: NextConfig = {
   // Uploaded pictures are sent at the size they are shown, in AVIF or WebP.
   // Only from the hosts listed: resizing means this server fetching them.
   images: {
+    localPatterns: [{ pathname: "/brand/**" }],
     remotePatterns: imageHosts.map((hostname) => ({ protocol: "https" as const, hostname })),
     formats: ["image/avif", "image/webp"],
     // What is uploaded never changes at the same address, so a resized copy keeps for a month.

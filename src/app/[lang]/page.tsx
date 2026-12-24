@@ -151,13 +151,10 @@ async function Projects() {
   const t = translations(locale);
 
   await Promise.all([ensureWeeksClosed(), ensureFeaturesClosed()]);
-  const [{ top, recent }, winners, { week, announcements }, featuredNow] = await Promise.all([
-    homeProjects(),
-    lastWinners(),
-    weekAnnouncements(3),
-    runningFeatured({ take: 3 }),
-  ]);
-  if (top.length === 0 && recent.length === 0 && !winners) {
+  const [{ top, recent, demos }, winners, { week, announcements }, featuredNow] = await Promise.all(
+    [homeProjects(), lastWinners(), weekAnnouncements(3), runningFeatured({ take: 3 })],
+  );
+  if (recent.length === 0 && demos.length === 0 && !winners) {
     return (
       <section className="rounded-2xl border border-dashed px-5 py-14 text-center">
         <h2 className="font-heading text-xl font-bold">{t("Ainda não há projectos publicados")}</h2>
@@ -170,10 +167,10 @@ async function Projects() {
       </section>
     );
   }
-  const ids = [...top, ...recent].map((project) => project.id);
+  const ids = [...new Set([...top, ...recent, ...demos].map((project) => project.id))];
   const [context, saved, supports, featured, ratings] = await Promise.all([
     voteContext(ids),
-    savedAmong(recent.map(({ id }) => id)),
+    savedAmong([...recent, ...demos].map(({ id }) => id)),
     supportContext(announcements.map((announcement) => announcement.id)),
     featuredAmong(ids),
     projectRatings(ids),
@@ -215,9 +212,14 @@ async function Projects() {
               </Button>
             </header>
             {announcements.length === 0 ? (
-              <p className="mt-3 rounded-xl border border-dashed px-4 py-4 text-sm text-muted-foreground">
-                {t("Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.")}
-              </p>
+              <div className="mt-3 rounded-xl border border-dashed px-4 py-4">
+                <p className="text-sm text-muted-foreground">
+                  {t("Ainda ninguém anunciou esta semana. O primeiro anúncio abre o ranking.")}
+                </p>
+                <Button asChild variant="outline" size="sm" className="mt-3">
+                  <Link href="/projectos/meus">{t("Anunciar uma novidade")}</Link>
+                </Button>
+              </div>
             ) : (
               <ol className="mt-3 divide-y rounded-xl border px-3 sm:px-4">
                 {announcements.map((announcement, index) => (
@@ -268,6 +270,16 @@ async function Projects() {
           featured={featured}
           ratings={ratings}
           more={{ href: exploreHref({ ordem: "apoiados" }), label: t("Ver todos por apoios") }}
+        />
+      )}
+      {demos.length > 0 && (
+        <ProjectSection
+          title={t("Projectos de demonstração")}
+          projects={demos}
+          context={context}
+          saved={saved}
+          featured={featured}
+          ratings={ratings}
         />
       )}
     </>

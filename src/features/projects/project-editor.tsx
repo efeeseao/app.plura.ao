@@ -515,10 +515,17 @@ export function ProjectEditor({
                   </p>
                 )}
               </fieldset>
+              {!uploadsEnabled && (
+                <p className="text-sm text-muted-foreground">
+                  O envio de novas imagens está temporariamente indisponível. Pode continuar a
+                  editar o projecto.
+                </p>
+              )}
               <Group title="Logótipo">
                 <LogoUploader
                   projectId={projectId}
-                  enabled={uploadsEnabled && !locked}
+                  uploadEnabled={uploadsEnabled && !locked && status !== "hidden"}
+                  editable={!locked && status !== "hidden"}
                   name={name}
                   logoUrl={logoUrl}
                 />
@@ -526,7 +533,8 @@ export function ProjectEditor({
               <Group title="Galeria" hint="Opcional. Capturas de ecrã ou fotografias do projecto.">
                 <GalleryUploader
                   projectId={projectId}
-                  enabled={uploadsEnabled && !locked}
+                  uploadEnabled={uploadsEnabled && !locked && status !== "hidden"}
+                  editable={!locked && status !== "hidden"}
                   images={images}
                 />
               </Group>

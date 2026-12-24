@@ -90,7 +90,8 @@
   "pnpm": {
     "overrides": {
       "effect": "^3.22.1",
-      "@effect/platform": "^0.97.1"
+      "@effect/platform": "^0.97.1",
+      "mysql2": "^3.25.0"
     }
   }
 }

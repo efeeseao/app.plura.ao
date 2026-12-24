@@ -26,10 +26,10 @@ async function saltOf(day: string): Promise<string> {
 }
 
 /** Who a visitor is, to tell them apart from the others. */
-export type Visitor = { userId: string } | { ip: string; userAgent: string };
+export type Visitor = { userId: string } | { ip: string };
 
 async function visitorKey(day: string, visitor: Visitor): Promise<string> {
-  const who = "userId" in visitor ? `u:${visitor.userId}` : `a:${visitor.ip}|${visitor.userAgent}`;
+  const who = "userId" in visitor ? `u:${visitor.userId}` : `a:${visitor.ip}`;
   return createHmac("sha256", await saltOf(day))
     .update(who)
     .digest("hex")

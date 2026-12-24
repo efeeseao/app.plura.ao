@@ -29,6 +29,9 @@ const schema = z
     /** From the UploadThing dashboard. Without it, profile photos cannot be uploaded. */
     UPLOADTHING_TOKEN: optional,
 
+    /** Enable project media uploads only after private ACL overrides are available. */
+    PROJECT_UPLOADS_ENABLED: z.enum(["on", "off"]).optional(),
+
     /**
      * The request header in which the hosting proxy puts the visitor's
      * address, such as `x-forwarded-for` on Vercel. Set it only when a proxy
@@ -52,6 +55,9 @@ const schema = z
      * administration says. For when the database itself is being worked on.
      */
     MAINTENANCE_MODE: z.enum(["on", "off"]).optional(),
+
+    /** Enforce a verified second factor for sensitive administration actions. */
+    STAFF_MFA_REQUIRED: z.enum(["on", "off"]).optional(),
 
     /**
      * When the site opens to everyone, such as 2027-01-15T09:00:00+01:00.
@@ -114,4 +120,9 @@ let cached: Env | undefined;
 export function env(): Env {
   cached ??= parseEnv(process.env);
   return cached;
+}
+
+export function projectUploadsEnabled(): boolean {
+  const config = env();
+  return config.PROJECT_UPLOADS_ENABLED === "on" && Boolean(config.UPLOADTHING_TOKEN);
 }

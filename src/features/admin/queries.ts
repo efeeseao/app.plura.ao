@@ -52,6 +52,7 @@ export async function reviewQueue(page: number) {
           tagline: true,
           mainCategory: true,
           submittedAt: true,
+          updatedAt: true,
           publishedAt: true,
           ownerId: true,
           mainUrl: true,
@@ -167,6 +168,7 @@ export async function revisionQueue(page: number) {
       return {
         id: revision.id,
         sentAt: revision.sentAt,
+        updatedAt: revision.updatedAt,
         changes,
         current: materialOf(revision.project),
         // Only the links being proposed: the ones already public were looked at before.

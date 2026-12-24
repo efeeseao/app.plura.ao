@@ -9,6 +9,8 @@ export type LimitedAction =
   | "request-reset"
   | "reset-password"
   | "provider"
+  | "provider-link"
+  | "staff-mfa"
   | "change-password"
   | "delete-account"
   | "avatar-upload"
@@ -54,6 +56,8 @@ export const limits: Record<LimitedAction, ActionLimits> = {
   "reset-password": { ip: { window: HOUR, max: 10 } },
   provider: { ip: { window: 15 * MINUTE, max: 40 } },
   // These need a session, so the email is the account's own.
+  "staff-mfa": { email: { window: 10 * MINUTE, max: 8 }, ip: { window: 10 * MINUTE, max: 30 } },
+  "provider-link": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 40 } },
   "change-password": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
   "delete-account": { email: { window: HOUR, max: 10 }, ip: { window: HOUR, max: 30 } },
   "avatar-upload": { email: { window: HOUR, max: 20 }, ip: { window: HOUR, max: 60 } },
@@ -81,7 +85,10 @@ export const limits: Record<LimitedAction, ActionLimits> = {
     ip: { window: 10 * MINUTE, max: 300 },
   },
   // A page with every link clicked is eight records: room for a shared network.
-  "metric-record": { ip: { window: 10 * MINUTE, max: 600 } },
+  "metric-record": {
+    email: { window: 10 * MINUTE, max: 240 },
+    ip: { window: 10 * MINUTE, max: 600 },
+  },
   "favorite-set": {
     email: { window: 10 * MINUTE, max: 120 },
     ip: { window: 10 * MINUTE, max: 300 },

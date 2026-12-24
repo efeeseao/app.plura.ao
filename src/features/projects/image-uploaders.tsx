@@ -35,8 +35,8 @@ export function imagesProblem(
 
 interface UploaderProps {
   projectId: string;
-  /** False when the server has no upload storage, or the project cannot be edited now. */
-  enabled: boolean;
+  uploadEnabled: boolean;
+  editable: boolean;
 }
 
 /** One picker shared by the logo and the gallery. */
@@ -44,6 +44,7 @@ function usePicker(
   route: "projectLogo" | "projectImage",
   projectId: string,
   limits: () => { maxBytes: number; room: number },
+  enabled: boolean,
 ) {
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
@@ -59,6 +60,7 @@ function usePicker(
     <input
       ref={input}
       type="file"
+      disabled={!enabled}
       accept={IMAGE_TYPES.join(",")}
       multiple={route === "projectImage"}
       className="sr-only"
@@ -67,7 +69,7 @@ function usePicker(
       onChange={(event) => {
         const files = [...(event.target.files ?? [])];
         event.target.value = "";
-        if (files.length === 0) {
+        if (!enabled || files.length === 0) {
           return;
         }
         const problem = imagesProblem(files, limits());
@@ -87,8 +89,19 @@ interface LogoUploaderProps extends UploaderProps {
   logoUrl: string | null;
 }
 
-export function LogoUploader({ projectId, enabled, name, logoUrl }: LogoUploaderProps) {
-  const picker = usePicker("projectLogo", projectId, () => ({ maxBytes: 2 * MB, room: 1 }));
+export function LogoUploader({
+  projectId,
+  uploadEnabled,
+  editable,
+  name,
+  logoUrl,
+}: LogoUploaderProps) {
+  const picker = usePicker(
+    "projectLogo",
+    projectId,
+    () => ({ maxBytes: 2 * MB, room: 1 }),
+    uploadEnabled,
+  );
   const [removing, startRemoving] = useTransition();
 
   return (
@@ -101,7 +114,7 @@ export function LogoUploader({ projectId, enabled, name, logoUrl }: LogoUploader
             type="button"
             variant="outline"
             pending={picker.isUploading}
-            disabled={!enabled || removing}
+            disabled={!uploadEnabled || removing}
             onClick={picker.open}
           >
             {!picker.isUploading && <HugeiconsIcon icon={Image01Icon} />}
@@ -112,7 +125,7 @@ export function LogoUploader({ projectId, enabled, name, logoUrl }: LogoUploader
               type="button"
               variant="ghost"
               pending={removing}
-              disabled={!enabled || picker.isUploading}
+              disabled={!editable || picker.isUploading}
               onClick={() => {
                 startRemoving(async () => {
                   await removeLogo(projectId);
@@ -136,9 +149,19 @@ interface GalleryUploaderProps extends UploaderProps {
   images: { id: string; url: string }[];
 }
 
-export function GalleryUploader({ projectId, enabled, images }: GalleryUploaderProps) {
+export function GalleryUploader({
+  projectId,
+  uploadEnabled,
+  editable,
+  images,
+}: GalleryUploaderProps) {
   const room = MAX_IMAGES - images.length;
-  const picker = usePicker("projectImage", projectId, () => ({ maxBytes: 4 * MB, room }));
+  const picker = usePicker(
+    "projectImage",
+    projectId,
+    () => ({ maxBytes: 4 * MB, room }),
+    uploadEnabled,
+  );
   const [changing, startChanging] = useTransition();
   const busy = picker.isUploading || changing;
 
@@ -167,7 +190,7 @@ export function GalleryUploader({ projectId, enabled, images }: GalleryUploaderP
                     type="button"
                     variant="ghost"
                     size="sm"
-                    disabled={!enabled || busy}
+                    disabled={!editable || busy}
                     onClick={() => {
                       startChanging(async () => {
                         await makeCover(image.id);
@@ -183,7 +206,7 @@ export function GalleryUploader({ projectId, enabled, images }: GalleryUploaderP
                   type="button"
                   variant="ghost"
                   size="sm"
-                  disabled={!enabled || busy}
+                  disabled={!editable || busy}
                   onClick={() => {
                     startChanging(async () => {
                       await removeImage(image.id);
@@ -205,7 +228,7 @@ export function GalleryUploader({ projectId, enabled, images }: GalleryUploaderP
           type="button"
           variant="outline"
           pending={picker.isUploading}
-          disabled={!enabled || changing || room <= 0}
+          disabled={!uploadEnabled || changing || room <= 0}
           onClick={picker.open}
         >
           {!picker.isUploading && <HugeiconsIcon icon={Image01Icon} />}

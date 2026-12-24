@@ -193,20 +193,28 @@ async function Project({ params, searchParams }: PageProps<"/[lang]/projectos/[s
               </Button>
             )}
             {isOwner && published && (
-              <div className="mt-2.5 grid grid-cols-2 gap-2">
+              <div className="mt-2.5 grid grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)] gap-2">
                 <Button asChild variant="outline" className="col-span-2 min-h-10 justify-start">
                   <Link href={`/publicar/${project.id}/anunciar`}>
                     <HugeiconsIcon icon={Megaphone01Icon} aria-hidden />
                     {t("Anunciar")}
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="min-h-10 justify-start">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-auto min-h-10 min-w-0 justify-start py-2 text-left whitespace-normal"
+                >
                   <Link href={`/publicar/${project.id}/metricas`}>
                     <HugeiconsIcon icon={ChartBarLineIcon} aria-hidden />
                     {t("Métricas")}
                   </Link>
                 </Button>
-                <Button asChild variant="outline" className="min-h-10 justify-start">
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-auto min-h-10 min-w-0 justify-start py-2 text-left whitespace-normal"
+                >
                   <Link href={`/publicar/${project.id}/destacar`}>
                     <HugeiconsIcon icon={StarIcon} aria-hidden />
                     {t("Destacar")}

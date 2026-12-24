@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { createRouteHandler } from "uploadthing/next";
 
-import { uploadRouter } from "@/features/profile/avatar-upload";
+import { getUploadRouter } from "@/features/profile/avatar-upload";
 import { env } from "@/lib/env";
 
 // Created on the first request, so a build needs no token.
@@ -9,7 +9,7 @@ let handlers: ReturnType<typeof createRouteHandler> | undefined;
 
 function handler() {
   handlers ??= createRouteHandler({
-    router: uploadRouter,
+    router: getUploadRouter(),
     config: { token: env().UPLOADTHING_TOKEN },
   });
   return handlers;

@@ -257,9 +257,8 @@ async function Metrics({ params, searchParams }: PageProps<"/publicar/[id]/metri
             de motores de busca e outros programas.
           </li>
           <li>
-            Não guardamos endereços nem cookies: quem visita é reduzido a um código que muda todos
-            os dias. Por isso várias pessoas na mesma rede e com o mesmo navegador podem contar como
-            uma.
+            Nas métricas, cada visita fica associada a um código que muda todos os dias. Várias
+            pessoas sem sessão iniciada que partilham o mesmo endereço IP podem contar como uma.
           </li>
           <li>
             Dos favoritos vê só quantas pessoas guardaram o projecto, nunca quem: a lista de cada
