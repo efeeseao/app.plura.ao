@@ -98,14 +98,12 @@ function createAuth(client: ReturnType<typeof db>) {
     },
 
     socialProviders: {
-      ...(google && { google }),
-      ...(github && { github }),
+      ...(google && { google: { ...google, requireEmailVerification: true } }),
+      ...(github && { github: { ...github, requireEmailVerification: true } }),
     },
 
     account: {
-      // Google and GitHub verify emails themselves, so signing in with one of
-      // them joins the account that already has that email.
-      accountLinking: { enabled: true, trustedProviders: ["google", "github"] },
+      accountLinking: { enabled: true, disableImplicitLinking: true },
     },
 
     // The forms go through Server Actions, which validate and count attempts

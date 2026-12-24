@@ -1,3 +1,6 @@
+const EMAIL_NOT_VERIFIED =
+  "Falta confirmar o seu email. Enviámos-lhe um novo link: abra-o e volte a entrar.";
+
 /**
  * What to tell the person for each error code Better Auth returns. Wrong email
  * and wrong password share one message on purpose: the form must not say
@@ -7,8 +10,7 @@ const messages: Record<string, string> = {
   INVALID_EMAIL_OR_PASSWORD: "O email ou a palavra-passe não estão certos.",
   INVALID_EMAIL: "Escreva um email válido, como nome@exemplo.com.",
   INVALID_PASSWORD: "O email ou a palavra-passe não estão certos.",
-  EMAIL_NOT_VERIFIED:
-    "Falta confirmar o seu email. Enviámos-lhe um novo link: abra-o e volte a entrar.",
+  EMAIL_NOT_VERIFIED,
   PASSWORD_TOO_SHORT: "A palavra-passe é demasiado curta.",
   PASSWORD_TOO_LONG: "A palavra-passe é demasiado longa.",
   INVALID_TOKEN: "Este link já não é válido. Peça um novo para repor a palavra-passe.",
@@ -33,8 +35,9 @@ export function callbackErrorMessage(code: string): string {
     PROVIDER_NOT_FOUND: "Esta forma de entrar não está disponível.",
     ACCOUNT_BANNED:
       "Esta conta foi banida pela equipa da Plura e já não pode entrar. O motivo foi enviado por email.",
+    email_not_verified: EMAIL_NOT_VERIFIED,
     account_not_linked:
-      "Já existe uma conta com este email. Entre com a palavra-passe, ou recupere-a se não se lembrar dela.",
+      "Entre pelo método que já usa nesta conta e associe o novo em Definições → Segurança.",
   };
   return known[code] ?? "Não foi possível entrar. Tente outra vez.";
 }

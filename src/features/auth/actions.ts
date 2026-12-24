@@ -16,6 +16,7 @@ import {
 } from "@/features/auth/schemas";
 import { maySignUp } from "@/features/launch/settings";
 import { auth, enabledProviders } from "@/lib/auth";
+import { hasRecentSession, requireOnboardedUser } from "@/lib/session";
 
 /** Where someone lands after signing in. */
 const AFTER_SIGN_IN = "/conta";
@@ -171,6 +172,37 @@ export async function signInWithProvider(form: FormData): Promise<void> {
     console.error("Could not start the provider sign-in", error);
   }
   redirect(url ?? "/entrar?error=PROVIDER_NOT_FOUND");
+}
+
+export async function linkSignInProvider(form: FormData): Promise<void> {
+  const user = await requireOnboardedUser();
+  const settings = "/definicoes/seguranca";
+  const provider = providerSchema.safeParse(form.get("provider"));
+  if (!provider.success || !enabledProviders()[provider.data]) {
+    redirect(`${settings}?error=provider`);
+  }
+  if (!(await hasRecentSession())) {
+    redirect(`${settings}?error=session`);
+  }
+  if (await limitReached("provider-link", user.email)) {
+    redirect(`${settings}?error=rate`);
+  }
+
+  let url: string | undefined;
+  try {
+    const result = await auth().api.linkSocialAccount({
+      body: {
+        provider: provider.data,
+        callbackURL: `${settings}?linked=1`,
+        errorCallbackURL: `${settings}?linkError=1`,
+      },
+      headers: await headers(),
+    });
+    url = result.url;
+  } catch {
+    redirect(`${settings}?linkError=1`);
+  }
+  redirect(url || `${settings}?linkError=1`);
 }
 
 export async function signOut(): Promise<void> {
